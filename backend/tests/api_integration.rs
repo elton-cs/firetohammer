@@ -349,6 +349,12 @@ async fn verses_books_navigation_and_unrecorded_random() {
     assert_eq!(verse["book"], "John");
     assert_eq!(verse["chapter"], 3);
     assert_eq!(verse["verse"], 16);
+    assert!(
+        verse["text"]
+            .as_str()
+            .unwrap()
+            .contains("For this is how God loved the world")
+    );
     assert_eq!(verse["recording_count"], 0);
 
     // URL-encoded book with space
@@ -824,7 +830,7 @@ async fn feed_feedback_random_recording_and_admin_review() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(stats["total_recordings"], 2);
     assert_eq!(stats["recorded_verses"], 1);
-    assert_eq!(stats["total_verses"], 31102);
+    assert_eq!(stats["total_verses"], 31045);
     assert_eq!(stats["online_users"], 0);
 }
 
