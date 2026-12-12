@@ -74,6 +74,10 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Description:** Retrieve a random **accepted** recording for the given verse (returns a different random pick across calls when multiple exist; `404` if none). Includes `user_vote` (`"like"`, `"dislike"`, or `null`) for the current user and `reader` attribution.
   - **Response (`200 OK`):** `{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" } }`
 
+- **`GET /api/recordings/feed`**
+  - **Description:** Public feed view of unfiltered `pending` recordings awaiting review, so users can listen and like, dislike, or report them. Supports pagination (`?limit=20&offset=0`) and sorting (`?sort=newest|most_liked`).
+  - **Response (`200 OK`):** `[{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "text": "...", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "reports": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" }, "created_at": "..." }]`
+
 - **`GET /api/recordings/{recording_id}/audio`**
   - **Description:** Stream or download the raw audio file for a recording.
   - **Response (`200 OK`):** Audio binary stream (`audio/webm`).
@@ -83,6 +87,8 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Response (`204 No Content`):** Empty body.
 
 ## Moderation & Feedback
+
+*(Applies to both `pending` recordings in the feed view and `accepted` recordings in the live view.)*
 
 - **`POST /api/recordings/{recording_id}/like`** *(Auth required)*
   - **Description:** Like a recording (tracked per user; prevents duplicate likes and switches from dislike if present).
@@ -100,8 +106,8 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 ## Admin / Recording Review *(Auth + Admin role required; `403 Forbidden` otherwise)*
 
 - **`GET /api/admin/recordings`**
-  - **Description:** List submitted recordings for review, optionally filtered by status (`?status=pending|accepted|rejected`, defaults to `pending`).
-  - **Response (`200 OK`):** `[{ "id": "<recording_id>", "user_id": "<user_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "status": "pending", "created_at": "..." }]`
+  - **Description:** List submitted recordings for review. Supports filtering by status (`?status=pending|accepted|rejected`, defaults to `pending`), minimum feedback thresholds (`?min_likes=...&min_dislikes=...&min_reports=...`), and sorting (`?sort=newest|oldest|likes_desc|dislikes_desc|reports_desc`).
+  - **Response (`200 OK`):** `[{ "id": "<recording_id>", "user_id": "<user_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "status": "pending", "likes": 4, "dislikes": 1, "reports": 0, "created_at": "..." }]`
 
 - **`POST /api/admin/recordings/{recording_id}/accept`**
   - **Description:** Accept a pending recording so it becomes active in the live view and random verse lookups.
@@ -113,7 +119,7 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 
 - **`GET /api/admin/reports`**
   - **Description:** List recordings that have active user reports, including report counts and reasons.
-  - **Response (`200 OK`):** `[{ "recording_id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "report_count": 3, "reports": [{ "user_id": "<user_id>", "reason": "...", "created_at": "..." }] }]`
+  - **Response (`200 OK`):** `[{ "recording_id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "reports": [{ "user_id": "<user_id>", "reason": "...", "created_at": "..." }] }]`
 
 - **`POST /api/admin/recordings/{recording_id}/dismiss-reports`**
   - **Description:** Dismiss active reports on a recording while keeping it in its current status.
