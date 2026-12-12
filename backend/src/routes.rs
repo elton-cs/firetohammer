@@ -1,7 +1,7 @@
 use axum::{
     Json,
-    body::Body,
-    extract::{Multipart, Path, Query, State},
+    body::{Body, Bytes},
+    extract::{Multipart, State, multipart::MultipartError},
     http::{HeaderMap, HeaderValue, StatusCode, header},
     response::{
         IntoResponse, Response,
@@ -10,12 +10,15 @@ use axum::{
 };
 use futures_util::Stream;
 use std::convert::Infallible;
+use std::io::SeekFrom;
+use std::sync::Arc;
+use tokio::io::{AsyncReadExt, AsyncSeekExt};
 use uuid::Uuid;
 
 use crate::AppState;
 use crate::auth::{
-    AdminUser, AuthUser, OptionalAuthUser, OptionalJson, PasswordConfig,
-    clear_session_cookie_header, extract_session_cookie, generate_session_token,
+    AdminUser, AppJson, AppPath, AppQuery, AuthUser, OptionalAuthUser, OptionalJson,
+    PasswordConfig, clear_session_cookie_header, extract_session_cookie, generate_session_token,
     session_cookie_header,
 };
 use crate::bible::BookEntry;
@@ -31,17 +34,57 @@ use crate::models::{
     UnrecordedVerseResponse, UpdateProfileRequest, UserProfileResponse, VerseResponse, VoteKind,
     VoteResponse, normalize_pagination,
 };
-use crate::range::parse_byte_range;
+use crate::range::{RangeError, parse_byte_range};
 use crate::webm::{MAX_AUDIO_BYTES, is_valid_webm_content_type, validate_and_extract_duration_ms};
+
+const AUDIO_STREAM_CHUNK_BYTES: usize = 64 * 1024;
+
+async fn run_blocking<F, T>(f: F) -> Result<T, AppError>
+where
+    F: FnOnce() -> Result<T, AppError> + Send + 'static,
+    T: Send + 'static,
+{
+    tokio::task::spawn_blocking(f)
+        .await
+        .map_err(|e| AppError::Internal(format!("blocking task join: {e}")))?
+}
+
+fn map_multipart_error(err: MultipartError, context: &str) -> AppError {
+    if err.status() == StatusCode::PAYLOAD_TOO_LARGE {
+        AppError::PayloadTooLarge("audio file exceeds maximum size of 5 MB".into())
+    } else {
+        AppError::BadRequest(format!("{context}: {err}"))
+    }
+}
+
+fn file_range_stream(
+    file: tokio::fs::File,
+    remaining: u64,
+) -> impl Stream<Item = Result<Bytes, std::io::Error>> + Send + 'static {
+    futures_util::stream::try_unfold((file, remaining), |(mut f, rem)| async move {
+        if rem == 0 {
+            return Ok(None);
+        }
+        let to_read = (rem as usize).min(AUDIO_STREAM_CHUNK_BYTES);
+        let mut buf = vec![0u8; to_read];
+        let n = f.read(&mut buf).await?;
+        if n == 0 {
+            return Ok(None);
+        }
+        buf.truncate(n);
+        Ok(Some((Bytes::from(buf), (f, rem - n as u64))))
+    })
+}
 
 // Authentication
 
 pub async fn register(
     State(state): State<AppState>,
-    Json(req): Json<AuthRequest>,
+    AppJson(req): AppJson<AuthRequest>,
 ) -> Result<Response, AppError> {
-    let username = req.username.trim();
-    if username.is_empty() || username.len() > 64 {
+    let username = req.username.trim().to_string();
+    let username_chars = username.chars().count();
+    if username_chars == 0 || username_chars > 64 {
         return Err(AppError::BadRequest(
             "username must be between 1 and 64 characters".into(),
         ));
@@ -52,10 +95,16 @@ pub async fn register(
         ));
     }
 
-    let hash = state.password_cfg.hash_password(&req.password)?;
-    let user = state.db.create_user(username, &hash, Role::User)?;
+    let password_cfg = state.password_cfg.clone();
+    let password = req.password;
+    let db = state.db.clone();
     let token = generate_session_token();
-    state.db.create_session(&token, &user.id)?;
+    let token_clone = token.clone();
+    let user = run_blocking(move || {
+        let hash = password_cfg.hash_password(&password)?;
+        db.create_user_with_session(&username, &hash, Role::User, &token_clone)
+    })
+    .await?;
 
     let mut headers = HeaderMap::new();
     headers.insert(
@@ -76,21 +125,31 @@ pub async fn register(
 
 pub async fn login(
     State(state): State<AppState>,
-    Json(req): Json<AuthRequest>,
+    AppJson(req): AppJson<AuthRequest>,
 ) -> Result<Response, AppError> {
-    let username = req.username.trim();
-    let user = state
-        .db
-        .find_user_by_username(username)?
-        .ok_or_else(|| AppError::Unauthorized("invalid username or password".into()))?;
-    if !PasswordConfig::verify_password(&req.password, &user.password_hash) {
-        return Err(AppError::Unauthorized(
-            "invalid username or password".into(),
-        ));
-    }
-
+    let username = req.username.trim().to_string();
+    let password = req.password;
+    let db = state.db.clone();
+    let password_cfg = state.password_cfg.clone();
     let token = generate_session_token();
-    state.db.create_session(&token, &user.id)?;
+    let token_clone = token.clone();
+
+    let user = run_blocking(move || {
+        let Some(user) = db.find_user_by_username(&username)? else {
+            password_cfg.dummy_verify(&password);
+            return Err(AppError::Unauthorized(
+                "invalid username or password".into(),
+            ));
+        };
+        if !PasswordConfig::verify_password(&password, &user.password_hash) {
+            return Err(AppError::Unauthorized(
+                "invalid username or password".into(),
+            ));
+        }
+        db.create_session(&token_clone, &user.id)?;
+        Ok(user)
+    })
+    .await?;
 
     let mut headers = HeaderMap::new();
     headers.insert(
@@ -118,7 +177,8 @@ pub async fn logout(
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
     if let Some(token) = extract_session_cookie(&headers) {
-        state.db.delete_session(&token)?;
+        let db = state.db.clone();
+        run_blocking(move || db.delete_session(&token)).await?;
     }
     let mut out = HeaderMap::new();
     out.insert(
@@ -133,20 +193,22 @@ pub async fn logout(
 pub async fn update_profile(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Json(req): Json<UpdateProfileRequest>,
+    AppJson(req): AppJson<UpdateProfileRequest>,
 ) -> Result<Json<UserProfileResponse>, AppError> {
     let patch = req.validate()?;
-    let updated = state.db.update_profile(&user.id, patch)?;
+    let db = state.db.clone();
+    let user_id = user.id;
+    let updated = run_blocking(move || db.update_profile(&user_id, patch)).await?;
     Ok(Json(updated.to_full_profile()))
 }
 
 pub async fn get_user_profile(
     State(state): State<AppState>,
-    Path(user_id): Path<String>,
+    AppPath(user_id): AppPath<String>,
 ) -> Result<Json<PublicUserProfile>, AppError> {
-    let user = state
-        .db
-        .find_user_by_id(&user_id)?
+    let db = state.db.clone();
+    let user = run_blocking(move || db.find_user_by_id(&user_id))
+        .await?
         .ok_or_else(|| AppError::NotFound("user not found".into()))?;
     Ok(Json(user.to_public_profile()))
 }
@@ -154,7 +216,7 @@ pub async fn get_user_profile(
 pub async fn get_profile_recordings(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Query(q): Query<ProfileRecordingsQuery>,
+    AppQuery(q): AppQuery<ProfileRecordingsQuery>,
 ) -> Result<Json<Paginated<ProfileRecordingItem>>, AppError> {
     let status = q
         .status
@@ -162,9 +224,12 @@ pub async fn get_profile_recordings(
         .map(RecordingStatus::parse)
         .transpose()?;
     let (limit, offset) = normalize_pagination(q.limit, q.offset);
-    let page = state
-        .db
-        .list_profile_recordings(&user.id, status, limit, offset, &state.bible)?;
+    let db = state.db.clone();
+    let bible = Arc::clone(&state.bible);
+    let user_id = user.id;
+    let page =
+        run_blocking(move || db.list_profile_recordings(&user_id, status, limit, offset, &bible))
+            .await?;
     Ok(Json(page))
 }
 
@@ -174,9 +239,7 @@ pub async fn stream_verses(
     State(state): State<AppState>,
     OptionalAuthUser(user): OptionalAuthUser,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
-    let stream = state
-        .stream
-        .subscribe_sse(state.db.clone(), user.map(|u| u.id));
+    let stream = state.stream.subscribe_sse(user.map(|u| u.id));
     Sse::new(stream).keep_alive(KeepAlive::default())
 }
 
@@ -186,46 +249,53 @@ pub async fn get_books(State(state): State<AppState>) -> Json<Vec<BookEntry>> {
 
 pub async fn get_verse(
     State(state): State<AppState>,
-    Path((book, chapter, verse)): Path<(String, u32, u32)>,
+    AppPath((book, chapter, verse)): AppPath<(String, u32, u32)>,
 ) -> Result<Json<VerseResponse>, AppError> {
     let entry = state
         .bible
         .get_verse(&book, chapter, verse)
-        .ok_or_else(|| AppError::NotFound("verse not found".into()))?;
+        .ok_or_else(|| AppError::NotFound("verse not found".into()))?
+        .clone();
+    let db = state.db.clone();
+    let book_name = entry.book.clone();
+    let ch = entry.chapter;
+    let vs = entry.verse;
     let recording_count =
-        state
-            .db
-            .count_accepted_recordings_for_verse(&entry.book, entry.chapter, entry.verse)?;
+        run_blocking(move || db.count_accepted_recordings_for_verse(&book_name, ch, vs)).await?;
     Ok(Json(VerseResponse {
-        book: entry.book.clone(),
+        book: entry.book,
         chapter: entry.chapter,
         verse: entry.verse,
-        text: entry.text.clone(),
+        text: entry.text,
         recording_count,
     }))
 }
 
 pub async fn get_chapter(
     State(state): State<AppState>,
-    Path((book, chapter)): Path<(String, u32)>,
+    AppPath((book, chapter)): AppPath<(String, u32)>,
 ) -> Result<Json<ChapterResponse>, AppError> {
     let (canon_book, entries) = state
         .bible
         .get_chapter(&book, chapter)
         .ok_or_else(|| AppError::NotFound("chapter not found".into()))?;
-    let counts = state
-        .db
-        .count_accepted_recordings_for_chapter(canon_book, chapter)?;
-    let verses = entries
-        .iter()
+    let canon_owned = canon_book.to_string();
+    let entries_owned = entries.to_vec();
+    let db = state.db.clone();
+    let book_for_db = canon_owned.clone();
+    let counts =
+        run_blocking(move || db.count_accepted_recordings_for_chapter(&book_for_db, chapter))
+            .await?;
+    let verses = entries_owned
+        .into_iter()
         .map(|e| ChapterVerseItem {
             verse: e.verse,
-            text: e.text.clone(),
+            text: e.text,
             recording_count: counts.get(&e.verse).copied().unwrap_or(0),
         })
         .collect();
     Ok(Json(ChapterResponse {
-        book: canon_book.to_string(),
+        book: canon_owned,
         chapter,
         verses,
     }))
@@ -234,15 +304,16 @@ pub async fn get_chapter(
 pub async fn get_random_unrecorded_verse(
     State(state): State<AppState>,
 ) -> Result<Json<UnrecordedVerseResponse>, AppError> {
-    let entry = state
-        .db
-        .random_unrecorded_verse(&state.bible)?
+    let db = state.db.clone();
+    let bible = Arc::clone(&state.bible);
+    let entry = run_blocking(move || Ok(db.random_unrecorded_verse(&bible)?.cloned()))
+        .await?
         .ok_or_else(|| AppError::NotFound("all verses have accepted recordings".into()))?;
     Ok(Json(UnrecordedVerseResponse {
-        book: entry.book.clone(),
+        book: entry.book,
         chapter: entry.chapter,
         verse: entry.verse,
-        text: entry.text.clone(),
+        text: entry.text,
     }))
 }
 
@@ -251,19 +322,20 @@ pub async fn get_random_unrecorded_verse(
 pub async fn create_recording(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path((book, chapter, verse)): Path<(String, u32, u32)>,
+    AppPath((book, chapter, verse)): AppPath<(String, u32, u32)>,
     mut multipart: Multipart,
 ) -> Result<(StatusCode, Json<CreateRecordingResponse>), AppError> {
     let entry = state
         .bible
         .get_verse(&book, chapter, verse)
-        .ok_or_else(|| AppError::NotFound("verse not found".into()))?;
+        .ok_or_else(|| AppError::NotFound("verse not found".into()))?
+        .clone();
 
     let mut audio_bytes: Option<Vec<u8>> = None;
     while let Some(mut field) = multipart
         .next_field()
         .await
-        .map_err(|e| AppError::BadRequest(format!("invalid multipart body: {e}")))?
+        .map_err(|e| map_multipart_error(e, "invalid multipart body"))?
     {
         if field.name() != Some("audio") {
             continue;
@@ -277,7 +349,7 @@ pub async fn create_recording(
         while let Some(chunk) = field
             .chunk()
             .await
-            .map_err(|e| AppError::BadRequest(format!("failed reading audio upload: {e}")))?
+            .map_err(|e| map_multipart_error(e, "failed reading audio upload"))?
         {
             if buf.len().saturating_add(chunk.len()) > MAX_AUDIO_BYTES {
                 return Err(AppError::PayloadTooLarge(
@@ -292,7 +364,11 @@ pub async fn create_recording(
 
     let bytes =
         audio_bytes.ok_or_else(|| AppError::BadRequest("missing 'audio' file field".into()))?;
-    let duration_ms = validate_and_extract_duration_ms(&bytes)?;
+    let (bytes, duration_ms) = run_blocking(move || {
+        let dur = validate_and_extract_duration_ms(&bytes)?;
+        Ok((bytes, dur))
+    })
+    .await?;
 
     let recording_id = Uuid::new_v4().to_string();
     let path = state.audio_path(&recording_id);
@@ -305,17 +381,22 @@ pub async fn create_recording(
         .await
         .map_err(|e| AppError::Internal(format!("write audio file: {e}")))?;
 
-    match state.db.create_recording(
-        &recording_id,
-        &user.id,
-        &entry.book,
-        entry.chapter,
-        entry.verse,
-        duration_ms,
-    ) {
+    let db = state.db.clone();
+    let rec_id_for_db = recording_id.clone();
+    let user_id = user.id;
+    let book_name = entry.book;
+    let ch = entry.chapter;
+    let vs = entry.verse;
+    match run_blocking(move || {
+        db.create_recording(&rec_id_for_db, &user_id, &book_name, ch, vs, duration_ms)
+    })
+    .await
+    {
         Ok(created) => Ok((StatusCode::CREATED, Json(created))),
         Err(err) => {
-            let _ = tokio::fs::remove_file(&path).await;
+            if let Err(rm_err) = tokio::fs::remove_file(&path).await {
+                tracing::warn!(path = %path.display(), error = %rm_err, "failed to clean up audio file");
+            }
             Err(err)
         }
     }
@@ -324,50 +405,54 @@ pub async fn create_recording(
 pub async fn get_random_verse_recording(
     State(state): State<AppState>,
     OptionalAuthUser(user): OptionalAuthUser,
-    Path((book, chapter, verse)): Path<(String, u32, u32)>,
+    AppPath((book, chapter, verse)): AppPath<(String, u32, u32)>,
 ) -> Result<Json<RandomRecordingResponse>, AppError> {
     let entry = state
         .bible
         .get_verse(&book, chapter, verse)
-        .ok_or_else(|| AppError::NotFound("verse not found".into()))?;
-    let rec = state
-        .db
-        .random_accepted_recording(
+        .ok_or_else(|| AppError::NotFound("verse not found".into()))?
+        .clone();
+    let db = state.db.clone();
+    let viewer_id = user.map(|u| u.id);
+    let rec = run_blocking(move || {
+        db.random_accepted_recording(
             &entry.book,
             entry.chapter,
             entry.verse,
-            user.as_ref().map(|u| u.id.as_str()),
-        )?
-        .ok_or_else(|| AppError::NotFound("no accepted recordings for this verse".into()))?;
+            viewer_id.as_deref(),
+        )
+    })
+    .await?
+    .ok_or_else(|| AppError::NotFound("no accepted recordings for this verse".into()))?;
     Ok(Json(rec))
 }
 
 pub async fn get_recordings_feed(
     State(state): State<AppState>,
     OptionalAuthUser(user): OptionalAuthUser,
-    Query(q): Query<FeedQuery>,
+    AppQuery(q): AppQuery<FeedQuery>,
 ) -> Result<Json<Paginated<FeedRecordingItem>>, AppError> {
     let sort = FeedSort::parse(q.sort.as_deref())?;
     let (limit, offset) = normalize_pagination(q.limit, q.offset);
-    let page = state.db.list_feed_recordings(
-        sort,
-        limit,
-        offset,
-        user.as_ref().map(|u| u.id.as_str()),
-        &state.bible,
-    )?;
+    let db = state.db.clone();
+    let bible = Arc::clone(&state.bible);
+    let viewer_id = user.map(|u| u.id);
+    let page = run_blocking(move || {
+        db.list_feed_recordings(sort, limit, offset, viewer_id.as_deref(), &bible)
+    })
+    .await?;
     Ok(Json(page))
 }
 
 pub async fn get_recording_audio(
     State(state): State<AppState>,
     OptionalAuthUser(user): OptionalAuthUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
     headers: HeaderMap,
 ) -> Result<Response, AppError> {
-    let meta = state
-        .db
-        .get_recording_meta(&recording_id)?
+    let db = state.db.clone();
+    let meta = run_blocking(move || db.get_recording_meta(&recording_id))
+        .await?
         .ok_or_else(|| AppError::NotFound("recording not found".into()))?;
 
     if meta.status == RecordingStatus::Rejected {
@@ -382,61 +467,84 @@ pub async fn get_recording_audio(
     }
 
     let path = state.audio_path(&meta.id);
-    let data = tokio::fs::read(&path).await.map_err(|e| {
+    let mut file = tokio::fs::File::open(&path).await.map_err(|e| {
         if e.kind() == std::io::ErrorKind::NotFound {
             AppError::NotFound("audio file not found".into())
         } else {
-            AppError::Internal(format!("read audio file: {e}"))
+            AppError::Internal(format!("open audio file: {e}"))
         }
     })?;
-    let total_len = data.len() as u64;
+    let total_len = file
+        .metadata()
+        .await
+        .map_err(|e| AppError::Internal(format!("stat audio file: {e}")))?
+        .len();
 
     let mut resp_headers = HeaderMap::new();
     resp_headers.insert(header::CONTENT_TYPE, HeaderValue::from_static("audio/webm"));
     resp_headers.insert(header::ACCEPT_RANGES, HeaderValue::from_static("bytes"));
 
-    if let Some(range_val) = headers.get(header::RANGE) {
-        let range_str = range_val
-            .to_str()
-            .map_err(|_| AppError::RangeNotSatisfiable { total_len })?;
-        let byte_range = parse_byte_range(range_str, total_len)
-            .map_err(|_| AppError::RangeNotSatisfiable { total_len })?;
-        let slice = data[byte_range.start as usize..=byte_range.end as usize].to_vec();
-        resp_headers.insert(
-            header::CONTENT_RANGE,
-            HeaderValue::from_str(&byte_range.content_range_header(total_len))
-                .expect("valid content-range"),
-        );
-        resp_headers.insert(
-            header::CONTENT_LENGTH,
-            HeaderValue::from_str(&slice.len().to_string()).expect("valid content-length"),
-        );
-        return Ok((StatusCode::PARTIAL_CONTENT, resp_headers, Body::from(slice)).into_response());
+    if let Some(range_val) = headers.get(header::RANGE)
+        && let Ok(range_str) = range_val.to_str()
+    {
+        match parse_byte_range(range_str, total_len) {
+            Ok(byte_range) => {
+                file.seek(SeekFrom::Start(byte_range.start))
+                    .await
+                    .map_err(|e| AppError::Internal(format!("seek audio file: {e}")))?;
+                let len = byte_range.len();
+                resp_headers.insert(
+                    header::CONTENT_RANGE,
+                    HeaderValue::from_str(&byte_range.content_range_header(total_len))
+                        .expect("valid content-range"),
+                );
+                resp_headers.insert(
+                    header::CONTENT_LENGTH,
+                    HeaderValue::from_str(&len.to_string()).expect("valid content-length"),
+                );
+                let body = Body::from_stream(file_range_stream(file, len));
+                return Ok((StatusCode::PARTIAL_CONTENT, resp_headers, body).into_response());
+            }
+            Err(RangeError::Unsatisfiable) => {
+                return Err(AppError::RangeNotSatisfiable { total_len });
+            }
+            // RFC 9110 §14.2: ignore syntactically invalid or unsupported Range headers.
+            Err(RangeError::Malformed) => {}
+        }
     }
 
     resp_headers.insert(
         header::CONTENT_LENGTH,
         HeaderValue::from_str(&total_len.to_string()).expect("valid content-length"),
     );
-    Ok((StatusCode::OK, resp_headers, Body::from(data)).into_response())
+    let body = Body::from_stream(file_range_stream(file, total_len));
+    Ok((StatusCode::OK, resp_headers, body).into_response())
 }
 
 pub async fn delete_recording(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
 ) -> Result<StatusCode, AppError> {
-    let meta = state
-        .db
-        .get_recording_meta(&recording_id)?
+    let db = state.db.clone();
+    let rec_id = recording_id.clone();
+    let meta = run_blocking(move || db.get_recording_meta(&rec_id))
+        .await?
         .ok_or_else(|| AppError::NotFound("recording not found".into()))?;
     if meta.user_id != user.id && user.role != Role::Admin {
         return Err(AppError::Forbidden(
             "only the recording owner or an admin can delete it".into(),
         ));
     }
-    state.db.delete_recording(&meta.id)?;
-    let _ = tokio::fs::remove_file(state.audio_path(&meta.id)).await;
+    let db = state.db.clone();
+    let meta_id = meta.id.clone();
+    run_blocking(move || db.delete_recording(&meta_id)).await?;
+    let path = state.audio_path(&meta.id);
+    if let Err(e) = tokio::fs::remove_file(&path).await
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(path = %path.display(), error = %e, "failed to remove deleted audio file");
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -445,43 +553,47 @@ pub async fn delete_recording(
 pub async fn like_recording(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
 ) -> Result<Json<VoteResponse>, AppError> {
-    Ok(Json(state.db.set_vote(
-        &recording_id,
-        &user.id,
-        VoteKind::Like,
-    )?))
+    let db = state.db.clone();
+    let user_id = user.id;
+    let res = run_blocking(move || db.set_vote(&recording_id, &user_id, VoteKind::Like)).await?;
+    Ok(Json(res))
 }
 
 pub async fn dislike_recording(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
 ) -> Result<Json<VoteResponse>, AppError> {
-    Ok(Json(state.db.set_vote(
-        &recording_id,
-        &user.id,
-        VoteKind::Dislike,
-    )?))
+    let db = state.db.clone();
+    let user_id = user.id;
+    let res = run_blocking(move || db.set_vote(&recording_id, &user_id, VoteKind::Dislike)).await?;
+    Ok(Json(res))
 }
 
 pub async fn delete_recording_vote(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
 ) -> Result<Json<VoteResponse>, AppError> {
-    Ok(Json(state.db.delete_vote(&recording_id, &user.id)?))
+    let db = state.db.clone();
+    let user_id = user.id;
+    let res = run_blocking(move || db.delete_vote(&recording_id, &user_id)).await?;
+    Ok(Json(res))
 }
 
 pub async fn report_recording(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
     OptionalJson(body): OptionalJson<ReasonRequest>,
 ) -> Result<Json<ReportResponse>, AppError> {
-    let reason = body.and_then(|b| b.reason);
-    state.db.report_recording(&recording_id, &user.id, reason)?;
+    let reason = body.map(ReasonRequest::validate).transpose()?.flatten();
+    let db = state.db.clone();
+    let rec_id = recording_id.clone();
+    let user_id = user.id;
+    run_blocking(move || db.report_recording(&rec_id, &user_id, reason)).await?;
     Ok(Json(ReportResponse {
         id: recording_id,
         reported: true,
@@ -493,7 +605,7 @@ pub async fn report_recording(
 pub async fn admin_list_recordings(
     State(state): State<AppState>,
     AdminUser(_): AdminUser,
-    Query(q): Query<AdminRecordingsQuery>,
+    AppQuery(q): AppQuery<AdminRecordingsQuery>,
 ) -> Result<Json<Paginated<AdminRecordingItem>>, AppError> {
     let status = match q.status.as_deref() {
         Some(s) => Some(RecordingStatus::parse(s)?),
@@ -501,27 +613,29 @@ pub async fn admin_list_recordings(
     };
     let sort = Some(AdminRecordingSort::parse(q.sort.as_deref())?);
     let (limit, offset) = normalize_pagination(q.limit, q.offset);
-    let page = state.db.admin_list_recordings(
-        AdminRecordingFilter {
-            status,
-            min_likes: q.min_likes,
-            min_dislikes: q.min_dislikes,
-            min_reports: q.min_reports,
-            sort,
-            limit,
-            offset,
-        },
-        &state.bible,
-    )?;
+    let db = state.db.clone();
+    let bible = Arc::clone(&state.bible);
+    let filter = AdminRecordingFilter {
+        status,
+        min_likes: q.min_likes,
+        min_dislikes: q.min_dislikes,
+        min_reports: q.min_reports,
+        sort,
+        limit,
+        offset,
+    };
+    let page = run_blocking(move || db.admin_list_recordings(filter, &bible)).await?;
     Ok(Json(page))
 }
 
 pub async fn admin_accept_recording(
     State(state): State<AppState>,
     AdminUser(_): AdminUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
 ) -> Result<Json<AcceptRecordingResponse>, AppError> {
-    if !state.db.accept_recording(&recording_id)? {
+    let db = state.db.clone();
+    let rec_id = recording_id.clone();
+    if !run_blocking(move || db.accept_recording(&rec_id)).await? {
         return Err(AppError::NotFound("recording not found".into()));
     }
     Ok(Json(AcceptRecordingResponse {
@@ -533,14 +647,14 @@ pub async fn admin_accept_recording(
 pub async fn admin_reject_recording(
     State(state): State<AppState>,
     AdminUser(_): AdminUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
     OptionalJson(body): OptionalJson<ReasonRequest>,
 ) -> Result<Json<RejectRecordingResponse>, AppError> {
-    let reason = body.and_then(|b| b.reason);
-    if !state
-        .db
-        .reject_recording(&recording_id, reason.as_deref())?
-    {
+    let reason = body.map(ReasonRequest::validate).transpose()?.flatten();
+    let db = state.db.clone();
+    let rec_id = recording_id.clone();
+    let reason_for_db = reason.clone();
+    if !run_blocking(move || db.reject_recording(&rec_id, reason_for_db.as_deref())).await? {
         return Err(AppError::NotFound("recording not found".into()));
     }
     Ok(Json(RejectRecordingResponse {
@@ -553,19 +667,23 @@ pub async fn admin_reject_recording(
 pub async fn admin_list_reports(
     State(state): State<AppState>,
     AdminUser(_): AdminUser,
-    Query(q): Query<PaginationQuery>,
+    AppQuery(q): AppQuery<PaginationQuery>,
 ) -> Result<Json<Paginated<AdminReportItem>>, AppError> {
     let (limit, offset) = normalize_pagination(q.limit, q.offset);
-    let page = state.db.admin_list_reports(limit, offset, &state.bible)?;
+    let db = state.db.clone();
+    let bible = Arc::clone(&state.bible);
+    let page = run_blocking(move || db.admin_list_reports(limit, offset, &bible)).await?;
     Ok(Json(page))
 }
 
 pub async fn admin_dismiss_reports(
     State(state): State<AppState>,
     AdminUser(_): AdminUser,
-    Path(recording_id): Path<String>,
+    AppPath(recording_id): AppPath<String>,
 ) -> Result<Json<DismissReportsResponse>, AppError> {
-    if !state.db.dismiss_reports(&recording_id)? {
+    let db = state.db.clone();
+    let rec_id = recording_id.clone();
+    if !run_blocking(move || db.dismiss_reports(&rec_id)).await? {
         return Err(AppError::NotFound("recording not found".into()));
     }
     Ok(Json(DismissReportsResponse {
@@ -579,7 +697,9 @@ pub async fn admin_dismiss_reports(
 pub async fn get_stats(
     State(state): State<AppState>,
 ) -> Result<Json<GlobalStatsResponse>, AppError> {
-    let (total_recordings, recorded_verses) = state.db.global_recording_stats()?;
+    let db = state.db.clone();
+    let (total_recordings, recorded_verses) =
+        run_blocking(move || db.global_recording_stats()).await?;
     Ok(Json(GlobalStatsResponse {
         total_recordings,
         recorded_verses,
@@ -592,24 +712,31 @@ pub async fn get_profile_stats(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
 ) -> Result<Json<ProfileStatsResponse>, AppError> {
-    Ok(Json(state.db.profile_stats(&user.id)?))
+    let db = state.db.clone();
+    let user_id = user.id;
+    let stats = run_blocking(move || db.profile_stats(&user_id)).await?;
+    Ok(Json(stats))
 }
 
 pub async fn get_profile_verse_stats(
     State(state): State<AppState>,
     AuthUser(user): AuthUser,
-    Path((book, chapter, verse)): Path<(String, u32, u32)>,
+    AppPath((book, chapter, verse)): AppPath<(String, u32, u32)>,
 ) -> Result<Json<ProfileVerseStatsResponse>, AppError> {
     let entry = state
         .bible
         .get_verse(&book, chapter, verse)
-        .ok_or_else(|| AppError::NotFound("verse not found".into()))?;
+        .ok_or_else(|| AppError::NotFound("verse not found".into()))?
+        .clone();
+    let db = state.db.clone();
+    let user_id = user.id;
+    let book_name = entry.book.clone();
+    let ch = entry.chapter;
+    let vs = entry.verse;
     let (recording_count, listen_count) =
-        state
-            .db
-            .profile_verse_stats(&user.id, &entry.book, entry.chapter, entry.verse)?;
+        run_blocking(move || db.profile_verse_stats(&user_id, &book_name, ch, vs)).await?;
     Ok(Json(ProfileVerseStatsResponse {
-        book: entry.book.clone(),
+        book: entry.book,
         chapter: entry.chapter,
         verse: entry.verse,
         recording_count,

@@ -1,11 +1,12 @@
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use rand::Rng;
-use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, params, params_from_iter};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
+use crate::auth::{SESSION_TTL_SECS, hash_session_token};
 use crate::bible::{BibleCatalog, VerseEntry};
 use crate::error::AppError;
 use crate::models::{
@@ -71,15 +72,16 @@ impl Db {
         conn.execute_batch(
             "PRAGMA foreign_keys = ON;
              PRAGMA journal_mode = WAL;
+             PRAGMA busy_timeout = 5000;
 
              CREATE TABLE IF NOT EXISTS users (
                  id TEXT PRIMARY KEY,
                  username TEXT NOT NULL UNIQUE,
                  password_hash TEXT NOT NULL,
-                 role TEXT NOT NULL DEFAULT 'user',
+                 role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
                  name TEXT,
                  age INTEGER,
-                 gender TEXT,
+                 gender TEXT CHECK (gender IS NULL OR gender IN ('male', 'female')),
                  country TEXT,
                  created_at TEXT NOT NULL
              );
@@ -98,7 +100,7 @@ impl Db {
                  chapter INTEGER NOT NULL,
                  verse INTEGER NOT NULL,
                  duration_ms INTEGER NOT NULL,
-                 status TEXT NOT NULL DEFAULT 'pending',
+                 status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted', 'rejected')),
                  rejection_reason TEXT,
                  created_at TEXT NOT NULL
              );
@@ -106,8 +108,8 @@ impl Db {
                  ON recordings(book, chapter, verse, status);
              CREATE INDEX IF NOT EXISTS idx_recordings_user_status
                  ON recordings(user_id, status);
-             CREATE INDEX IF NOT EXISTS idx_recordings_status
-                 ON recordings(status);
+             CREATE INDEX IF NOT EXISTS idx_recordings_status_created
+                 ON recordings(status, created_at DESC);
 
              CREATE TABLE IF NOT EXISTS votes (
                  recording_id TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
@@ -115,7 +117,7 @@ impl Db {
                  vote TEXT NOT NULL CHECK (vote IN ('like', 'dislike')),
                  PRIMARY KEY (recording_id, user_id)
              );
-             CREATE INDEX IF NOT EXISTS idx_votes_recording ON votes(recording_id);
+             CREATE INDEX IF NOT EXISTS idx_votes_recording_vote ON votes(recording_id, vote);
 
              CREATE TABLE IF NOT EXISTS reports (
                  id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -129,6 +131,8 @@ impl Db {
                  ON reports(recording_id, user_id) WHERE dismissed = 0;
              CREATE INDEX IF NOT EXISTS idx_reports_recording_active
                  ON reports(recording_id, dismissed);
+             CREATE INDEX IF NOT EXISTS idx_reports_dismissed_recording
+                 ON reports(dismissed, recording_id);
 
              CREATE TABLE IF NOT EXISTS listens (
                  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -218,34 +222,102 @@ impl Db {
         Ok(n > 0)
     }
 
+    pub fn create_user_with_session(
+        &self,
+        username: &str,
+        password_hash: &str,
+        role: Role,
+        token: &str,
+    ) -> Result<UserRecord, AppError> {
+        let id = Uuid::new_v4().to_string();
+        let now = Utc::now().to_rfc3339();
+        let token_hash = hash_session_token(token);
+        let mut conn = self.lock()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| AppError::Internal(format!("begin register tx: {e}")))?;
+        let res = tx.execute(
+            "INSERT INTO users (id, username, password_hash, role, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![id, username, password_hash, role.as_str(), now],
+        );
+        match res {
+            Ok(_) => {}
+            Err(rusqlite::Error::SqliteFailure(err, _))
+                if err.code == ErrorCode::ConstraintViolation =>
+            {
+                return Err(AppError::Conflict("username already exists".into()));
+            }
+            Err(e) => return Err(AppError::Internal(format!("create user: {e}"))),
+        }
+        tx.execute(
+            "INSERT INTO sessions (token, user_id, created_at) VALUES (?1, ?2, ?3)",
+            params![token_hash, id, now],
+        )
+        .map_err(|e| AppError::Internal(format!("create session: {e}")))?;
+        tx.commit()
+            .map_err(|e| AppError::Internal(format!("commit register tx: {e}")))?;
+        Ok(UserRecord {
+            id,
+            username: username.to_string(),
+            password_hash: password_hash.to_string(),
+            role,
+            name: None,
+            age: None,
+            gender: None,
+            country: None,
+        })
+    }
+
     pub fn create_session(&self, token: &str, user_id: &str) -> Result<(), AppError> {
         let now = Utc::now().to_rfc3339();
+        let token_hash = hash_session_token(token);
         let conn = self.lock()?;
         conn.execute(
             "INSERT INTO sessions (token, user_id, created_at) VALUES (?1, ?2, ?3)",
-            params![token, user_id, now],
+            params![token_hash, user_id, now],
         )
         .map_err(|e| AppError::Internal(format!("create session: {e}")))?;
         Ok(())
     }
 
     pub fn find_user_by_session(&self, token: &str) -> Result<Option<UserRecord>, AppError> {
+        let token_hash = hash_session_token(token);
         let conn = self.lock()?;
-        conn.query_row(
-            "SELECT u.id, u.username, u.password_hash, u.role, u.name, u.age, u.gender, u.country
-             FROM sessions s
-             JOIN users u ON u.id = s.user_id
-             WHERE s.token = ?1",
-            params![token],
-            row_to_user,
-        )
-        .optional()
-        .map_err(|e| AppError::Internal(format!("find session: {e}")))
+        let row = conn
+            .query_row(
+                "SELECT u.id, u.username, u.password_hash, u.role, u.name, u.age, u.gender, u.country, s.created_at
+                 FROM sessions s
+                 JOIN users u ON u.id = s.user_id
+                 WHERE s.token = ?1",
+                params![token_hash],
+                |r| Ok((row_to_user(r)?, r.get::<_, String>(8)?)),
+            )
+            .optional()
+            .map_err(|e| AppError::Internal(format!("find session: {e}")))?;
+
+        let Some((user, created_at)) = row else {
+            return Ok(None);
+        };
+        let expired = DateTime::parse_from_rfc3339(&created_at)
+            .map(|dt| {
+                Utc::now()
+                    .signed_duration_since(dt.with_timezone(&Utc))
+                    .num_seconds()
+                    > SESSION_TTL_SECS
+            })
+            .unwrap_or(true);
+        if expired {
+            let _ = conn.execute("DELETE FROM sessions WHERE token = ?1", params![token_hash]);
+            return Ok(None);
+        }
+        Ok(Some(user))
     }
 
     pub fn delete_session(&self, token: &str) -> Result<(), AppError> {
+        let token_hash = hash_session_token(token);
         let conn = self.lock()?;
-        conn.execute("DELETE FROM sessions WHERE token = ?1", params![token])
+        conn.execute("DELETE FROM sessions WHERE token = ?1", params![token_hash])
             .map_err(|e| AppError::Internal(format!("delete session: {e}")))?;
         Ok(())
     }
@@ -323,7 +395,7 @@ impl Db {
                 book,
                 chapter,
                 verse,
-                duration_ms as i64,
+                clamp_i64(duration_ms),
                 created_at
             ],
         )
@@ -354,7 +426,7 @@ impl Db {
                 Ok(RecordingMeta {
                     id: row.get(0)?,
                     user_id: row.get(1)?,
-                    status: RecordingStatus::parse(&status_str).unwrap_or(RecordingStatus::Pending),
+                    status: parse_db_status(2, &status_str)?,
                 })
             },
         )
@@ -425,7 +497,7 @@ impl Db {
         if total == 0 {
             return Ok(None);
         }
-        let recorded = self.recorded_verse_set()?;
+        let recorded = self.recorded_verse_indices(bible)?;
         if recorded.len() >= total {
             return Ok(None);
         }
@@ -433,25 +505,20 @@ impl Db {
         if recorded.len() * 2 < total {
             for _ in 0..64 {
                 let idx = rng.random_range(0..total);
-                let v = bible.at_index(idx).expect("valid index");
-                if !recorded.contains(&(v.book.clone(), v.chapter, v.verse)) {
-                    return Ok(Some(v));
+                if !recorded.contains(&idx) {
+                    return Ok(bible.at_index(idx));
                 }
             }
         }
-        let unrecorded: Vec<&VerseEntry> = bible
-            .all_verses()
-            .iter()
-            .filter(|v| !recorded.contains(&(v.book.clone(), v.chapter, v.verse)))
-            .collect();
+        let unrecorded: Vec<usize> = (0..total).filter(|idx| !recorded.contains(idx)).collect();
         if unrecorded.is_empty() {
             return Ok(None);
         }
         let pick = rng.random_range(0..unrecorded.len());
-        Ok(Some(unrecorded[pick]))
+        Ok(bible.at_index(unrecorded[pick]))
     }
 
-    fn recorded_verse_set(&self) -> Result<HashSet<(String, u32, u32)>, AppError> {
+    fn recorded_verse_indices(&self, bible: &BibleCatalog) -> Result<HashSet<usize>, AppError> {
         let conn = self.lock()?;
         let mut stmt = conn
             .prepare(
@@ -469,7 +536,11 @@ impl Db {
             .map_err(|e| AppError::Internal(format!("query recorded verses: {e}")))?;
         let mut set = HashSet::new();
         for row in rows {
-            set.insert(row.map_err(|e| AppError::Internal(format!("row recorded verses: {e}")))?);
+            let (book, chapter, verse) =
+                row.map_err(|e| AppError::Internal(format!("row recorded verses: {e}")))?;
+            if let Some(idx) = bible.index_of(&book, chapter, verse) {
+                set.insert(idx);
+            }
         }
         Ok(set)
     }
@@ -482,22 +553,31 @@ impl Db {
         viewer_user_id: Option<&str>,
     ) -> Result<Option<RandomRecordingResponse>, AppError> {
         let conn = self.lock()?;
-        let mut stmt = conn
-            .prepare(
-                "SELECT
-                     r.id, r.book, r.chapter, r.verse, r.duration_ms,
-                     COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'like'), 0) AS likes,
-                     COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'dislike'), 0) AS dislikes,
-                     (SELECT v.vote FROM votes v WHERE v.recording_id = r.id AND v.user_id = ?4) AS user_vote,
-                     u.id, u.name, u.age, u.gender, u.country
-                 FROM recordings r
-                 JOIN users u ON u.id = r.user_id
-                 WHERE r.book = ?1 AND r.chapter = ?2 AND r.verse = ?3 AND r.status = 'accepted'",
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM recordings
+                 WHERE book = ?1 AND chapter = ?2 AND verse = ?3 AND status = 'accepted'",
+                params![book, chapter, verse],
+                |r| r.get(0),
             )
-            .map_err(|e| AppError::Internal(format!("prepare random recording: {e}")))?;
-
-        let rows = stmt
-            .query_map(params![book, chapter, verse, viewer_user_id], |row| {
+            .map_err(|e| AppError::Internal(format!("count random recording: {e}")))?;
+        if count <= 0 {
+            return Ok(None);
+        }
+        let offset = rand::rng().random_range(0..count as usize) as i64;
+        conn.query_row(
+            "SELECT
+                 r.id, r.book, r.chapter, r.verse, r.duration_ms,
+                 COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'like'), 0) AS likes,
+                 COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'dislike'), 0) AS dislikes,
+                 (SELECT v.vote FROM votes v WHERE v.recording_id = r.id AND v.user_id = ?4) AS user_vote,
+                 u.id, u.name, u.age, u.gender, u.country
+             FROM recordings r
+             JOIN users u ON u.id = r.user_id
+             WHERE r.book = ?1 AND r.chapter = ?2 AND r.verse = ?3 AND r.status = 'accepted'
+             LIMIT 1 OFFSET ?5",
+            params![book, chapter, verse, viewer_user_id, offset],
+            |row| {
                 let id: String = row.get(0)?;
                 let user_vote: Option<String> = row.get(7)?;
                 let gender: Option<String> = row.get(11)?;
@@ -519,18 +599,10 @@ impl Db {
                         country: row.get(12)?,
                     },
                 })
-            })
-            .map_err(|e| AppError::Internal(format!("query random recording: {e}")))?;
-
-        let mut items = Vec::new();
-        for row in rows {
-            items.push(row.map_err(|e| AppError::Internal(format!("row random recording: {e}")))?);
-        }
-        if items.is_empty() {
-            return Ok(None);
-        }
-        let idx = rand::rng().random_range(0..items.len());
-        Ok(Some(items.swap_remove(idx)))
+            },
+        )
+        .optional()
+        .map_err(|e| AppError::Internal(format!("query random recording: {e}")))
     }
 
     pub fn random_accepted_stream_recording(
@@ -586,7 +658,7 @@ impl Db {
 
         let rows = stmt
             .query_map(
-                params![user_id, status_str, limit as i64, offset as i64],
+                params![user_id, status_str, clamp_i64(limit), clamp_i64(offset)],
                 |row| {
                     let id: String = row.get(0)?;
                     let book: String = row.get(1)?;
@@ -605,7 +677,7 @@ impl Db {
                         verse,
                         text,
                         duration_ms: row.get::<_, i64>(4)? as u64,
-                        status: RecordingStatus::parse(&st).unwrap_or(RecordingStatus::Pending),
+                        status: parse_db_status(5, &st)?,
                         rejection_reason: row.get(6)?,
                         likes: row.get::<_, i64>(7)? as u64,
                         dislikes: row.get::<_, i64>(8)? as u64,
@@ -667,7 +739,7 @@ impl Db {
             .map_err(|e| AppError::Internal(format!("prepare feed: {e}")))?;
         let rows = stmt
             .query_map(
-                params![viewer_user_id, limit as i64, offset as i64],
+                params![viewer_user_id, clamp_i64(limit), clamp_i64(offset)],
                 |row| {
                     let id: String = row.get(0)?;
                     let book: String = row.get(1)?;
@@ -782,9 +854,9 @@ impl Db {
     ) -> Result<Paginated<AdminRecordingItem>, AppError> {
         let conn = self.lock()?;
         let status = filter.status.unwrap_or(RecordingStatus::Pending);
-        let min_likes = filter.min_likes.unwrap_or(0) as i64;
-        let min_dislikes = filter.min_dislikes.unwrap_or(0) as i64;
-        let min_reports = filter.min_reports.unwrap_or(0) as i64;
+        let min_likes = clamp_i64(filter.min_likes.unwrap_or(0));
+        let min_dislikes = clamp_i64(filter.min_dislikes.unwrap_or(0));
+        let min_reports = clamp_i64(filter.min_reports.unwrap_or(0));
         let sort = filter.sort.unwrap_or(AdminRecordingSort::Newest);
 
         let base_cte = "WITH enriched AS (
@@ -836,8 +908,8 @@ impl Db {
                     min_likes,
                     min_dislikes,
                     min_reports,
-                    filter.limit as i64,
-                    filter.offset as i64
+                    clamp_i64(filter.limit),
+                    clamp_i64(filter.offset)
                 ],
                 |row| {
                     let id: String = row.get(0)?;
@@ -858,7 +930,7 @@ impl Db {
                         verse,
                         text,
                         duration_ms: row.get::<_, i64>(5)? as u64,
-                        status: RecordingStatus::parse(&st).unwrap_or(RecordingStatus::Pending),
+                        status: parse_db_status(6, &st)?,
                         likes: row.get::<_, i64>(7)? as u64,
                         dislikes: row.get::<_, i64>(8)? as u64,
                         reports: row.get::<_, i64>(9)? as u64,
@@ -894,13 +966,25 @@ impl Db {
         recording_id: &str,
         reason: Option<&str>,
     ) -> Result<bool, AppError> {
-        let conn = self.lock()?;
-        let n = conn
+        let mut conn = self.lock()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| AppError::Internal(format!("begin reject tx: {e}")))?;
+        let n = tx
             .execute(
                 "UPDATE recordings SET status = 'rejected', rejection_reason = ?2 WHERE id = ?1",
                 params![recording_id, reason],
             )
             .map_err(|e| AppError::Internal(format!("reject recording: {e}")))?;
+        if n > 0 {
+            tx.execute(
+                "UPDATE reports SET dismissed = 1 WHERE recording_id = ?1 AND dismissed = 0",
+                params![recording_id],
+            )
+            .map_err(|e| AppError::Internal(format!("dismiss reports on reject: {e}")))?;
+        }
+        tx.commit()
+            .map_err(|e| AppError::Internal(format!("commit reject tx: {e}")))?;
         Ok(n > 0)
     }
 
@@ -913,7 +997,10 @@ impl Db {
         let conn = self.lock()?;
         let total: i64 = conn
             .query_row(
-                "SELECT COUNT(DISTINCT recording_id) FROM reports WHERE dismissed = 0",
+                "SELECT COUNT(DISTINCT rp.recording_id)
+                 FROM reports rp
+                 JOIN recordings r ON r.id = rp.recording_id
+                 WHERE rp.dismissed = 0 AND r.status != 'rejected'",
                 [],
                 |r| r.get(0),
             )
@@ -924,6 +1011,7 @@ impl Db {
                 "SELECT r.id, r.book, r.chapter, r.verse, COUNT(rp.id) AS cnt, MAX(rp.created_at) AS latest
                  FROM recordings r
                  JOIN reports rp ON rp.recording_id = r.id AND rp.dismissed = 0
+                 WHERE r.status != 'rejected'
                  GROUP BY r.id
                  ORDER BY cnt DESC, latest DESC, r.rowid DESC
                  LIMIT ?1 OFFSET ?2",
@@ -931,7 +1019,7 @@ impl Db {
             .map_err(|e| AppError::Internal(format!("prepare admin reports: {e}")))?;
 
         let recs = stmt
-            .query_map(params![limit as i64, offset as i64], |row| {
+            .query_map(params![clamp_i64(limit), clamp_i64(offset)], |row| {
                 Ok((
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
@@ -946,44 +1034,65 @@ impl Db {
             rec_rows.push(r.map_err(|e| AppError::Internal(format!("row admin reports: {e}")))?);
         }
 
-        let mut detail_stmt = conn
-            .prepare(
-                "SELECT user_id, reason, created_at FROM reports
-                 WHERE recording_id = ?1 AND dismissed = 0
-                 ORDER BY created_at ASC, id ASC",
-            )
-            .map_err(|e| AppError::Internal(format!("prepare report details: {e}")))?;
-
-        let mut items = Vec::with_capacity(rec_rows.len());
-        for (recording_id, book, chapter, verse) in rec_rows {
-            let details_rows = detail_stmt
-                .query_map(params![recording_id], |r| {
-                    Ok(AdminReportDetail {
-                        user_id: r.get(0)?,
-                        reason: r.get(1)?,
-                        created_at: r.get(2)?,
-                    })
-                })
-                .map_err(|e| AppError::Internal(format!("query report details: {e}")))?;
-            let mut reports = Vec::new();
-            for d in details_rows {
-                reports
-                    .push(d.map_err(|e| AppError::Internal(format!("row report details: {e}")))?);
-            }
-            let text = bible
-                .get_verse(&book, chapter, verse)
-                .map(|v| v.text.clone())
-                .unwrap_or_default();
-            items.push(AdminReportItem {
-                audio_url: audio_url(&recording_id),
-                recording_id,
-                book,
-                chapter,
-                verse,
-                text,
-                reports,
+        if rec_rows.is_empty() {
+            return Ok(Paginated {
+                items: Vec::new(),
+                total: total as u64,
             });
         }
+
+        let placeholders = (1..=rec_rows.len())
+            .map(|i| format!("?{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let detail_sql = format!(
+            "SELECT recording_id, user_id, reason, created_at FROM reports
+             WHERE dismissed = 0 AND recording_id IN ({placeholders})
+             ORDER BY created_at ASC, id ASC"
+        );
+        let mut detail_stmt = conn
+            .prepare(&detail_sql)
+            .map_err(|e| AppError::Internal(format!("prepare report details: {e}")))?;
+        let id_params: Vec<&str> = rec_rows.iter().map(|(id, _, _, _)| id.as_str()).collect();
+        let detail_rows = detail_stmt
+            .query_map(params_from_iter(id_params), |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    AdminReportDetail {
+                        user_id: r.get(1)?,
+                        reason: r.get(2)?,
+                        created_at: r.get(3)?,
+                    },
+                ))
+            })
+            .map_err(|e| AppError::Internal(format!("query report details: {e}")))?;
+
+        let mut details_by_rec: HashMap<String, Vec<AdminReportDetail>> = HashMap::new();
+        for row in detail_rows {
+            let (rid, detail) =
+                row.map_err(|e| AppError::Internal(format!("row report details: {e}")))?;
+            details_by_rec.entry(rid).or_default().push(detail);
+        }
+
+        let items = rec_rows
+            .into_iter()
+            .map(|(recording_id, book, chapter, verse)| {
+                let text = bible
+                    .get_verse(&book, chapter, verse)
+                    .map(|v| v.text.clone())
+                    .unwrap_or_default();
+                let reports = details_by_rec.remove(&recording_id).unwrap_or_default();
+                AdminReportItem {
+                    audio_url: audio_url(&recording_id),
+                    recording_id,
+                    book,
+                    chapter,
+                    verse,
+                    text,
+                    reports,
+                }
+            })
+            .collect();
 
         Ok(Paginated {
             items,
@@ -1049,6 +1158,37 @@ impl Db {
             params![user_id, book, chapter, verse],
         )
         .map_err(|e| AppError::Internal(format!("increment listen: {e}")))?;
+        Ok(())
+    }
+
+    pub fn increment_listens_batch(
+        &self,
+        items: &[(String, String, u32, u32)],
+    ) -> Result<(), AppError> {
+        if items.is_empty() {
+            return Ok(());
+        }
+        let mut conn = self.lock()?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| AppError::Internal(format!("begin listens tx: {e}")))?;
+        {
+            let mut stmt = tx
+                .prepare_cached(
+                    "INSERT INTO listens (user_id, book, chapter, verse, listen_count)
+                     VALUES (?1, ?2, ?3, ?4, 1)
+                     ON CONFLICT(user_id, book, chapter, verse)
+                     DO UPDATE SET listen_count = listen_count + 1",
+                )
+                .map_err(|e| AppError::Internal(format!("prepare listens batch: {e}")))?;
+            for (user_id, book, chapter, verse) in items {
+                if let Err(e) = stmt.execute(params![user_id, book, chapter, verse]) {
+                    tracing::warn!(user_id = %user_id, error = %e, "failed to increment listen");
+                }
+            }
+        }
+        tx.commit()
+            .map_err(|e| AppError::Internal(format!("commit listens tx: {e}")))?;
         Ok(())
     }
 
@@ -1142,17 +1282,48 @@ fn vote_counts(conn: &Connection, recording_id: &str) -> Result<(u64, u64), AppE
     Ok((likes as u64, dislikes as u64))
 }
 
+fn clamp_i64(v: u64) -> i64 {
+    i64::try_from(v).unwrap_or(i64::MAX)
+}
+
+fn parse_db_status(col: usize, s: &str) -> rusqlite::Result<RecordingStatus> {
+    RecordingStatus::parse(s).map_err(|_| {
+        rusqlite::Error::FromSqlConversionFailure(
+            col,
+            rusqlite::types::Type::Text,
+            format!("invalid recording status: {s}").into(),
+        )
+    })
+}
+
 fn row_to_user(row: &rusqlite::Row<'_>) -> rusqlite::Result<UserRecord> {
     let role_str: String = row.get(3)?;
+    let role = Role::parse(&role_str).ok_or_else(|| {
+        rusqlite::Error::FromSqlConversionFailure(
+            3,
+            rusqlite::types::Type::Text,
+            format!("invalid user role: {role_str}").into(),
+        )
+    })?;
     let gender_str: Option<String> = row.get(6)?;
+    let gender = match gender_str.as_deref() {
+        Some(g) => Some(Gender::parse(g).map_err(|_| {
+            rusqlite::Error::FromSqlConversionFailure(
+                6,
+                rusqlite::types::Type::Text,
+                format!("invalid gender: {g}").into(),
+            )
+        })?),
+        None => None,
+    };
     Ok(UserRecord {
         id: row.get(0)?,
         username: row.get(1)?,
         password_hash: row.get(2)?,
-        role: Role::parse(&role_str).unwrap_or(Role::User),
+        role,
         name: row.get(4)?,
         age: row.get::<_, Option<i64>>(5)?.map(|v| v as u32),
-        gender: gender_str.as_deref().and_then(|g| Gender::parse(g).ok()),
+        gender,
         country: row.get(7)?,
     })
 }

@@ -30,18 +30,25 @@ async fn main() {
     let db = Db::open(&db_path).expect("failed to open SQLite database");
     let password_cfg = PasswordConfig::production();
 
-    if let (Ok(admin_user), Ok(admin_pass)) = (
+    if let (Ok(admin_user_raw), Ok(admin_pass)) = (
         std::env::var("ADMIN_USERNAME"),
         std::env::var("ADMIN_PASSWORD"),
-    ) && db
-        .find_user_by_username(&admin_user)
-        .unwrap_or(None)
-        .is_none()
-    {
-        let hash = password_cfg
-            .hash_password(&admin_pass)
-            .expect("failed to hash bootstrap admin password");
-        let _ = db.create_user(&admin_user, &hash, Role::Admin);
+    ) {
+        let admin_user = admin_user_raw.trim();
+        assert!(
+            !admin_user.is_empty() && !admin_pass.is_empty(),
+            "ADMIN_USERNAME and ADMIN_PASSWORD must be non-empty"
+        );
+        let existing = db
+            .find_user_by_username(admin_user)
+            .expect("failed to query bootstrap admin user");
+        if existing.is_none() {
+            let hash = password_cfg
+                .hash_password(&admin_pass)
+                .expect("failed to hash bootstrap admin password");
+            db.create_user(admin_user, &hash, Role::Admin)
+                .expect("failed to create bootstrap admin user");
+        }
     }
 
     let stream = VerseStreamHub::start(db.clone(), Arc::clone(&bible), DEFAULT_VERSE_DURATION_MS);
@@ -59,5 +66,31 @@ async fn main() {
         .await
         .expect("failed to bind address");
     println!("Listening on {}", listener.local_addr().unwrap());
-    axum::serve(listener, app).await.expect("server error");
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .expect("server error");
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            sig.recv().await;
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {}
+        _ = terminate => {}
+    }
 }

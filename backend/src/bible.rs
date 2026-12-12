@@ -30,7 +30,8 @@ pub struct BibleCatalog {
     books: Vec<BookEntry>,
     verses: Vec<VerseEntry>,
     book_lookup: HashMap<String, usize>,
-    verse_index: HashMap<(String, u32, u32), usize>,
+    verse_index: HashMap<(usize, u32, u32), usize>,
+    chapter_ranges: HashMap<(usize, u32), (usize, usize)>,
 }
 
 #[derive(Deserialize)]
@@ -46,11 +47,12 @@ impl BibleCatalog {
 
     pub fn load_or_default(path: Option<&Path>) -> Result<Self, String> {
         match path {
-            Some(p) if p.exists() => {
-                let raw = std::fs::read_to_string(p).map_err(|e| e.to_string())?;
+            Some(p) => {
+                let raw = std::fs::read_to_string(p)
+                    .map_err(|e| format!("failed to read {}: {e}", p.display()))?;
                 Self::from_json(&raw)
             }
-            _ => Ok(Self::canonical_nlt()),
+            None => Ok(Self::canonical_nlt()),
         }
     }
 
@@ -62,6 +64,7 @@ impl BibleCatalog {
         let mut verses = Vec::with_capacity(31_100);
         let mut book_lookup = HashMap::with_capacity(raw_books.len() + 4);
         let mut verse_index = HashMap::with_capacity(31_100);
+        let mut chapter_ranges = HashMap::with_capacity(1200);
 
         for (bi, raw_book) in raw_books.into_iter().enumerate() {
             let book = raw_book.name;
@@ -76,10 +79,11 @@ impl BibleCatalog {
 
             for (ci, chapter_verses) in raw_book.chapters.into_iter().enumerate() {
                 let chapter = (ci + 1) as u32;
+                let start = verses.len();
                 for (vi, text) in chapter_verses.into_iter().enumerate() {
                     let verse = (vi + 1) as u32;
                     let idx = verses.len();
-                    verse_index.insert((book.clone(), chapter, verse), idx);
+                    verse_index.insert((bi, chapter, verse), idx);
                     verses.push(VerseEntry {
                         book: book.clone(),
                         chapter,
@@ -87,7 +91,15 @@ impl BibleCatalog {
                         text,
                     });
                 }
+                let end = verses.len();
+                if end > start {
+                    chapter_ranges.insert((bi, chapter), (start, end));
+                }
             }
+        }
+
+        if verses.is_empty() {
+            return Err("bible catalog must contain at least one verse".into());
         }
 
         Ok(Self {
@@ -95,6 +107,7 @@ impl BibleCatalog {
             verses,
             book_lookup,
             verse_index,
+            chapter_ranges,
         })
     }
 
@@ -102,6 +115,7 @@ impl BibleCatalog {
         let mut books: Vec<BookEntry> = Vec::new();
         let mut book_lookup = HashMap::new();
         let mut verse_index = HashMap::new();
+        let mut chapter_ranges: HashMap<(usize, u32), (usize, usize)> = HashMap::new();
 
         for (idx, v) in entries.iter().enumerate() {
             let key = normalize_book(&v.book);
@@ -123,7 +137,15 @@ impl BibleCatalog {
             if v.verse > books[book_idx].chapters[ch_idx] {
                 books[book_idx].chapters[ch_idx] = v.verse;
             }
-            verse_index.insert((v.book.clone(), v.chapter, v.verse), idx);
+            verse_index.insert((book_idx, v.chapter, v.verse), idx);
+            chapter_ranges
+                .entry((book_idx, v.chapter))
+                .and_modify(|(_, end)| {
+                    if *end == idx {
+                        *end = idx + 1;
+                    }
+                })
+                .or_insert((idx, idx + 1));
         }
 
         Self {
@@ -131,6 +153,7 @@ impl BibleCatalog {
             verses: entries,
             book_lookup,
             verse_index,
+            chapter_ranges,
         }
     }
 
@@ -148,25 +171,14 @@ impl BibleCatalog {
     }
 
     pub fn get_verse(&self, book: &str, chapter: u32, verse: u32) -> Option<&VerseEntry> {
-        let canonical = self.canonical_book_name(book)?.to_string();
-        let &idx = self.verse_index.get(&(canonical, chapter, verse))?;
+        let idx = self.index_of(book, chapter, verse)?;
         self.verses.get(idx)
     }
 
     pub fn get_chapter(&self, book: &str, chapter: u32) -> Option<(&str, &[VerseEntry])> {
         let &bi = self.book_lookup.get(&normalize_book(book))?;
-        let book_entry = &self.books[bi];
-        if chapter == 0 || (chapter as usize) > book_entry.chapters.len() {
-            return None;
-        }
-        let verse_count = book_entry.chapters[(chapter - 1) as usize] as usize;
-        if verse_count == 0 {
-            return None;
-        }
-        let &start = self
-            .verse_index
-            .get(&(book_entry.book.clone(), chapter, 1))?;
-        Some((&book_entry.book, &self.verses[start..start + verse_count]))
+        let &(start, end) = self.chapter_ranges.get(&(bi, chapter))?;
+        Some((&self.books[bi].book, &self.verses[start..end]))
     }
 
     pub fn at_index(&self, index: usize) -> Option<&VerseEntry> {
@@ -174,8 +186,8 @@ impl BibleCatalog {
     }
 
     pub fn index_of(&self, book: &str, chapter: u32, verse: u32) -> Option<usize> {
-        let canonical = self.canonical_book_name(book)?.to_string();
-        self.verse_index.get(&(canonical, chapter, verse)).copied()
+        let &bi = self.book_lookup.get(&normalize_book(book))?;
+        self.verse_index.get(&(bi, chapter, verse)).copied()
     }
 
     pub fn next_index(&self, index: usize) -> usize {
@@ -268,6 +280,33 @@ mod tests {
             bible.get_verse("genesis", 1, 1).unwrap().text,
             "First verse"
         );
+    }
+
+    #[test]
+    fn errors_on_missing_explicit_path_empty_json_and_handles_sparse_entries() {
+        let dir = tempfile::tempdir().unwrap();
+        let missing = dir.path().join("does-not-exist.json");
+        assert!(BibleCatalog::load_or_default(Some(&missing)).is_err());
+        assert!(BibleCatalog::from_json("[]").is_err());
+
+        let sparse = BibleCatalog::from_entries(vec![
+            VerseEntry {
+                book: "John".into(),
+                chapter: 3,
+                verse: 1,
+                text: "v1".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 3,
+                verse: 16,
+                text: "v16".into(),
+            },
+        ]);
+        let (book, verses) = sparse.get_chapter("John", 3).unwrap();
+        assert_eq!(book, "John");
+        assert_eq!(verses.len(), 2);
+        assert_eq!(verses[1].verse, 16);
     }
 
     proptest! {

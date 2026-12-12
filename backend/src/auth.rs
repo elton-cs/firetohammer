@@ -3,34 +3,41 @@ use argon2::{
     password_hash::{PasswordHash, PasswordHasher as _, PasswordVerifier, SaltString},
 };
 use axum::{
+    Json,
     body::Bytes,
-    extract::{FromRequest, FromRequestParts, Request},
+    extract::{FromRequest, FromRequestParts, Path, Query, Request},
     http::{HeaderMap, HeaderValue, header, request::Parts},
 };
+use blake2::{Blake2s256, Digest};
 use rand::RngCore;
 use serde::de::DeserializeOwned;
+use std::sync::{Arc, OnceLock};
 
 use crate::AppState;
 use crate::error::AppError;
 use crate::models::{Role, UserRecord};
 
 pub const SESSION_COOKIE_NAME: &str = "session";
+pub const SESSION_TTL_SECS: i64 = 30 * 24 * 60 * 60;
 
 #[derive(Clone)]
 pub struct PasswordConfig {
     params: Params,
+    dummy_hash: Arc<OnceLock<String>>,
 }
 
 impl PasswordConfig {
     pub fn production() -> Self {
         Self {
             params: Params::default(),
+            dummy_hash: Arc::new(OnceLock::new()),
         }
     }
 
     pub fn fast_for_tests() -> Self {
         Self {
             params: Params::new(1024, 1, 1, None).expect("valid test argon2 params"),
+            dummy_hash: Arc::new(OnceLock::new()),
         }
     }
 
@@ -54,6 +61,14 @@ impl PasswordConfig {
             .verify_password(password.as_bytes(), &parsed)
             .is_ok()
     }
+
+    pub fn dummy_verify(&self, password: &str) {
+        let hash = self.dummy_hash.get_or_init(|| {
+            self.hash_password("dummy-timing-mitigation-secret")
+                .expect("dummy password hash")
+        });
+        let _ = Self::verify_password(password, hash);
+    }
 }
 
 pub fn generate_session_token() -> String {
@@ -62,10 +77,15 @@ pub fn generate_session_token() -> String {
     hex::encode(bytes)
 }
 
+pub fn hash_session_token(token: &str) -> String {
+    let digest = Blake2s256::digest(token.as_bytes());
+    hex::encode(digest)
+}
+
 pub fn session_cookie_header(token: &str, secure: bool) -> HeaderValue {
     let suffix = if secure { "; Secure" } else { "" };
     HeaderValue::from_str(&format!(
-        "{SESSION_COOKIE_NAME}={token}; HttpOnly; Path=/; SameSite=Lax{suffix}"
+        "{SESSION_COOKIE_NAME}={token}; HttpOnly; Path=/; SameSite=Lax; Max-Age={SESSION_TTL_SECS}{suffix}"
     ))
     .expect("valid session cookie header")
 }
@@ -108,7 +128,10 @@ impl FromRequestParts<AppState> for OptionalAuthUser {
         let Some(token) = extract_session_cookie(&parts.headers) else {
             return Ok(Self(None));
         };
-        let user = state.db.find_user_by_session(&token)?;
+        let db = state.db.clone();
+        let user = tokio::task::spawn_blocking(move || db.find_user_by_session(&token))
+            .await
+            .map_err(|e| AppError::Internal(format!("session task join: {e}")))??;
         Ok(Self(user))
     }
 }
@@ -145,6 +168,57 @@ impl FromRequestParts<AppState> for AdminUser {
     }
 }
 
+pub struct AppJson<T>(pub T);
+
+impl<S, T> FromRequest<S> for AppJson<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned,
+{
+    type Rejection = AppError;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        Json::<T>::from_request(req, state)
+            .await
+            .map(|Json(v)| Self(v))
+            .map_err(|e| AppError::Status(e.status(), e.body_text()))
+    }
+}
+
+pub struct AppQuery<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for AppQuery<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned + Send,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        Query::<T>::from_request_parts(parts, state)
+            .await
+            .map(|Query(v)| Self(v))
+            .map_err(|e| AppError::Status(e.status(), e.body_text()))
+    }
+}
+
+pub struct AppPath<T>(pub T);
+
+impl<S, T> FromRequestParts<S> for AppPath<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned + Send,
+{
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        Path::<T>::from_request_parts(parts, state)
+            .await
+            .map(|Path(v)| Self(v))
+            .map_err(|e| AppError::Status(e.status(), e.body_text()))
+    }
+}
+
 pub struct OptionalJson<T>(pub Option<T>);
 
 impl<S, T> FromRequest<S> for OptionalJson<T>
@@ -157,7 +231,7 @@ where
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
         let bytes = Bytes::from_request(req, state)
             .await
-            .map_err(|e| AppError::BadRequest(format!("failed to read body: {e}")))?;
+            .map_err(|e| AppError::Status(e.status(), e.body_text()))?;
         if bytes.iter().all(|b| b.is_ascii_whitespace()) {
             return Ok(Self(None));
         }
@@ -171,6 +245,23 @@ where
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn session_cookie_sets_max_age_and_secure_flag() {
+        let insecure = session_cookie_header("abc", false)
+            .to_str()
+            .unwrap()
+            .to_string();
+        assert!(insecure.contains("HttpOnly"));
+        assert!(insecure.contains(&format!("Max-Age={SESSION_TTL_SECS}")));
+        assert!(!insecure.contains("Secure"));
+
+        let secure = session_cookie_header("abc", true)
+            .to_str()
+            .unwrap()
+            .to_string();
+        assert!(secure.contains("; Secure"));
+    }
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(32))]

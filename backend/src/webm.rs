@@ -16,10 +16,15 @@ const ID_BLOCK_DURATION: u32 = 0x9B;
 
 const ID_SEEK_HEAD: u32 = 0x114D_9B74;
 const ID_TRACKS: u32 = 0x1654_AE6B;
+const ID_TRACK_ENTRY: u32 = 0xAE;
+const ID_TRACK_TYPE: u32 = 0x83;
 const ID_CUES: u32 = 0x1C53_BB6B;
 const ID_ATTACHMENTS: u32 = 0x1941_A469;
 const ID_CHAPTERS: u32 = 0x1043_A770;
 const ID_TAGS: u32 = 0x1254_C367;
+
+const TRACK_TYPE_VIDEO: u64 = 1;
+const TRACK_TYPE_AUDIO: u64 = 2;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WebmError {
@@ -93,6 +98,7 @@ pub fn validate_and_extract_duration_ms(data: &[u8]) -> Result<u64, WebmError> {
     let mut timestamp_scale_ns: u64 = 1_000_000;
     let mut info_duration_ticks: Option<f64> = None;
     let mut max_cluster_end_ticks: Option<u64> = None;
+    let mut track_flags = TrackFlags::default();
 
     while pos < data.len() {
         let (id, size) = read_element_header(data, &mut pos)?;
@@ -104,6 +110,7 @@ pub fn validate_and_extract_duration_ms(data: &[u8]) -> Result<u64, WebmError> {
                 &mut timestamp_scale_ns,
                 &mut info_duration_ticks,
                 &mut max_cluster_end_ticks,
+                &mut track_flags,
             )?;
             break;
         }
@@ -113,22 +120,43 @@ pub fn validate_and_extract_duration_ms(data: &[u8]) -> Result<u64, WebmError> {
     if !saw_segment {
         return Err(WebmError::InvalidContainer("missing Segment element"));
     }
+    if track_flags.has_video {
+        return Err(WebmError::InvalidContainer(
+            "video tracks are not allowed in audio/webm",
+        ));
+    }
+    if !track_flags.has_audio {
+        return Err(WebmError::InvalidContainer("missing audio track"));
+    }
 
-    let duration_ms = if let Some(ticks) = info_duration_ticks {
-        if !ticks.is_finite() || ticks < 0.0 {
-            return Err(WebmError::InvalidContainer("invalid duration value"));
+    let info_ms = match info_duration_ticks {
+        Some(ticks) => {
+            if !ticks.is_finite() || ticks < 0.0 {
+                return Err(WebmError::InvalidContainer("invalid duration value"));
+            }
+            let ms = (ticks * (timestamp_scale_ns as f64)) / 1_000_000.0;
+            if !ms.is_finite() || ms > (u64::MAX as f64) {
+                return Err(WebmError::InvalidContainer("duration overflow"));
+            }
+            Some(ms.round() as u64)
         }
-        let ms = (ticks * (timestamp_scale_ns as f64)) / 1_000_000.0;
-        if !ms.is_finite() || ms > (u64::MAX as f64) {
-            return Err(WebmError::InvalidContainer("duration overflow"));
+        None => None,
+    };
+
+    let cluster_ms = match max_cluster_end_ticks {
+        Some(ticks) => {
+            let nanos = (ticks as u128).saturating_mul(timestamp_scale_ns as u128);
+            let ms = (nanos + 500_000) / 1_000_000;
+            Some(u64::try_from(ms).map_err(|_| WebmError::InvalidContainer("duration overflow"))?)
         }
-        ms.round() as u64
-    } else if let Some(ticks) = max_cluster_end_ticks {
-        let nanos = (ticks as u128).saturating_mul(timestamp_scale_ns as u128);
-        let ms = (nanos + 500_000) / 1_000_000;
-        u64::try_from(ms).map_err(|_| WebmError::InvalidContainer("duration overflow"))?
-    } else {
-        return Err(WebmError::DurationMissing);
+        None => None,
+    };
+
+    let duration_ms = match (info_ms, cluster_ms) {
+        (Some(i), Some(c)) => i.max(c),
+        (Some(i), None) => i,
+        (None, Some(c)) => c,
+        (None, None) => return Err(WebmError::DurationMissing),
     };
 
     if duration_ms == 0 {
@@ -267,11 +295,18 @@ fn validate_ebml_doctype(header: &[u8]) -> Result<(), WebmError> {
     }
 }
 
+#[derive(Debug, Default, Clone, Copy)]
+struct TrackFlags {
+    has_audio: bool,
+    has_video: bool,
+}
+
 fn parse_segment(
     seg: &[u8],
     timestamp_scale_ns: &mut u64,
     info_duration_ticks: &mut Option<f64>,
     max_cluster_end_ticks: &mut Option<u64>,
+    track_flags: &mut TrackFlags,
 ) -> Result<(), WebmError> {
     let mut pos = 0;
     while pos < seg.len() {
@@ -280,6 +315,11 @@ fn parse_segment(
             ID_INFO => {
                 let end = resolve_end(pos, size, seg.len())?;
                 parse_info(&seg[pos..end], timestamp_scale_ns, info_duration_ticks)?;
+                pos = end;
+            }
+            ID_TRACKS => {
+                let end = resolve_end(pos, size, seg.len())?;
+                parse_tracks(&seg[pos..end], track_flags)?;
                 pos = end;
             }
             ID_CLUSTER => {
@@ -304,6 +344,31 @@ fn parse_segment(
                 EbmlSize::Unknown => break,
             },
         }
+    }
+    Ok(())
+}
+
+fn parse_tracks(tracks: &[u8], flags: &mut TrackFlags) -> Result<(), WebmError> {
+    let mut pos = 0;
+    while pos < tracks.len() {
+        let (id, size) = read_element_header(tracks, &mut pos)?;
+        let end = resolve_end(pos, size, tracks.len())?;
+        if id == ID_TRACK_ENTRY {
+            let mut epos = pos;
+            while epos < end {
+                let (cid, csize) = read_element_header(tracks, &mut epos)?;
+                let cend = resolve_end(epos, csize, end)?;
+                if cid == ID_TRACK_TYPE {
+                    match read_uint(&tracks[epos..cend])? {
+                        TRACK_TYPE_AUDIO => flags.has_audio = true,
+                        TRACK_TYPE_VIDEO => flags.has_video = true,
+                        _ => {}
+                    }
+                }
+                epos = cend;
+            }
+        }
+        pos = end;
     }
     Ok(())
 }
@@ -359,6 +424,11 @@ fn parse_unknown_size_cluster(
         if is_segment_level_id(id) {
             return Ok(elem_start);
         }
+        if matches!(size, EbmlSize::Unknown) {
+            return Err(WebmError::InvalidContainer(
+                "unknown size not allowed for cluster child",
+            ));
+        }
         let end = resolve_end(pos, size, data.len())?;
         handle_cluster_child(id, &data[pos..end], &mut cluster_ts, max_end_ticks)?;
         pos = end;
@@ -379,7 +449,7 @@ fn handle_cluster_child(
         }
         ID_SIMPLE_BLOCK => {
             if let Some(rel) = read_block_rel_timestamp(payload) {
-                let ts = (*cluster_ts as i64).saturating_add(i64::from(rel)).max(0) as u64;
+                let ts = cluster_ts.saturating_add_signed(i64::from(rel));
                 update_max(max_end_ticks, ts);
             }
         }
@@ -393,9 +463,7 @@ fn handle_cluster_child(
                 match bid {
                     ID_BLOCK => {
                         if let Some(rel) = read_block_rel_timestamp(&payload[bpos..bend]) {
-                            block_ts =
-                                Some((*cluster_ts as i64).saturating_add(i64::from(rel)).max(0)
-                                    as u64);
+                            block_ts = Some(cluster_ts.saturating_add_signed(i64::from(rel)));
                         }
                     }
                     ID_BLOCK_DURATION => {
@@ -454,6 +522,7 @@ pub fn build_webm_custom(
 
     let mut seg_body = Vec::new();
     push_element(&mut seg_body, ID_INFO, &info_body);
+    push_track_type(&mut seg_body, TRACK_TYPE_AUDIO);
 
     let mut out = Vec::new();
     push_element(&mut out, ID_EBML, &header_body);
@@ -470,6 +539,7 @@ pub fn build_webm_from_clusters(clusters: &[(u64, Vec<i16>)], unknown_sizes: boo
 
     let mut seg_body = Vec::new();
     push_element(&mut seg_body, ID_INFO, &info_body);
+    push_track_type(&mut seg_body, TRACK_TYPE_AUDIO);
 
     for (cluster_ts, rels) in clusters {
         let mut cbody = Vec::new();
@@ -500,6 +570,14 @@ pub fn build_webm_from_clusters(clusters: &[(u64, Vec<i16>)], unknown_sizes: boo
         push_element(&mut out, ID_SEGMENT, &seg_body);
     }
     out
+}
+
+fn push_track_type(seg_body: &mut Vec<u8>, track_type: u64) {
+    let mut track_entry = Vec::new();
+    push_element(&mut track_entry, ID_TRACK_TYPE, &encode_uint(track_type));
+    let mut tracks_body = Vec::new();
+    push_element(&mut tracks_body, ID_TRACK_ENTRY, &track_entry);
+    push_element(seg_body, ID_TRACKS, &tracks_body);
 }
 
 fn push_id(out: &mut Vec<u8>, id: u32) {
@@ -565,6 +643,54 @@ mod tests {
         assert!(!is_valid_webm_content_type(Some("audio/mpeg")));
         assert!(!is_valid_webm_content_type(Some("video/webm")));
         assert!(!is_valid_webm_content_type(None));
+    }
+
+    #[test]
+    fn rejects_video_tracks_missing_tracks_and_spoofed_duration() {
+        let mut header = Vec::new();
+        push_element(&mut header, ID_DOC_TYPE, b"webm");
+        let mut info = Vec::new();
+        push_element(&mut info, ID_TIMESTAMP_SCALE, &encode_uint(1_000_000));
+        push_element(&mut info, ID_DURATION, &1000.0f64.to_be_bytes());
+
+        // Missing Tracks element
+        let mut seg_no_tracks = Vec::new();
+        push_element(&mut seg_no_tracks, ID_INFO, &info);
+        let mut no_tracks = Vec::new();
+        push_element(&mut no_tracks, ID_EBML, &header);
+        push_element(&mut no_tracks, ID_SEGMENT, &seg_no_tracks);
+        assert!(matches!(
+            validate_and_extract_duration_ms(&no_tracks),
+            Err(WebmError::InvalidContainer(_))
+        ));
+
+        // Video track present
+        let mut seg_video = Vec::new();
+        push_element(&mut seg_video, ID_INFO, &info);
+        push_track_type(&mut seg_video, TRACK_TYPE_AUDIO);
+        push_track_type(&mut seg_video, TRACK_TYPE_VIDEO);
+        let mut with_video = Vec::new();
+        push_element(&mut with_video, ID_EBML, &header);
+        push_element(&mut with_video, ID_SEGMENT, &seg_video);
+        assert!(matches!(
+            validate_and_extract_duration_ms(&with_video),
+            Err(WebmError::InvalidContainer(_))
+        ));
+
+        // Spoofed Info.Duration = 1000 ms while cluster runs past 60_000 ms
+        let mut seg_spoof = Vec::new();
+        push_element(&mut seg_spoof, ID_INFO, &info);
+        push_track_type(&mut seg_spoof, TRACK_TYPE_AUDIO);
+        let mut cluster = Vec::new();
+        push_element(&mut cluster, ID_CLUSTER_TIMESTAMP, &encode_uint(90_000));
+        push_element(&mut seg_spoof, ID_CLUSTER, &cluster);
+        let mut spoofed = Vec::new();
+        push_element(&mut spoofed, ID_EBML, &header);
+        push_element(&mut spoofed, ID_SEGMENT, &seg_spoof);
+        assert_eq!(
+            validate_and_extract_duration_ms(&spoofed),
+            Err(WebmError::DurationTooLong(90_000))
+        );
     }
 
     proptest! {

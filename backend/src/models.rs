@@ -4,6 +4,7 @@ use crate::error::AppError;
 
 pub const DEFAULT_LIMIT: u64 = 20;
 pub const MAX_LIMIT: u64 = 100;
+pub const MAX_REASON_CHARS: usize = 1000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -272,7 +273,7 @@ impl UpdateProfileRequest {
             PatchField::Missing => PatchField::Missing,
             PatchField::Null => PatchField::Null,
             PatchField::Value(s) => {
-                if s.len() > 100 {
+                if s.chars().count() > 100 {
                     return Err(AppError::BadRequest("name must be <= 100 chars".into()));
                 }
                 PatchField::Value(s)
@@ -297,7 +298,7 @@ impl UpdateProfileRequest {
             PatchField::Missing => PatchField::Missing,
             PatchField::Null => PatchField::Null,
             PatchField::Value(c) => {
-                if c.len() > 100 {
+                if c.chars().count() > 100 {
                     return Err(AppError::BadRequest("country must be <= 100 chars".into()));
                 }
                 PatchField::Value(c)
@@ -440,6 +441,19 @@ pub struct VoteResponse {
 #[derive(Debug, Default, Deserialize)]
 pub struct ReasonRequest {
     pub reason: Option<String>,
+}
+
+impl ReasonRequest {
+    pub fn validate(self) -> Result<Option<String>, AppError> {
+        if let Some(ref r) = self.reason
+            && r.chars().count() > MAX_REASON_CHARS
+        {
+            return Err(AppError::BadRequest(format!(
+                "reason must be <= {MAX_REASON_CHARS} chars"
+            )));
+        }
+        Ok(self.reason)
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]

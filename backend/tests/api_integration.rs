@@ -1020,6 +1020,120 @@ async fn admin_rbac_empty_reject_admin_delete_and_accepted_feedback() {
     assert_eq!(st, StatusCode::NO_CONTENT);
 }
 
+#[tokio::test]
+async fn hardening_upload_limit_range_rfc_reports_reject_overflow_and_validation() {
+    let app = TestApp::canonical();
+    let (_, u_cookie) = app.register("user1", "pw").await;
+    let (_, admin_cookie) = app.register_admin("admin1", "pw").await;
+
+    // Upload exceeding DefaultBodyLimit (> 6 MB) still returns 413 Payload Too Large
+    let mut huge = build_webm_with_duration(1500);
+    huge.resize(MAX_AUDIO_BYTES + 2 * 1024 * 1024, 0);
+    let (st, _) = app
+        .upload_recording(&u_cookie, "John", 3, 16, "audio/webm", &huge)
+        .await;
+    assert_eq!(st, StatusCode::PAYLOAD_TOO_LARGE);
+
+    let webm = build_webm_with_duration(2000);
+    let (st, created) = app
+        .upload_recording(&u_cookie, "John", 3, 16, "audio/webm", &webm)
+        .await;
+    assert_eq!(st, StatusCode::CREATED);
+    let id = created["id"].as_str().unwrap().to_string();
+
+    // Malformed / multi-range Range header is ignored per RFC 9110 §14.2 (200 OK full body)
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri(format!("/api/recordings/{id}/audio"))
+        .header(header::RANGE, "bytes=0-3, 4-7")
+        .body(Body::empty())
+        .unwrap();
+    let (st, _, bytes) = app.send(req).await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(bytes, webm);
+
+    // Case-insensitive BYTES= prefix works
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri(format!("/api/recordings/{id}/audio"))
+        .header(header::RANGE, "BYTES=0-5")
+        .body(Body::empty())
+        .unwrap();
+    let (st, _, bytes) = app.send(req).await;
+    assert_eq!(st, StatusCode::PARTIAL_CONTENT);
+    assert_eq!(bytes, &webm[0..=5]);
+
+    // Oversized report reason rejected with 400
+    let long_reason = "x".repeat(1001);
+    let (st, _, _) = app
+        .json_req(
+            Method::POST,
+            &format!("/api/recordings/{id}/report"),
+            Some(&u_cookie),
+            Some(json!({ "reason": long_reason })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    // Report then reject removes recording from /api/admin/reports
+    let (st, _, _) = app
+        .json_req(
+            Method::POST,
+            &format!("/api/recordings/{id}/report"),
+            Some(&u_cookie),
+            Some(json!({ "reason": "bad audio" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, _, reps_before) = app
+        .json_req(Method::GET, "/api/admin/reports", Some(&admin_cookie), None)
+        .await;
+    assert_eq!(reps_before["total"], 1);
+
+    let (st, _, _) = app
+        .json_req(
+            Method::POST,
+            &format!("/api/admin/recordings/{id}/reject"),
+            Some(&admin_cookie),
+            Some(json!({ "reason": "confirmed bad" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    let (_, _, reps_after) = app
+        .json_req(Method::GET, "/api/admin/reports", Some(&admin_cookie), None)
+        .await;
+    assert_eq!(reps_after["total"], 0);
+
+    // Overflowing u64::MAX offset and min_likes do not wrap negative
+    let (st, _, page) = app
+        .json_req(
+            Method::GET,
+            &format!(
+                "/api/admin/recordings?status=rejected&min_likes={}&offset={}",
+                u64::MAX,
+                u64::MAX
+            ),
+            Some(&admin_cookie),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(page["total"], 0);
+    assert!(page["items"].as_array().unwrap().is_empty());
+
+    // Malformed JSON request returns JSON error body
+    let req = Request::builder()
+        .method(Method::POST)
+        .uri("/api/auth/login")
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from("{invalid"))
+        .unwrap();
+    let (st, _, body) = app.send(req).await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+    let err_json: Value = serde_json::from_slice(&body).unwrap();
+    assert!(err_json["error"].is_string());
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(32))]
     #[test]

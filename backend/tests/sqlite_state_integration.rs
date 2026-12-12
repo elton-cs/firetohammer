@@ -5,7 +5,7 @@ use axum::{
 };
 use backend::{
     AppState,
-    auth::PasswordConfig,
+    auth::{PasswordConfig, hash_session_token},
     bible::{BibleCatalog, VerseEntry},
     build_router,
     db::Db,
@@ -259,10 +259,23 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
             (None, None, None, None)
         );
 
-        let sess_uid: String = conn
+        let raw_match: Option<String> = conn
             .query_row(
                 "SELECT user_id FROM sessions WHERE token = ?1",
                 params![token1],
+                |r| r.get(0),
+            )
+            .optional()
+            .unwrap();
+        assert!(
+            raw_match.is_none(),
+            "plaintext session token must not be stored"
+        );
+
+        let sess_uid: String = conn
+            .query_row(
+                "SELECT user_id FROM sessions WHERE token = ?1",
+                params![hash_session_token(&token1)],
                 |r| r.get(0),
             )
             .unwrap();
@@ -383,10 +396,12 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
     assert_eq!(app.count("SELECT COUNT(*) FROM sessions"), 1);
     {
         let conn = app.sqlite();
+        let h1 = hash_session_token(&token1);
+        let h2 = hash_session_token(&token2);
         let t1: Option<String> = conn
             .query_row(
                 "SELECT token FROM sessions WHERE token = ?1",
-                params![token1],
+                params![h1],
                 |r| r.get(0),
             )
             .optional()
@@ -394,13 +409,13 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
         let t2: Option<String> = conn
             .query_row(
                 "SELECT token FROM sessions WHERE token = ?1",
-                params![token2],
+                params![h2],
                 |r| r.get(0),
             )
             .optional()
             .unwrap();
         assert!(t1.is_none());
-        assert_eq!(t2.as_deref(), Some(token2.as_str()));
+        assert_eq!(t2.as_deref(), Some(h2.as_str()));
     }
     let (st, _, _) = app
         .json_req(Method::GET, "/api/auth/me", Some(&cookie1), None)
@@ -410,6 +425,19 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
         .json_req(Method::GET, "/api/auth/me", Some(&cookie2), None)
         .await;
     assert_eq!(st, StatusCode::OK);
+
+    // Expired session is rejected with 401 and cleaned up from SQLite
+    app.sqlite()
+        .execute(
+            "UPDATE sessions SET created_at = '2020-01-01T00:00:00+00:00' WHERE token = ?1",
+            params![hash_session_token(&token2)],
+        )
+        .unwrap();
+    let (st, _, _) = app
+        .json_req(Method::GET, "/api/auth/me", Some(&cookie2), None)
+        .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+    assert_eq!(app.count("SELECT COUNT(*) FROM sessions"), 0);
 }
 
 #[tokio::test]

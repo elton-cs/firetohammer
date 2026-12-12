@@ -6,7 +6,7 @@ use std::sync::{
     atomic::{AtomicUsize, Ordering},
 };
 use std::time::Duration;
-use tokio::sync::{broadcast, watch};
+use tokio::sync::{broadcast, mpsc, oneshot, watch};
 use tokio::time::Instant;
 
 use crate::bible::BibleCatalog;
@@ -45,10 +45,19 @@ impl Drop for OnlineUserGuard {
     }
 }
 
+struct ListenItem {
+    user_id: String,
+    book: String,
+    chapter: u32,
+    verse: u32,
+    ack: oneshot::Sender<()>,
+}
+
 #[derive(Clone)]
 pub struct VerseStreamHub {
     current: Arc<RwLock<CurrentSlot>>,
     tx: broadcast::Sender<BroadcastMessage>,
+    listen_tx: mpsc::UnboundedSender<ListenItem>,
     online_users: Arc<AtomicUsize>,
     _shutdown: Arc<ShutdownHandle>,
 }
@@ -73,8 +82,37 @@ impl VerseStreamHub {
             started_at: Instant::now(),
         }));
         let (tx, _) = broadcast::channel(64);
+        let (listen_tx, mut listen_rx) = mpsc::unbounded_channel::<ListenItem>();
         let online_users = Arc::new(AtomicUsize::new(0));
         let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
+
+        let listen_db = db.clone();
+        tokio::spawn(async move {
+            while let Some(first) = listen_rx.recv().await {
+                let mut batch = vec![first];
+                while batch.len() < 256 {
+                    match listen_rx.try_recv() {
+                        Ok(item) => batch.push(item),
+                        Err(_) => break,
+                    }
+                }
+                let records: Vec<(String, String, u32, u32)> = batch
+                    .iter()
+                    .map(|i| (i.user_id.clone(), i.book.clone(), i.chapter, i.verse))
+                    .collect();
+                let db_ref = listen_db.clone();
+                match tokio::task::spawn_blocking(move || db_ref.increment_listens_batch(&records))
+                    .await
+                {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => tracing::warn!(error = ?e, "listen batch write failed"),
+                    Err(e) => tracing::error!(error = %e, "listen batch task join error"),
+                }
+                for item in batch {
+                    let _ = item.ack.send(());
+                }
+            }
+        });
 
         let bg_current = Arc::clone(&current);
         let bg_tx = tx.clone();
@@ -96,10 +134,23 @@ impl VerseStreamHub {
 
                 verse_idx = bible.next_index(verse_idx);
                 seq += 1;
-                let payload = build_slot_payload(&db, &bible, verse_idx, default_duration_ms);
+                let db_ref = db.clone();
+                let bible_ref = Arc::clone(&bible);
+                let payload = match tokio::task::spawn_blocking(move || {
+                    build_slot_payload(&db_ref, &bible_ref, verse_idx, default_duration_ms)
+                })
+                .await
+                {
+                    Ok(p) => p,
+                    Err(e) => {
+                        tracing::error!(error = %e, "stream slot builder join error");
+                        continue;
+                    }
+                };
                 wait_ms = payload.duration_ms.max(1);
 
-                if let Ok(mut guard) = bg_current.write() {
+                {
+                    let mut guard = bg_current.write().unwrap_or_else(|e| e.into_inner());
                     *guard = CurrentSlot {
                         seq,
                         payload: payload.clone(),
@@ -113,6 +164,7 @@ impl VerseStreamHub {
         Self {
             current,
             tx,
+            listen_tx,
             online_users,
             _shutdown: Arc::new(ShutdownHandle { tx: shutdown_tx }),
         }
@@ -124,13 +176,12 @@ impl VerseStreamHub {
 
     pub fn subscribe_payloads(
         &self,
-        db: Db,
         user_id: Option<String>,
     ) -> impl Stream<Item = StreamVersePayload> + Send + 'static + use<> {
         let guard = OnlineUserGuard::new(Arc::clone(&self.online_users));
         let rx = self.tx.subscribe();
         let (initial_seq, initial_payload) = {
-            let slot = self.current.read().expect("stream slot lock");
+            let slot = self.current.read().unwrap_or_else(|e| e.into_inner());
             let mut payload = slot.payload.clone();
             let elapsed = slot
                 .started_at
@@ -144,27 +195,32 @@ impl VerseStreamHub {
         struct State {
             _guard: OnlineUserGuard,
             rx: broadcast::Receiver<BroadcastMessage>,
+            listen_tx: mpsc::UnboundedSender<ListenItem>,
             last_seq: u64,
             pending_initial: Option<StreamVersePayload>,
-            db: Db,
             user_id: Option<String>,
         }
 
         let state = State {
             _guard: guard,
             rx,
+            listen_tx: self.listen_tx.clone(),
             last_seq: initial_seq,
             pending_initial: Some(initial_payload),
-            db,
             user_id,
         };
 
         futures_util::stream::unfold(state, |mut st| async move {
             if let Some(payload) = st.pending_initial.take() {
                 if let Some(uid) = &st.user_id {
-                    let _ =
-                        st.db
-                            .increment_listen(uid, &payload.book, payload.chapter, payload.verse);
+                    record_listen(
+                        &st.listen_tx,
+                        uid,
+                        &payload.book,
+                        payload.chapter,
+                        payload.verse,
+                    )
+                    .await;
                 }
                 return Some((payload, st));
             }
@@ -177,12 +233,14 @@ impl VerseStreamHub {
                         }
                         st.last_seq = msg.seq;
                         if let Some(uid) = &st.user_id {
-                            let _ = st.db.increment_listen(
+                            record_listen(
+                                &st.listen_tx,
                                 uid,
                                 &msg.payload.book,
                                 msg.payload.chapter,
                                 msg.payload.verse,
-                            );
+                            )
+                            .await;
                         }
                         return Some((msg.payload, st));
                     }
@@ -195,14 +253,35 @@ impl VerseStreamHub {
 
     pub fn subscribe_sse(
         &self,
-        db: Db,
         user_id: Option<String>,
     ) -> impl Stream<Item = Result<Event, Infallible>> + Send + 'static + use<> {
         use futures_util::StreamExt;
-        self.subscribe_payloads(db, user_id).map(|payload| {
+        self.subscribe_payloads(user_id).map(|payload| {
             let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
             Ok(Event::default().data(json))
         })
+    }
+}
+
+async fn record_listen(
+    listen_tx: &mpsc::UnboundedSender<ListenItem>,
+    user_id: &str,
+    book: &str,
+    chapter: u32,
+    verse: u32,
+) {
+    let (ack_tx, ack_rx) = oneshot::channel();
+    if listen_tx
+        .send(ListenItem {
+            user_id: user_id.to_string(),
+            book: book.to_string(),
+            chapter,
+            verse,
+            ack: ack_tx,
+        })
+        .is_ok()
+    {
+        let _ = ack_rx.await;
     }
 }
 
@@ -272,8 +351,8 @@ mod tests {
         let hub = VerseStreamHub::start(db.clone(), bible, 30);
 
         assert_eq!(hub.online_users(), 0);
-        let mut s1 = Box::pin(hub.subscribe_payloads(db.clone(), Some(user.id.clone())));
-        let mut s2 = Box::pin(hub.subscribe_payloads(db.clone(), None));
+        let mut s1 = Box::pin(hub.subscribe_payloads(Some(user.id.clone())));
+        let mut s2 = Box::pin(hub.subscribe_payloads(None));
         assert_eq!(hub.online_users(), 2);
 
         let mut received1 = Vec::new();
@@ -333,7 +412,7 @@ mod tests {
         let hub = VerseStreamHub::start(db.clone(), bible, 30);
         tokio::time::sleep(Duration::from_millis(40)).await;
 
-        let mut s = Box::pin(hub.subscribe_payloads(db.clone(), None));
+        let mut s = Box::pin(hub.subscribe_payloads(None));
         let first = s.next().await.unwrap();
         assert_eq!(first.book, "Genesis");
         assert_eq!(first.verse, 1);

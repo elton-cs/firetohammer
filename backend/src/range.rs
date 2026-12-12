@@ -6,7 +6,7 @@ pub struct ByteRange {
 
 impl ByteRange {
     pub fn len(&self) -> u64 {
-        self.end - self.start + 1
+        self.end.saturating_sub(self.start).saturating_add(1)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -26,10 +26,11 @@ pub enum RangeError {
 
 pub fn parse_byte_range(header: &str, total_len: u64) -> Result<ByteRange, RangeError> {
     let trimmed = header.trim();
-    let spec = trimmed
-        .strip_prefix("bytes=")
-        .ok_or(RangeError::Malformed)?
-        .trim();
+    let (unit, rest) = trimmed.split_once('=').ok_or(RangeError::Malformed)?;
+    if !unit.eq_ignore_ascii_case("bytes") {
+        return Err(RangeError::Malformed);
+    }
+    let spec = rest.trim();
     if spec.is_empty() || spec.contains(',') {
         return Err(RangeError::Malformed);
     }
@@ -82,6 +83,18 @@ pub fn parse_byte_range(header: &str, total_len: u64) -> Result<ByteRange, Range
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn unit_prefix_is_case_insensitive() {
+        assert_eq!(
+            parse_byte_range("BYTES=0-9", 100),
+            Ok(ByteRange { start: 0, end: 9 })
+        );
+        assert_eq!(
+            parse_byte_range("items=0-9", 100),
+            Err(RangeError::Malformed)
+        );
+    }
 
     proptest! {
         #[test]
