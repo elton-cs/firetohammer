@@ -17,10 +17,11 @@
 	let streamError = $state<string | null>(null);
 	let localElapsedMs = $state(0);
 
-	// Live audio playback state (browsers require user gesture to enable audio)
-	let audioEnabled = $state(false);
+	// Live audio playback state
+	let audioEnabled = $state(true);
+	let autoplayBlocked = $state(false);
 	let audioEl = $state<HTMLAudioElement | null>(null);
-	let lastPlayedRecordingId = $state<string | null>(null);
+	let lastPlayedKey = '';
 
 	// Local vote overrides for the currently displayed recording
 	let voteOverride = $state<{
@@ -73,43 +74,72 @@
 		};
 	});
 
+	function startAudioForCurrent(
+		rec: NonNullable<StreamVersePayload['recording']>,
+		elapsedMs: number
+	) {
+		if (!audioEl) return;
+		audioEl.src = rec.audio_url;
+		audioEl.load();
+		const targetSec = Math.max(0, elapsedMs / 1000);
+		const seekAndPlay = () => {
+			if (!audioEl || !audioEnabled) return;
+			if (targetSec > 0.25 && Number.isFinite(audioEl.duration) && targetSec < audioEl.duration) {
+				audioEl.currentTime = targetSec;
+			}
+			void audioEl.play().then(
+				() => {
+					autoplayBlocked = false;
+				},
+				() => {
+					autoplayBlocked = true;
+					audioEnabled = false;
+				}
+			);
+		};
+		if (audioEl.readyState >= 1) {
+			seekAndPlay();
+		} else {
+			audioEl.addEventListener('loadedmetadata', seekAndPlay, { once: true });
+			void audioEl.play().then(
+				() => {
+					autoplayBlocked = false;
+				},
+				() => {
+					autoplayBlocked = true;
+					audioEnabled = false;
+				}
+			);
+		}
+	}
+
 	$effect(() => {
-		const rec = current?.recording ?? null;
+		const verse = current;
+		const rec = verse?.recording ?? null;
 		if (!audioEl) return;
 
-		if (!audioEnabled || !rec) {
+		if (!audioEnabled || !rec || !verse) {
 			audioEl.pause();
-			if (!rec) lastPlayedRecordingId = null;
+			if (!rec) lastPlayedKey = '';
 			return;
 		}
 
-		if (lastPlayedRecordingId !== rec.id) {
-			lastPlayedRecordingId = rec.id;
-			audioEl.src = rec.audio_url;
-			const targetSec = Math.max(0, (current?.elapsed_ms ?? 0) / 1000);
-			const playFromOffset = () => {
-				if (!audioEl) return;
-				if (targetSec > 0.25 && Number.isFinite(audioEl.duration) && targetSec < audioEl.duration) {
-					audioEl.currentTime = targetSec;
-				}
-				void audioEl.play().catch(() => {
-					// Ignore autoplay rejection if browser blocks it
-				});
-			};
-			if (audioEl.readyState >= 1) {
-				playFromOffset();
-			} else {
-				audioEl.addEventListener('loadedmetadata', playFromOffset, { once: true });
-			}
+		const key = `${verse.book}:${verse.chapter}:${verse.verse}:${rec.id}`;
+		if (lastPlayedKey !== key) {
+			lastPlayedKey = key;
+			startAudioForCurrent(rec, verse.elapsed_ms);
 		}
 	});
 
 	function toggleLiveAudio() {
 		audioEnabled = !audioEnabled;
-		if (!audioEnabled && audioEl) {
-			audioEl.pause();
-		} else if (audioEnabled && current?.recording && audioEl) {
-			lastPlayedRecordingId = null;
+		autoplayBlocked = false;
+		if (!audioEnabled) {
+			audioEl?.pause();
+			lastPlayedKey = '';
+		} else if (current?.recording && audioEl) {
+			lastPlayedKey = `${current.book}:${current.chapter}:${current.verse}:${current.recording.id}`;
+			startAudioForCurrent(current.recording, current.elapsed_ms);
 		}
 	}
 
@@ -149,13 +179,18 @@
 			{/if}
 		</div>
 
-		<button
-			type="button"
-			onclick={toggleLiveAudio}
-			class="btn {audioEnabled ? 'btn-primary' : ''} px-3 py-1.5 text-xs"
-		>
-			{audioEnabled ? 'Audio: On' : 'Listen Live'}
-		</button>
+		<div class="flex items-center gap-3">
+			{#if autoplayBlocked}
+				<span class="text-xs text-[var(--ink-muted)]">Click Listen Live to enable audio</span>
+			{/if}
+			<button
+				type="button"
+				onclick={toggleLiveAudio}
+				class="btn {audioEnabled ? 'btn-primary' : ''} px-3 py-1.5 text-xs"
+			>
+				{audioEnabled ? 'Audio: On' : 'Listen Live'}
+			</button>
+		</div>
 	</div>
 
 	{#if current}
