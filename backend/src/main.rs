@@ -27,6 +27,7 @@ async fn main() {
         BibleCatalog::load_or_default(bible_path.as_deref())
             .expect("failed to initialize NLT Bible catalog"),
     );
+    let stream_range = parse_stream_range_args(&bible);
     let db = Db::open(&db_path).expect("failed to open SQLite database");
     let password_cfg = PasswordConfig::production();
 
@@ -51,7 +52,12 @@ async fn main() {
         }
     }
 
-    let stream = VerseStreamHub::start(db.clone(), Arc::clone(&bible), DEFAULT_VERSE_DURATION_MS);
+    let stream = VerseStreamHub::start_with_range(
+        db.clone(),
+        Arc::clone(&bible),
+        DEFAULT_VERSE_DURATION_MS,
+        stream_range,
+    );
     let state = AppState {
         db,
         bible,
@@ -92,5 +98,43 @@ async fn shutdown_signal() {
     tokio::select! {
         _ = ctrl_c => {}
         _ = terminate => {}
+    }
+}
+
+fn parse_stream_range_args(bible: &BibleCatalog) -> Option<(usize, usize)> {
+    let mut args = std::env::args().skip(1);
+    let mut book: Option<String> = None;
+    let mut chapter: Option<u32> = None;
+
+    while let Some(arg) = args.next() {
+        if arg == "--book" {
+            book = Some(args.next().expect("--book requires a value"));
+        } else if let Some(val) = arg.strip_prefix("--book=") {
+            book = Some(val.to_string());
+        } else if arg == "--chap" || arg == "--chapter" {
+            let raw = args.next().expect("--chap requires a chapter number");
+            chapter = Some(raw.parse().expect("--chap must be a positive integer"));
+        } else if let Some(val) = arg
+            .strip_prefix("--chap=")
+            .or_else(|| arg.strip_prefix("--chapter="))
+        {
+            chapter = Some(val.parse().expect("--chap must be a positive integer"));
+        }
+    }
+
+    match (book, chapter) {
+        (None, None) => None,
+        (Some(b), Some(c)) => {
+            let range = bible
+                .chapter_index_range(&b, c)
+                .unwrap_or_else(|| panic!("chapter not found for --book {b:?} --chap {c}"));
+            let canonical = bible.canonical_book_name(&b).unwrap_or(&b);
+            println!(
+                "Stream loop restricted to {canonical} {c} ({} verses)",
+                range.1 - range.0
+            );
+            Some(range)
+        }
+        _ => panic!("--book and --chap must be provided together"),
     }
 }

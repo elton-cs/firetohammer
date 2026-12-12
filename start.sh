@@ -18,7 +18,7 @@ trap cleanup EXIT INT TERM
 
 (
 	cd "$ROOT_DIR/backend"
-	ADMIN_USERNAME=admin ADMIN_PASSWORD=pass cargo r
+	ADMIN_USERNAME=admin ADMIN_PASSWORD=pass cargo r -- --book john --chap 1
 ) &
 BACKEND_PID=$!
 

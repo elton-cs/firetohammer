@@ -181,6 +181,11 @@ impl BibleCatalog {
         Some((&self.books[bi].book, &self.verses[start..end]))
     }
 
+    pub fn chapter_index_range(&self, book: &str, chapter: u32) -> Option<(usize, usize)> {
+        let &bi = self.book_lookup.get(&normalize_book(book))?;
+        self.chapter_ranges.get(&(bi, chapter)).copied()
+    }
+
     pub fn at_index(&self, index: usize) -> Option<&VerseEntry> {
         self.verses.get(index)
     }

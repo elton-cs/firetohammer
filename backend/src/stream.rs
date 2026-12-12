@@ -74,8 +74,19 @@ impl Drop for ShutdownHandle {
 
 impl VerseStreamHub {
     pub fn start(db: Db, bible: Arc<BibleCatalog>, default_duration_ms: u64) -> Self {
+        Self::start_with_range(db, bible, default_duration_ms, None)
+    }
+
+    pub fn start_with_range(
+        db: Db,
+        bible: Arc<BibleCatalog>,
+        default_duration_ms: u64,
+        range: Option<(usize, usize)>,
+    ) -> Self {
         let default_duration_ms = default_duration_ms.max(1);
-        let initial_payload = build_slot_payload(&db, &bible, 0, default_duration_ms);
+        let loop_range = range.filter(|(s, e)| s < e);
+        let initial_idx = loop_range.map_or(0, |(s, _)| s);
+        let initial_payload = build_slot_payload(&db, &bible, initial_idx, default_duration_ms);
         let current = Arc::new(RwLock::new(CurrentSlot {
             seq: 1,
             payload: initial_payload.clone(),
@@ -117,7 +128,7 @@ impl VerseStreamHub {
         let bg_current = Arc::clone(&current);
         let bg_tx = tx.clone();
         tokio::spawn(async move {
-            let mut verse_idx = 0usize;
+            let mut verse_idx = initial_idx;
             let mut seq = 1u64;
             let mut wait_ms = initial_payload.duration_ms.max(1);
 
@@ -132,7 +143,16 @@ impl VerseStreamHub {
                     }
                 }
 
-                verse_idx = bible.next_index(verse_idx);
+                verse_idx = match loop_range {
+                    Some((start, end)) => {
+                        if verse_idx + 1 >= end || verse_idx < start {
+                            start
+                        } else {
+                            verse_idx + 1
+                        }
+                    }
+                    None => bible.next_index(verse_idx),
+                };
                 seq += 1;
                 let db_ref = db.clone();
                 let bible_ref = Arc::clone(&bible);
@@ -429,5 +449,47 @@ mod tests {
         assert!(second.recording.is_none());
         assert_eq!(second.duration_ms, 30);
         assert!(waited >= Duration::from_millis(40));
+    }
+
+    #[tokio::test]
+    async fn start_with_range_loops_only_selected_chapter() {
+        let db = Db::open_in_memory().unwrap();
+        let bible = Arc::new(BibleCatalog::from_entries(vec![
+            VerseEntry {
+                book: "Genesis".into(),
+                chapter: 1,
+                verse: 1,
+                text: "G1:1".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 1,
+                verse: 1,
+                text: "J1:1".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 1,
+                verse: 2,
+                text: "J1:2".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 2,
+                verse: 1,
+                text: "J2:1".into(),
+            },
+        ]));
+        let range = bible.chapter_index_range("john", 1).unwrap();
+        let hub = VerseStreamHub::start_with_range(db, bible, 20, Some(range));
+        let mut s = Box::pin(hub.subscribe_payloads(None));
+
+        let v1 = s.next().await.unwrap();
+        let v2 = s.next().await.unwrap();
+        let v3 = s.next().await.unwrap();
+
+        assert_eq!((v1.book.as_str(), v1.chapter, v1.verse), ("John", 1, 1));
+        assert_eq!((v2.book.as_str(), v2.chapter, v2.verse), ("John", 1, 2));
+        assert_eq!((v3.book.as_str(), v3.chapter, v3.verse), ("John", 1, 1));
     }
 }
