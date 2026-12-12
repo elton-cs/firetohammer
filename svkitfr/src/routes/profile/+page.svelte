@@ -20,7 +20,7 @@
 
 	// Profile form fields
 	let name = $state('');
-	let age = $state('');
+	let age = $state<string | number | null>('');
 	let gender = $state<'' | Gender>('');
 	let country = $state('');
 	let saving = $state(false);
@@ -82,7 +82,8 @@
 		saveMsg = null;
 		saveErr = null;
 
-		const parsedAge = age.trim() === '' ? null : Number(age.trim());
+		const ageStr = String(age ?? '').trim();
+		const parsedAge = ageStr === '' ? null : Number(ageStr);
 		if (parsedAge !== null && (!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 150)) {
 			saveErr = 'Age must be a whole number between 0 and 150.';
 			saving = false;
