@@ -22,11 +22,26 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Description:** Clears the user's session cookie.
   - **Response (`204 No Content`):** Empty body.
 
+## User Profiles
+
+- **`GET /api/profile`** *(Auth required)*
+  - **Description:** Retrieve the logged-in user's profile.
+  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "name": "...", "age": 25, "gender": "male", "country": "US" }`
+
+- **`PATCH /api/profile`** *(Auth required)*
+  - **Description:** Set or update the logged-in user's profile fields (`gender` accepts `"male"` or `"female"`).
+  - **Request:** `{ "name": "...", "age": 25, "gender": "male", "country": "US" }` *(all fields optional)*
+  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "name": "...", "age": 25, "gender": "male", "country": "US" }`
+
+- **`GET /api/users/{user_id}`**
+  - **Description:** Retrieve a user's public profile.
+  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "name": "...", "age": 25, "gender": "male", "country": "US" }`
+
 ## Verses & Streaming
 
 - **`GET /api/verses/stream`**
   - **Type:** Server-Sent Events (`text/event-stream`)
-  - **Description:** Live view that streams verses sequentially from Genesis 1:1 through Revelation, looping back to Genesis 1:1 indefinitely. Active connections are counted as online users. Uses two-state timing:
+  - **Description:** Live view that streams verses sequentially from Genesis 1:1 through Revelation, looping back to Genesis 1:1 indefinitely. Active connections are counted as online users. When the client is authenticated, each emitted verse increments that user's per-verse listen count. Uses two-state timing:
     - **No accepted recordings:** Sends `"recording": null` and waits the backend's constant default duration (`1s`) before advancing.
     - **Has accepted recordings:** Selects one accepted recording at random, includes it in the payload, and waits for that recording's `duration_ms` before advancing.
   - **Event payload:** `{ "book": "Genesis", "chapter": 1, "verse": 1, "text": "...", "duration_ms": 4200, "recording": { "id": "<recording_id>", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200 } }` *(or `"recording": null, "duration_ms": 1000`)*
@@ -88,3 +103,11 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 - **`GET /api/verses/{book}/{chapter}/{verse}/stats`**
   - **Description:** Retrieve **accepted** recording stats for a specific verse.
   - **Response (`200 OK`):** `{ "book": "John", "chapter": 3, "verse": 16, "recording_count": 7 }`
+
+- **`GET /api/profile/stats`** *(Auth required)*
+  - **Description:** Retrieve the logged-in user's personal activity stats: total recordings, total listens, unique verses listened to, and per-verse recording/listen counts.
+  - **Response (`200 OK`):** `{ "total_recordings": 12, "total_listens": 150, "unique_verses_listened": 95, "recordings_by_verse": [{ "book": "John", "chapter": 3, "verse": 16, "count": 2 }], "listens_by_verse": [{ "book": "Genesis", "chapter": 1, "verse": 1, "count": 5 }] }`
+
+- **`GET /api/profile/verses/{book}/{chapter}/{verse}/stats`** *(Auth required)*
+  - **Description:** Retrieve the logged-in user's submitted recording count and live-feed listen count for a specific verse.
+  - **Response (`200 OK`):** `{ "book": "John", "chapter": 3, "verse": 16, "recording_count": 2, "listen_count": 5 }`
