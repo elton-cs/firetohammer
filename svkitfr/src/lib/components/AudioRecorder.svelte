@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { uploadRecording, type CreateRecordingResponse } from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
@@ -55,18 +55,21 @@
 		revokePreview();
 	});
 
+	let lastVerseKey = '';
+
 	$effect(() => {
-		// Reset when target verse changes
-		void book;
-		void chapter;
-		void verse;
-		if (!recording) {
-			audioBlob = null;
-			revokePreview();
-			elapsedMs = 0;
-			errorMsg = null;
-			successMsg = null;
-		}
+		const key = `${book}:${chapter}:${verse}`;
+		if (key === lastVerseKey) return;
+		lastVerseKey = key;
+		untrack(() => {
+			if (!recording) {
+				audioBlob = null;
+				revokePreview();
+				elapsedMs = 0;
+				errorMsg = null;
+				successMsg = null;
+			}
+		});
 	});
 
 	async function startRecording() {
