@@ -709,7 +709,7 @@ impl Db {
         let conn = self.lock()?;
         let total: i64 = conn
             .query_row(
-                "SELECT COUNT(*) FROM recordings WHERE status = 'pending'",
+                "SELECT COUNT(*) FROM recordings WHERE status != 'rejected'",
                 [],
                 |r| r.get(0),
             )
@@ -730,7 +730,7 @@ impl Db {
                  r.created_at
              FROM recordings r
              JOIN users u ON u.id = r.user_id
-             WHERE r.status = 'pending'
+             WHERE r.status != 'rejected'
              ORDER BY {order_clause}
              LIMIT ?2 OFFSET ?3"
         );
@@ -1541,8 +1541,8 @@ mod tests {
                 prop_assert_eq!(rec_verses, expected_recorded_verses.len() as u64);
 
                 let feed = db.list_feed_recordings(FeedSort::Newest, 100, 0, None, &bible).unwrap();
-                let expected_pending = recs.iter().filter(|r| r.3 == RecordingStatus::Pending).count() as u64;
-                prop_assert_eq!(feed.total, expected_pending);
+                let expected_feed = recs.iter().filter(|r| r.3 != RecordingStatus::Rejected).count() as u64;
+                prop_assert_eq!(feed.total, expected_feed);
 
                 let unrec = db.random_unrecorded_verse(&bible).unwrap();
                 if expected_recorded_verses.len() == bible.total_verses() {

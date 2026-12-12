@@ -772,7 +772,7 @@ async fn feed_feedback_random_recording_and_admin_review() {
         .await;
     assert_eq!(reports_after["total"], 0);
 
-    // Accept both recordings -> feed becomes empty, verse recording_count == 2, random returns both
+    // Accept both recordings -> feed still shows both accepted recordings, verse recording_count == 2, random returns both
     for id in [&id1, &id2] {
         let (st, _, acc) = app
             .json_req(
@@ -786,10 +786,10 @@ async fn feed_feedback_random_recording_and_admin_review() {
         assert_eq!(acc["status"], "accepted");
     }
 
-    let (_, _, feed_empty) = app
+    let (_, _, feed_accepted) = app
         .json_req(Method::GET, "/api/recordings/feed", None, None)
         .await;
-    assert_eq!(feed_empty["total"], 0);
+    assert_eq!(feed_accepted["total"], 2);
 
     let (_, _, verse) = app
         .json_req(Method::GET, "/api/verses/John/3/16", None, None)

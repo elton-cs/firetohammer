@@ -75,7 +75,7 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Response (`200 OK`):** `{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" } }`
 
 - **`GET /api/recordings/feed`**
-  - **Description:** Public feed view of `pending` recordings awaiting review, so users can listen and like, dislike, or report them (`rejected` recordings are excluded). Supports pagination (`?limit=20&offset=0`) and sorting (`?sort=newest|most_liked`).
+  - **Description:** Public feed view of `pending` and `accepted` recordings, so users can listen and like, dislike, or report them (`rejected` recordings are excluded). Supports pagination (`?limit=20&offset=0`) and sorting (`?sort=newest|most_liked`).
   - **Response (`200 OK`):** `{ "items": [{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "text": "...", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "reports": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" }, "created_at": "..." }], "total": 1 }`
 
 - **`GET /api/recordings/{recording_id}/audio`**
@@ -88,7 +88,7 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 
 ## Moderation & Feedback
 
-*(Applies to both `pending` recordings in the feed view and `accepted` recordings in the live view.)*
+*(Applies to `pending` and `accepted` recordings in the feed view and `accepted` recordings in the live view.)*
 
 - **`POST /api/recordings/{recording_id}/like`** *(Auth required)*
   - **Description:** Like a recording (tracked per user; prevents duplicate likes and switches from dislike if present).

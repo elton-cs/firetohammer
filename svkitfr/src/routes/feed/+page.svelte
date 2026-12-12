@@ -60,9 +60,9 @@
 <div class="space-y-6">
 	<div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
 		<div>
-			<h1 class="text-xl font-semibold tracking-tight">Pending Feed</h1>
+			<h1 class="text-xl font-semibold tracking-tight">Recordings Feed</h1>
 			<p class="mt-1 text-xs text-[var(--ink-secondary)]">
-				Listen to pending submissions and vote or report before admin review.
+				Listen to pending and accepted recordings, vote, or report issues.
 			</p>
 		</div>
 
