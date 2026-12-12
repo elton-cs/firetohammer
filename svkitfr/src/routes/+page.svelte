@@ -219,8 +219,13 @@
 					<span class="text-xs text-[var(--ink-muted)]">
 						No accepted recording yet for this verse (1s silent advance).
 					</span>
-					<a href={resolve('/record')} class="btn btn-subtle px-2.5 py-1 text-xs">
-						Record a Verse
+					<a
+						href="{resolve('/record')}?book={encodeURIComponent(
+							current.book
+						)}&chapter={current.chapter}&verse={current.verse}"
+						class="btn btn-subtle px-2.5 py-1 text-xs"
+					>
+						Record This Verse
 					</a>
 				</div>
 			{/if}
