@@ -32,10 +32,10 @@
 
 	const navItems = $derived.by((): SegmentedItem[] => {
 		const items: SegmentedItem[] = [
-			{ id: '/live', label: 'LIVE', href: resolve('/live') },
+			{ id: '/live', label: 'LISTEN', href: resolve('/live') },
 			{ id: '/bible', label: 'BIBLE', href: resolve('/bible') },
-			{ id: '/feed', label: 'FEED', href: resolve('/feed') },
-			{ id: '/record', label: 'RECORD', href: resolve('/record') }
+			{ id: '/feed', label: 'GUIDE', href: resolve('/feed') },
+			{ id: '/record', label: 'SPEAK', href: resolve('/record') }
 		];
 		if (authState.user?.role === 'admin') {
 			items.push({ id: '/admin', label: 'ADMIN', href: resolve('/admin') });

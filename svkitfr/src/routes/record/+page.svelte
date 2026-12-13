@@ -3,10 +3,12 @@
 	import { page } from '$app/state';
 	import {
 		getBooks,
+		getProfileVerseStats,
 		getRandomUnrecordedVerse,
 		getVerse,
 		uploadRecording,
-		type BookEntry
+		type BookEntry,
+		type ProfileVerseStatsResponse
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
@@ -25,6 +27,8 @@
 	let selectedVerse = $state(1);
 	let verseText = $state('Loading\u2026');
 	let recordingsCount = $state<number | null>(null);
+	let userVerseStats = $state<ProfileVerseStatsResponse | null>(null);
+	let userStatsSeq = 0;
 
 	const selectedBook = $derived(
 		catalog.find((b) => b.book === selectedBookName) ?? catalog[0] ?? FALLBACK_BOOK
@@ -57,6 +61,29 @@
 		if (!pickerOpen) return;
 		const timeout = setTimeout(() => bookSelectEl?.focus(), 150);
 		return () => clearTimeout(timeout);
+	});
+
+	async function loadUserVerseStats(book: string, chapter: number, verse: number) {
+		if (!authState.user) {
+			userVerseStats = null;
+			return;
+		}
+		const seq = ++userStatsSeq;
+		try {
+			const res = await getProfileVerseStats(book, chapter, verse);
+			if (seq === userStatsSeq) userVerseStats = res;
+		} catch {
+			if (seq === userStatsSeq) userVerseStats = null;
+		}
+	}
+
+	$effect(() => {
+		if (!ready) return;
+		if (!authState.user) {
+			userVerseStats = null;
+			return;
+		}
+		void loadUserVerseStats(displayedBookName, displayedChapter, displayedVerseNumber);
 	});
 
 	async function loadVerseDetails(book: string, chapter: number, verse: number) {
@@ -353,6 +380,7 @@
 			clearDraft();
 			message = `Recording submitted — ${ref}`;
 			void loadVerseDetails(selectedBookName, selectedChapter, selectedVerse);
+			void loadUserVerseStats(selectedBookName, selectedChapter, selectedVerse);
 		} catch (err) {
 			message = err instanceof Error ? err.message : 'Could not submit the recording.';
 		} finally {
@@ -405,6 +433,11 @@
 					{displayedBookName}
 					{displayedChapter}:{displayedVerseNumber}
 				</span>
+				{#if userVerseStats}
+					<span class="mt-2 block text-xs text-[var(--ink-muted)] uppercase">
+						Listened {userVerseStats.listen_count} · Spoke {userVerseStats.recording_count}
+					</span>
+				{/if}
 			</button>
 		</div>
 	</div>

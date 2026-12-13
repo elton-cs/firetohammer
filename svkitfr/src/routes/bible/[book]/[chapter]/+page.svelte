@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getBooks, getChapter, type BookEntry, type ChapterResponse } from '#lib/api/index.ts';
-	import { Badge, Button, Card, EmptyState } from '#lib/ui/index.ts';
+	import { Button, Card, EmptyState } from '#lib/ui/index.ts';
 
 	const book = $derived(decodeURIComponent(page.params.book ?? ''));
 	const chapter = $derived(Number(page.params.chapter ?? '1'));
@@ -134,9 +134,6 @@
 					<span class="flex-1 text-base leading-relaxed font-medium">
 						{item.text}
 					</span>
-					<Badge variant={item.recording_count > 0 ? 'solid' : 'muted'} class="shrink-0">
-						{item.recording_count}
-					</Badge>
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/each}
