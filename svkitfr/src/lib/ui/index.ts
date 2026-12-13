@@ -7,4 +7,5 @@ export { default as Modal } from './Modal.svelte';
 export { default as PageHeader } from './PageHeader.svelte';
 export { default as SegmentedNav } from './SegmentedNav.svelte';
 export type { SegmentedItem } from './types.ts';
+export { default as StatBadge } from './StatBadge.svelte';
 export { default as StatMetric } from './StatMetric.svelte';

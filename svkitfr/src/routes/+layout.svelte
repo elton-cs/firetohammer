@@ -8,7 +8,7 @@
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
 	import { themeState } from '#lib/state/theme.svelte.ts';
-	import { Badge, Button, SegmentedNav, type SegmentedItem } from '#lib/ui/index.ts';
+	import { Button, SegmentedNav, type SegmentedItem } from '#lib/ui/index.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -28,9 +28,11 @@
 		return pathname === href || pathname.startsWith(`${href}/`);
 	}
 
+	const isLanding = $derived(page.url.pathname === '/');
+
 	const navItems = $derived.by((): SegmentedItem[] => {
 		const items: SegmentedItem[] = [
-			{ id: '/', label: 'LIVE', href: resolve('/') },
+			{ id: '/live', label: 'LIVE', href: resolve('/live') },
 			{ id: '/bible', label: 'BIBLE', href: resolve('/bible') },
 			{ id: '/feed', label: 'FEED', href: resolve('/feed') },
 			{ id: '/record', label: 'RECORD', href: resolve('/record') }
@@ -49,63 +51,64 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>NLT Voice — Minimal Bible Audio</title>
+	<title>Hammer to Fire — Minimal Bible Audio</title>
 </svelte:head>
 
-<div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
-	<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]">
-		<div
-			class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]"
-		>
-			<div class="flex items-center gap-3 md:justify-self-start">
-				<a href={resolve('/')} class="text-base font-bold tracking-wide uppercase"> NLT Voice </a>
-				{#if statsState.stats}
-					<Badge variant="muted" dot class="hidden sm:inline-flex">
-						{statsState.stats.online_users} online
-					</Badge>
-				{/if}
-			</div>
+{#if isLanding}
+	{@render children()}
+{:else}
+	<div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
+		<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]">
+			<div
+				class="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-6 md:grid-cols-[1fr_auto_1fr]"
+			>
+				<div class="flex items-center gap-3 justify-self-start">
+					<a href={resolve('/')} class="text-base font-bold tracking-wide uppercase">
+						Hammer to Fire
+					</a>
+				</div>
 
-			<SegmentedNav
-				items={navItems}
-				activeId={activeNavId}
-				ariaLabel="Primary"
-				class="w-full max-w-sm md:w-auto md:max-w-none"
-			/>
-
-			<div class="flex items-center gap-2 md:justify-self-end">
-				<Button
-					variant="subtle"
-					size="xs"
-					onclick={() => themeState.toggle()}
-					ariaLabel="Toggle monochrome theme"
-				>
-					{themeState.dark ? 'Light' : 'Dark'}
-				</Button>
-
-				{#if authState.loading}
-					<span class="ui-label px-2">...</span>
-				{:else if authState.user}
+				<div class="flex items-center gap-2 justify-self-end md:order-3">
 					<Button
-						variant="outline"
+						variant="subtle"
 						size="xs"
-						active={isActive('/profile')}
-						href={resolve('/profile')}
+						onclick={() => themeState.toggle()}
+						ariaLabel="Toggle monochrome theme"
 					>
-						@{authState.user.username}
+						{themeState.dark ? 'Light' : 'Dark'}
 					</Button>
-				{:else}
-					<Button variant="primary" size="xs" onclick={() => authState.openModal('login')}>
-						Sign In
-					</Button>
-				{/if}
-			</div>
-		</div>
-	</header>
 
-	<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
-		{@render children()}
-	</main>
-</div>
+					{#if authState.loading}
+						<span class="ui-label px-2">...</span>
+					{:else if authState.user}
+						<Button
+							variant="outline"
+							size="xs"
+							active={isActive('/profile')}
+							href={resolve('/profile')}
+						>
+							@{authState.user.username}
+						</Button>
+					{:else}
+						<Button variant="primary" size="xs" onclick={() => authState.openModal('login')}>
+							Sign In
+						</Button>
+					{/if}
+				</div>
+
+				<SegmentedNav
+					items={navItems}
+					activeId={activeNavId}
+					ariaLabel="Primary"
+					class="col-span-2 w-full md:order-2 md:col-span-1 md:w-auto"
+				/>
+			</div>
+		</header>
+
+		<main class="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4 py-8 sm:px-6">
+			{@render children()}
+		</main>
+	</div>
+{/if}
 
 <AuthModal />
