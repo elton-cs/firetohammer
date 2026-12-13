@@ -276,7 +276,7 @@
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<div class="flex items-center gap-2">
 									<a
-										href={resolve('/bible/[book]/[chapter]', {
+										href={resolve('/read/[book]/[chapter]', {
 											book: item.book,
 											chapter: String(item.chapter)
 										})}
@@ -368,7 +368,7 @@
 					<Card padding="md" class="space-y-3">
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<a
-								href={resolve('/bible/[book]/[chapter]', {
+								href={resolve('/read/[book]/[chapter]', {
 									book: rep.book,
 									chapter: String(rep.chapter)
 								})}

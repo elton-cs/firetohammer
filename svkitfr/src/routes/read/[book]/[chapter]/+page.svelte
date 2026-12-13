@@ -44,7 +44,7 @@
 <div class="space-y-6">
 	<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-[var(--border)] pb-4">
 		<div class="justify-self-start">
-			<Button variant="subtle" size="sm" href={resolve('/bible')}>
+			<Button variant="subtle" size="sm" href={resolve('/read')}>
 				<svg
 					class="h-4 w-4"
 					viewBox="0 0 16 16"
@@ -71,7 +71,7 @@
 				<Button
 					variant="subtle"
 					size="sm"
-					href={resolve('/bible/[book]/[chapter]', { book, chapter: String(chapter - 1) })}
+					href={resolve('/read/[book]/[chapter]', { book, chapter: String(chapter - 1) })}
 					ariaLabel={`Previous chapter (${chapter - 1})`}
 					title={`Chapter ${chapter - 1}`}
 				>
@@ -93,7 +93,7 @@
 				<Button
 					variant="subtle"
 					size="sm"
-					href={resolve('/bible/[book]/[chapter]', { book, chapter: String(chapter + 1) })}
+					href={resolve('/read/[book]/[chapter]', { book, chapter: String(chapter + 1) })}
 					ariaLabel={`Next chapter (${chapter + 1})`}
 					title={`Chapter ${chapter + 1}`}
 				>

@@ -183,7 +183,7 @@
 			{#if current}
 				<p class="mt-6 text-sm text-[var(--ink-muted)] uppercase">
 					<a
-						href={resolve('/bible/[book]/[chapter]', {
+						href={resolve('/read/[book]/[chapter]', {
 							book: current.book,
 							chapter: String(current.chapter)
 						})}

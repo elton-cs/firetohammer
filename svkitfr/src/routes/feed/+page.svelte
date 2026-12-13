@@ -10,12 +10,22 @@
 	import Pagination from '#lib/components/Pagination.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import VoteBar from '#lib/components/VoteBar.svelte';
-	import { Card, EmptyState, PageHeader, SegmentedNav } from '#lib/ui/index.ts';
+	import { Card, EmptyState, SegmentedNav } from '#lib/ui/index.ts';
 	import { formatDateShort, formatReaderLabel } from '#lib/utils/format.ts';
 
 	const LIMIT = 20;
+	const SORT_STORAGE_KEY = 'feed_sort';
 
-	let sort = $state<FeedSort>('newest');
+	function getInitialSort(): FeedSort {
+		if (typeof localStorage === 'undefined') return 'newest';
+		const saved = localStorage.getItem(SORT_STORAGE_KEY);
+		if (saved === 'newest' || saved === 'popular' || saved === 'random') {
+			return saved;
+		}
+		return 'newest';
+	}
+
+	let sort = $state<FeedSort>(getInitialSort());
 	let offset = $state(0);
 	let items = $state<FeedRecordingItem[]>([]);
 	let total = $state(0);
@@ -47,6 +57,9 @@
 		if (sort === nextSort) return;
 		sort = nextSort;
 		offset = 0;
+		if (typeof localStorage !== 'undefined') {
+			localStorage.setItem(SORT_STORAGE_KEY, nextSort);
+		}
 	}
 
 	function handleVoteChange(res: VoteResponse) {
@@ -58,25 +71,7 @@
 	}
 </script>
 
-<div class="space-y-6">
-	<PageHeader
-		title="Recordings Feed"
-		subtitle="Listen to pending and accepted recordings, vote, or report issues."
-	>
-		{#snippet actions()}
-			<SegmentedNav
-				size="sm"
-				items={[
-					{ id: 'newest', label: 'Newest' },
-					{ id: 'most_liked', label: 'Most Liked' }
-				]}
-				activeId={sort}
-				onSelect={(id) => changeSort(id as 'newest' | 'most_liked')}
-				ariaLabel="Sort recordings"
-			/>
-		{/snippet}
-	</PageHeader>
-
+<div class="space-y-6 pb-20">
 	{#if loading}
 		<EmptyState variant="muted" message="Loading pending recordings..." />
 	{:else if errorMsg}
@@ -89,7 +84,7 @@
 				<Card padding="md" class="space-y-3">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<a
-							href={resolve('/bible/[book]/[chapter]', {
+							href={resolve('/read/[book]/[chapter]', {
 								book: item.book,
 								chapter: String(item.chapter)
 							})}
@@ -135,6 +130,20 @@
 
 		<Pagination {total} limit={LIMIT} {offset} onPageChange={(next: number) => (offset = next)} />
 	{/if}
+</div>
+
+<div class="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
+	<SegmentedNav
+		items={[
+			{ id: 'newest', label: 'NEWEST' },
+			{ id: 'popular', label: 'POPULAR' },
+			{ id: 'random', label: 'RANDOM' }
+		]}
+		activeId={sort}
+		onSelect={(id) => changeSort(id as FeedSort)}
+		ariaLabel="Sort recordings"
+		class="pointer-events-auto shadow-lg"
+	/>
 </div>
 
 <ReportDialog

@@ -7,7 +7,7 @@
 	let books = $state<BookEntry[]>([]);
 	let loading = $state(true);
 	let errorMsg = $state<string | null>(null);
-	let expandedBook = $state<string | null>('Genesis');
+	let expandedBook = $state<string | null>(null);
 
 	onMount(async () => {
 		try {
@@ -26,6 +26,10 @@
 	<EmptyState variant="error" message={errorMsg} />
 {:else}
 	<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
+		<div class="flex items-center justify-between bg-[var(--surface)] px-5 py-2.5">
+			<span class="ui-label">Books</span>
+			<span class="ui-label">Chapters</span>
+		</div>
 		{#each books as entry (entry.book)}
 			{@const isOpen = expandedBook === entry.book}
 			<div>
@@ -36,7 +40,7 @@
 				>
 					<span class="text-sm font-bold">{entry.book}</span>
 					<span class="ui-label">
-						{entry.chapters.length} chapters
+						{entry.chapters.length}
 					</span>
 				</button>
 
@@ -47,7 +51,7 @@
 						{#each entry.chapters as verseCount, idx (idx)}
 							{@const chapterNum = idx + 1}
 							<a
-								href={resolve('/bible/[book]/[chapter]', {
+								href={resolve('/read/[book]/[chapter]', {
 									book: entry.book,
 									chapter: String(chapterNum)
 								})}

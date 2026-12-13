@@ -2,7 +2,7 @@ export type Role = 'user' | 'admin';
 export type Gender = 'male' | 'female';
 export type RecordingStatus = 'pending' | 'accepted' | 'rejected';
 export type VoteKind = 'like' | 'dislike';
-export type FeedSort = 'newest' | 'most_liked';
+export type FeedSort = 'newest' | 'popular' | 'random';
 export type AdminRecordingSort =
 	'newest' | 'oldest' | 'likes_desc' | 'dislikes_desc' | 'reports_desc';
 
