@@ -204,8 +204,8 @@
 		</div>
 	</div>
 
-	<footer class="flex justify-center pt-6">
-		<div class="flex w-full items-center justify-between">
+	<footer class="relative flex flex-col items-center pt-6 pb-7">
+		<div class="flex min-h-12 w-full items-center justify-between gap-3">
 			<StatBadge icon="listeners" value={listenersCount} />
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
