@@ -1352,3 +1352,49 @@ async fn admin_stream_range_rbac_validation_and_live_update() {
     assert_eq!(restored["chapter_count"], 4);
     assert_eq!(restored["verse_count"], 3);
 }
+
+#[tokio::test]
+async fn cors_allows_configured_origin_with_credentials() {
+    let app = TestApp::tiny(1000);
+    let router = backend::build_router_with_cors(
+        app.state.clone(),
+        &["https://frontend.mydomain.com".to_string()],
+    );
+
+    let req = Request::builder()
+        .method(Method::OPTIONS)
+        .uri("/api/stats")
+        .header(header::ORIGIN, "https://frontend.mydomain.com")
+        .header(header::ACCESS_CONTROL_REQUEST_METHOD, "GET")
+        .body(Body::empty())
+        .unwrap();
+    let resp = router.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    assert_eq!(
+        resp.headers()
+            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .unwrap(),
+        "https://frontend.mydomain.com"
+    );
+    assert_eq!(
+        resp.headers()
+            .get(header::ACCESS_CONTROL_ALLOW_CREDENTIALS)
+            .unwrap(),
+        "true"
+    );
+
+    // Unlisted origin does not receive Allow-Origin
+    let bad_req = Request::builder()
+        .method(Method::GET)
+        .uri("/api/stats")
+        .header(header::ORIGIN, "https://evil.example.com")
+        .body(Body::empty())
+        .unwrap();
+    let bad_resp = router.oneshot(bad_req).await.unwrap();
+    assert!(
+        bad_resp
+            .headers()
+            .get(header::ACCESS_CONTROL_ALLOW_ORIGIN)
+            .is_none()
+    );
+}

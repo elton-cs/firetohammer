@@ -11,10 +11,12 @@ pub mod webm;
 use axum::{
     Router,
     extract::DefaultBodyLimit,
+    http::{HeaderValue, Method, header},
     routing::{delete, get, patch, post},
 };
 use std::path::PathBuf;
 use std::sync::Arc;
+use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::auth::PasswordConfig;
 use crate::bible::BibleCatalog;
@@ -39,8 +41,12 @@ impl AppState {
 }
 
 pub fn build_router(state: AppState) -> Router {
+    build_router_with_cors(state, &[])
+}
+
+pub fn build_router_with_cors(state: AppState, cors_origins: &[String]) -> Router {
     let upload_limit = MAX_AUDIO_BYTES + 1024 * 1024;
-    Router::new()
+    let router = Router::new()
         .route("/api/auth/register", post(routes::register))
         .route("/api/auth/login", post(routes::login))
         .route("/api/auth/me", get(routes::me))
@@ -119,5 +125,33 @@ pub fn build_router(state: AppState) -> Router {
             "/api/profile/verses/{book}/{chapter}/{verse}/stats",
             get(routes::get_profile_verse_stats),
         )
-        .with_state(state)
+        .with_state(state);
+
+    if cors_origins.is_empty() {
+        return router;
+    }
+
+    let origins: Vec<HeaderValue> = cors_origins
+        .iter()
+        .map(|o| o.parse::<HeaderValue>().expect("invalid CORS origin"))
+        .collect();
+    let cors = CorsLayer::new()
+        .allow_origin(AllowOrigin::list(origins))
+        .allow_credentials(true)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([header::CONTENT_TYPE, header::RANGE])
+        .expose_headers([
+            header::CONTENT_RANGE,
+            header::ACCEPT_RANGES,
+            header::CONTENT_LENGTH,
+        ]);
+
+    router.layer(cors)
 }

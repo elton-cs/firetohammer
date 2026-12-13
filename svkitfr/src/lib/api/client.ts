@@ -1,3 +1,12 @@
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? '';
+export const API_BASE_URL = RAW_API_BASE.trim().replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+	if (/^https?:\/\//i.test(path)) return path;
+	const normalized = path.startsWith('/') ? path : `/${path}`;
+	return API_BASE_URL ? `${API_BASE_URL}${normalized}` : normalized;
+}
+
 export class ApiError extends Error {
 	status: number;
 
@@ -25,10 +34,10 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 		headers.set('Content-Type', 'application/json');
 	}
 
-	const res = await fetch(path, {
+	const res = await fetch(apiUrl(path), {
 		...init,
 		headers,
-		credentials: 'same-origin'
+		credentials: 'include'
 	});
 
 	if (!res.ok) {

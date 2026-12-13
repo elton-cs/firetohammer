@@ -1,4 +1,4 @@
-import { apiFetch, buildQuery } from './client';
+import { apiFetch, apiUrl, buildQuery } from './client';
 import type {
 	CreateRecordingResponse,
 	FeedRecordingItem,
@@ -50,7 +50,7 @@ export function getRecordingsFeed(params?: {
 }
 
 export function getRecordingAudioUrl(recordingId: string): string {
-	return `/api/recordings/${encodeURIComponent(recordingId)}/audio`;
+	return apiUrl(`/api/recordings/${encodeURIComponent(recordingId)}/audio`);
 }
 
 export function deleteRecording(recordingId: string): Promise<void> {

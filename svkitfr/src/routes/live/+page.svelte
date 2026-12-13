@@ -2,7 +2,12 @@
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
-	import { createVerseStreamSource, getVerse, type StreamVersePayload } from '#lib/api/index.ts';
+	import {
+		apiUrl,
+		createVerseStreamSource,
+		getVerse,
+		type StreamVersePayload
+	} from '#lib/api/index.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
 	import { Button, StatBadge } from '#lib/ui/index.ts';
 
@@ -163,7 +168,7 @@
 		};
 
 		audioEl.pause();
-		audioEl.src = rec.audio_url;
+		audioEl.src = apiUrl(rec.audio_url);
 		audioEl.load();
 
 		if (audioEl.readyState >= 1) {

@@ -2,7 +2,7 @@ use backend::{
     AppState,
     auth::PasswordConfig,
     bible::BibleCatalog,
-    build_router,
+    build_router_with_cors,
     db::{Db, PersistedStreamRange},
     models::Role,
     stream::{DEFAULT_VERSE_DURATION_MS, VerseStreamHub},
@@ -22,6 +22,12 @@ async fn main() {
         std::env::var("COOKIE_SECURE").as_deref(),
         Ok("1") | Ok("true") | Ok("TRUE")
     );
+    let cors_origins: Vec<String> = std::env::var("CORS_ORIGIN")
+        .unwrap_or_default()
+        .split(',')
+        .map(|s| s.trim().trim_end_matches('/').to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
 
     let bible = Arc::new(
         BibleCatalog::load_or_default(bible_path.as_deref())
@@ -96,7 +102,7 @@ async fn main() {
         cookie_secure,
     };
 
-    let app = build_router(state);
+    let app = build_router_with_cors(state, &cors_origins);
     let listener = tokio::net::TcpListener::bind(&bind_addr)
         .await
         .expect("failed to bind address");

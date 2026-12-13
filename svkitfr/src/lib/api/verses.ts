@@ -1,4 +1,4 @@
-import { apiFetch } from './client';
+import { apiFetch, apiUrl } from './client';
 import type { BookEntry, ChapterResponse, UnrecordedVerseResponse, VerseResponse } from './types';
 
 export function getBooks(): Promise<BookEntry[]> {
@@ -18,5 +18,5 @@ export function getRandomUnrecordedVerse(): Promise<UnrecordedVerseResponse> {
 }
 
 export function createVerseStreamSource(): EventSource {
-	return new EventSource('/api/verses/stream', { withCredentials: true });
+	return new EventSource(apiUrl('/api/verses/stream'), { withCredentials: true });
 }

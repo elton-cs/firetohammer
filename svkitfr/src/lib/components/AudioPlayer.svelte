@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { apiUrl } from '#lib/api/index.ts';
 	import { Button } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
@@ -9,6 +10,7 @@
 	}
 
 	let { src, durationMs = 0, compact = false }: Props = $props();
+	const resolvedSrc = $derived(apiUrl(src));
 
 	let audioEl = $state<HTMLAudioElement | null>(null);
 	let playing = $state(false);
@@ -57,7 +59,7 @@
 <div class="flex items-center gap-3 {compact ? 'py-1' : 'py-2'}">
 	<audio
 		bind:this={audioEl}
-		{src}
+		src={resolvedSrc}
 		preload="metadata"
 		onplay={() => (playing = true)}
 		onpause={() => (playing = false)}
