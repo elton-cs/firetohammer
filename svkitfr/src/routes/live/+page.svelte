@@ -173,7 +173,7 @@
 <audio bind:this={audioEl} preload="auto"></audio>
 
 <div class="flex flex-1 flex-col">
-	<div class="flex flex-1 items-center justify-center px-2">
+	<div class="flex flex-1 items-center justify-center">
 		<div class="max-w-3xl text-center">
 			<p class="text-2xl leading-relaxed font-medium md:text-3xl">
 				{current ? current.text : 'Loading…'}
@@ -205,7 +205,7 @@
 	</div>
 
 	<footer class="flex justify-center pt-6">
-		<div class="flex w-full max-w-3xl items-center justify-between">
+		<div class="flex w-full items-center justify-between">
 			<StatBadge icon="listeners" value={listenersCount} />
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
