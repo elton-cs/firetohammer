@@ -13,7 +13,6 @@
 		type StreamVersePayload
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
-	import { statsState } from '#lib/state/stats.svelte.ts';
 	import { StatBadge } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
@@ -29,6 +28,7 @@
 	let selectedVerse = $state(1);
 	let verseText = $state('Loading\u2026');
 	let recordingsCount = $state<number | null>(null);
+	let verseListenCount = $state<number | null>(null);
 	let userVerseStats = $state<ProfileVerseStatsResponse | null>(null);
 	let userStatsSeq = 0;
 
@@ -57,7 +57,6 @@
 	const displayedBookName = $derived(pickerOpen ? draftBook.book : selectedBook.book);
 	const displayedChapter = $derived(pickerOpen ? draftChapter : selectedChapter);
 	const displayedVerseNumber = $derived(pickerOpen ? draftVerse : selectedVerse);
-	const listenersCount = $derived(statsState.stats?.online_users ?? null);
 
 	$effect(() => {
 		if (!pickerOpen) return;
@@ -95,6 +94,7 @@
 			if (seq !== verseTextSeq) return;
 			verseText = res.text;
 			recordingsCount = res.recording_count;
+			verseListenCount = res.listen_count;
 		} catch {
 			// Keep previous verse text if lookup fails.
 		}
@@ -151,6 +151,7 @@
 				selectedVerse = v.verse;
 				verseText = v.text;
 				recordingsCount = v.recording_count;
+				verseListenCount = v.listen_count;
 				ready = true;
 				return;
 			} catch {
@@ -176,6 +177,7 @@
 			selectedVerse = v.verse;
 			verseText = v.text;
 			recordingsCount = 0;
+			verseListenCount = null;
 			void loadVerseDetails(v.book, v.chapter, v.verse);
 		} catch {
 			const first = catalog[0] ?? FALLBACK_BOOK;
@@ -656,7 +658,7 @@
 			<StatBadge
 				icon="listeners"
 				value={userVerseStats ? userVerseStats.listen_count : null}
-				total={listenersCount}
+				total={verseListenCount}
 				title="Listens"
 			/>
 

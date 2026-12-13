@@ -73,6 +73,7 @@ export interface VerseResponse {
 	verse: number;
 	text: string;
 	recording_count: number;
+	listen_count: number;
 }
 
 export interface ChapterVerseItem {
@@ -215,6 +216,7 @@ export interface DismissReportsResponse {
 
 export interface GlobalStatsResponse {
 	total_recordings: number;
+	total_listens: number;
 	recorded_verses: number;
 	total_verses: number;
 	online_users: number;
