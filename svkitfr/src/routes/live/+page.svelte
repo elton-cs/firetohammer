@@ -216,7 +216,7 @@
 				{recordLabel}
 			</a>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
-			<StatBadge icon="recordings" value={verseRecordingCount} flip />
+			<StatBadge icon="our-fires" value={verseRecordingCount} flip />
 		</div>
 	</footer>
 </div>

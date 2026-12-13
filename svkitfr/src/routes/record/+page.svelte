@@ -2,13 +2,15 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import {
+		createVerseStreamSource,
 		getBooks,
 		getProfileVerseStats,
 		getRandomUnrecordedVerse,
 		getVerse,
 		uploadRecording,
 		type BookEntry,
-		type ProfileVerseStatsResponse
+		type ProfileVerseStatsResponse,
+		type StreamVersePayload
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
@@ -98,6 +100,32 @@
 		}
 	}
 
+	function getCurrentListenVerse(timeoutMs = 2500): Promise<StreamVersePayload | null> {
+		return new Promise((resolve) => {
+			const source = createVerseStreamSource();
+			const timer = setTimeout(() => {
+				source.close();
+				resolve(null);
+			}, timeoutMs);
+
+			source.onmessage = (event: MessageEvent<string>) => {
+				clearTimeout(timer);
+				source.close();
+				try {
+					resolve(JSON.parse(event.data) as StreamVersePayload);
+				} catch {
+					resolve(null);
+				}
+			};
+
+			source.onerror = () => {
+				clearTimeout(timer);
+				source.close();
+				resolve(null);
+			};
+		});
+	}
+
 	async function loadInitial() {
 		const bookParam = page.url.searchParams.get('book');
 		const chapterParam = Number(page.url.searchParams.get('chapter'));
@@ -126,8 +154,19 @@
 				ready = true;
 				return;
 			} catch {
-				// Fall back to random unrecorded verse.
+				// Fall back to the currently playing Listen verse.
 			}
+		}
+
+		const liveVerse = await getCurrentListenVerse();
+		if (liveVerse) {
+			selectedBookName = liveVerse.book;
+			selectedChapter = liveVerse.chapter;
+			selectedVerse = liveVerse.verse;
+			verseText = liveVerse.text;
+			void loadVerseDetails(liveVerse.book, liveVerse.chapter, liveVerse.verse);
+			ready = true;
+			return;
 		}
 
 		try {
@@ -201,6 +240,26 @@
 	function onDraftVerseChange(e: Event) {
 		draftVerse = Number((e.currentTarget as HTMLSelectElement).value);
 		void loadVerseDetails(draftBookName, draftChapter, draftVerse);
+	}
+
+	let randomizing = $state(false);
+
+	async function randomizeDraft() {
+		if (!pickerOpen || randomizing || recState === 'recording') return;
+		randomizing = true;
+		try {
+			const v = await getRandomUnrecordedVerse();
+			if (!pickerOpen) return;
+			draftBookName = v.book;
+			draftChapter = v.chapter;
+			draftVerse = v.verse;
+			verseText = v.text;
+			void loadVerseDetails(v.book, v.chapter, v.verse);
+		} catch {
+			// Keep current draft selection if no unrecorded verse is returned.
+		} finally {
+			randomizing = false;
+		}
 	}
 
 	function onPickerKeydown(e: KeyboardEvent) {
@@ -433,11 +492,6 @@
 					{displayedBookName}
 					{displayedChapter}:{displayedVerseNumber}
 				</span>
-				{#if userVerseStats}
-					<span class="mt-2 block text-xs text-[var(--ink-muted)] uppercase">
-						Listened {userVerseStats.listen_count} · Spoke {userVerseStats.recording_count}
-					</span>
-				{/if}
 			</button>
 		</div>
 	</div>
@@ -561,11 +615,20 @@
 						</label>
 					</div>
 
-					<div class="flex items-center justify-center">
+					<div class="flex gap-3 pt-1">
+						<button
+							type="button"
+							onclick={randomizeDraft}
+							disabled={randomizing || recState === 'recording'}
+							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-bold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--border-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+							aria-label="Randomize verse"
+						>
+							{randomizing ? 'Randomizing…' : 'Randomize'}
+						</button>
 						<button
 							type="button"
 							onclick={confirmVersePicker}
-							class={filledCircle}
+							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full bg-[var(--inv-bg)] px-4 text-[var(--inv-ink)] transition-colors hover:bg-[var(--inv-hover)] disabled:cursor-not-allowed disabled:opacity-40"
 							aria-label="Confirm verse"
 							title="Confirm"
 						>
@@ -590,7 +653,12 @@
 
 	<footer class="relative flex flex-col items-center pt-6 pb-7">
 		<div class="flex min-h-12 w-full items-center justify-between gap-3">
-			<StatBadge icon="listeners" value={listenersCount} />
+			<StatBadge
+				icon="listeners"
+				value={userVerseStats ? userVerseStats.listen_count : null}
+				total={listenersCount}
+				title="Listens"
+			/>
 
 			<div class="flex items-center gap-3">
 				{#if recState !== 'recorded'}
@@ -684,7 +752,13 @@
 				{/if}
 			</div>
 
-			<StatBadge icon="recordings" value={recordingsCount} flip />
+			<StatBadge
+				icon="our-fires"
+				value={userVerseStats ? userVerseStats.recording_count : null}
+				total={recordingsCount}
+				flip
+				title="Fires"
+			/>
 		</div>
 
 		<p class="pointer-events-none absolute inset-x-0 bottom-0 h-5 text-center text-sm text-[var(--ink-muted)]">
