@@ -519,6 +519,52 @@ pub struct DismissReportsResponse {
     pub reports_dismissed: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StreamRangeMode {
+    Full,
+    Range,
+}
+
+impl StreamRangeMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Full => "full",
+            Self::Range => "range",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self, AppError> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "full" => Ok(Self::Full),
+            "range" => Ok(Self::Range),
+            _ => Err(AppError::BadRequest("invalid stream range mode".into())),
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ChapterRef {
+    pub book: String,
+    pub chapter: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdateStreamRangeRequest {
+    pub mode: StreamRangeMode,
+    pub start: Option<ChapterRef>,
+    pub end: Option<ChapterRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StreamRangeResponse {
+    pub mode: StreamRangeMode,
+    pub start: Option<ChapterRef>,
+    pub end: Option<ChapterRef>,
+    pub chapter_count: usize,
+    pub verse_count: usize,
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GlobalStatsResponse {
     pub total_recordings: u64,

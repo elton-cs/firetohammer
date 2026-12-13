@@ -58,6 +58,7 @@ pub struct VerseStreamHub {
     current: Arc<RwLock<CurrentSlot>>,
     tx: broadcast::Sender<BroadcastMessage>,
     listen_tx: mpsc::UnboundedSender<ListenItem>,
+    range_tx: watch::Sender<Option<(usize, usize)>>,
     online_users: Arc<AtomicUsize>,
     _shutdown: Arc<ShutdownHandle>,
 }
@@ -94,6 +95,7 @@ impl VerseStreamHub {
         }));
         let (tx, _) = broadcast::channel(64);
         let (listen_tx, mut listen_rx) = mpsc::unbounded_channel::<ListenItem>();
+        let (range_tx, mut range_rx) = watch::channel(loop_range);
         let online_users = Arc::new(AtomicUsize::new(0));
         let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
 
@@ -128,13 +130,22 @@ impl VerseStreamHub {
         let bg_current = Arc::clone(&current);
         let bg_tx = tx.clone();
         tokio::spawn(async move {
+            let mut active_range = loop_range;
             let mut verse_idx = initial_idx;
             let mut seq = 1u64;
             let mut wait_ms = initial_payload.duration_ms.max(1);
 
             loop {
+                let mut range_changed = false;
                 tokio::select! {
                     _ = tokio::time::sleep(Duration::from_millis(wait_ms)) => {}
+                    res = range_rx.changed() => {
+                        if res.is_err() {
+                            break;
+                        }
+                        active_range = *range_rx.borrow_and_update();
+                        range_changed = true;
+                    }
                     _ = shutdown_rx.changed() => {
                         if *shutdown_rx.borrow() {
                             break;
@@ -143,15 +154,19 @@ impl VerseStreamHub {
                     }
                 }
 
-                verse_idx = match loop_range {
-                    Some((start, end)) => {
-                        if verse_idx + 1 >= end || verse_idx < start {
-                            start
-                        } else {
-                            verse_idx + 1
+                verse_idx = if range_changed {
+                    active_range.map_or(0, |(start, _)| start)
+                } else {
+                    match active_range {
+                        Some((start, end)) => {
+                            if verse_idx + 1 >= end || verse_idx < start {
+                                start
+                            } else {
+                                verse_idx + 1
+                            }
                         }
+                        None => bible.next_index(verse_idx),
                     }
-                    None => bible.next_index(verse_idx),
                 };
                 seq += 1;
                 let db_ref = db.clone();
@@ -185,8 +200,20 @@ impl VerseStreamHub {
             current,
             tx,
             listen_tx,
+            range_tx,
             online_users,
             _shutdown: Arc::new(ShutdownHandle { tx: shutdown_tx }),
+        }
+    }
+
+    pub fn current_range(&self) -> Option<(usize, usize)> {
+        *self.range_tx.borrow()
+    }
+
+    pub fn set_range(&self, range: Option<(usize, usize)>) {
+        let normalized = range.filter(|(s, e)| s < e);
+        if *self.range_tx.borrow() != normalized {
+            let _ = self.range_tx.send(normalized);
         }
     }
 
@@ -487,5 +514,54 @@ mod tests {
         assert_eq!((v1.book.as_str(), v1.chapter, v1.verse), ("John", 1, 1));
         assert_eq!((v2.book.as_str(), v2.chapter, v2.verse), ("John", 1, 2));
         assert_eq!((v3.book.as_str(), v3.chapter, v3.verse), ("John", 1, 1));
+    }
+
+    #[tokio::test]
+    async fn set_range_switches_stream_immediately_and_restores_full() {
+        let db = Db::open_in_memory().unwrap();
+        let bible = Arc::new(BibleCatalog::from_entries(vec![
+            VerseEntry {
+                book: "Genesis".into(),
+                chapter: 1,
+                verse: 1,
+                text: "G1:1".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 1,
+                verse: 1,
+                text: "J1:1".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 1,
+                verse: 2,
+                text: "J1:2".into(),
+            },
+            VerseEntry {
+                book: "John".into(),
+                chapter: 2,
+                verse: 1,
+                text: "J2:1".into(),
+            },
+        ]));
+        let hub = VerseStreamHub::start(db, bible.clone(), 5_000);
+        let mut s = Box::pin(hub.subscribe_payloads(None));
+
+        let first = s.next().await.unwrap();
+        assert_eq!((first.book.as_str(), first.chapter, first.verse), ("Genesis", 1, 1));
+        assert_eq!(hub.current_range(), None);
+
+        // Switch immediately to John 1:1..1:2 (indices 1..3) without waiting 5s
+        hub.set_range(Some((1, 3)));
+        assert_eq!(hub.current_range(), Some((1, 3)));
+        let switched = s.next().await.unwrap();
+        assert_eq!((switched.book.as_str(), switched.chapter, switched.verse), ("John", 1, 1));
+
+        // Switch back to Full Bible
+        hub.set_range(None);
+        assert_eq!(hub.current_range(), None);
+        let restored = s.next().await.unwrap();
+        assert_eq!((restored.book.as_str(), restored.chapter, restored.verse), ("Genesis", 1, 1));
     }
 }

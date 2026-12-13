@@ -21,18 +21,19 @@ use crate::auth::{
     PasswordConfig, clear_session_cookie_header, extract_session_cookie, generate_session_token,
     session_cookie_header,
 };
-use crate::bible::BookEntry;
-use crate::db::AdminRecordingFilter;
+use crate::bible::{BibleCatalog, BookEntry};
+use crate::db::{AdminRecordingFilter, PersistedStreamRange};
 use crate::error::AppError;
 use crate::models::{
     AcceptRecordingResponse, AdminRecordingItem, AdminRecordingSort, AdminRecordingsQuery,
-    AdminReportItem, AuthRequest, AuthResponse, ChapterResponse, ChapterVerseItem,
+    AdminReportItem, AuthRequest, AuthResponse, ChapterRef, ChapterResponse, ChapterVerseItem,
     CreateRecordingResponse, DismissReportsResponse, FeedQuery, FeedRecordingItem, FeedSort,
     GlobalStatsResponse, Paginated, PaginationQuery, ProfileRecordingItem, ProfileRecordingsQuery,
     ProfileStatsResponse, ProfileVerseStatsResponse, PublicUserProfile, RandomRecordingResponse,
     ReasonRequest, RecordingStatus, RejectRecordingResponse, ReportResponse, Role,
-    UnrecordedVerseResponse, UpdateProfileRequest, UserProfileResponse, VerseResponse, VoteKind,
-    VoteResponse, normalize_pagination,
+    StreamRangeMode, StreamRangeResponse, UnrecordedVerseResponse, UpdateProfileRequest,
+    UpdateStreamRangeRequest, UserProfileResponse, VerseResponse, VoteKind, VoteResponse,
+    normalize_pagination,
 };
 use crate::range::{RangeError, parse_byte_range};
 use crate::webm::{MAX_AUDIO_BYTES, is_valid_webm_content_type, validate_and_extract_duration_ms};
@@ -695,6 +696,151 @@ pub async fn admin_dismiss_reports(
         id: recording_id,
         reports_dismissed: true,
     }))
+}
+
+fn total_chapters_count(bible: &BibleCatalog) -> usize {
+    bible.books().iter().map(|b| b.chapters.len()).sum()
+}
+
+fn count_chapters_between(bible: &BibleCatalog, start: &ChapterRef, end: &ChapterRef) -> usize {
+    let mut counting = false;
+    let mut count = 0;
+    for b in bible.books() {
+        for ch_idx in 1..=b.chapters.len() as u32 {
+            if b.book == start.book && ch_idx == start.chapter {
+                counting = true;
+            }
+            if counting {
+                count += 1;
+            }
+            if b.book == end.book && ch_idx == end.chapter {
+                return count;
+            }
+        }
+    }
+    count
+}
+
+fn stream_range_response_from_bounds(
+    bible: &BibleCatalog,
+    bounds: Option<(usize, usize)>,
+) -> StreamRangeResponse {
+    match bounds.filter(|(s, e)| s < e) {
+        Some((start_idx, end_excl)) => {
+            let start_entry = bible.at_index(start_idx);
+            let end_entry = bible.at_index(end_excl - 1);
+            match (start_entry, end_entry) {
+                (Some(s), Some(e)) => {
+                    let start = ChapterRef {
+                        book: s.book.clone(),
+                        chapter: s.chapter,
+                    };
+                    let end = ChapterRef {
+                        book: e.book.clone(),
+                        chapter: e.chapter,
+                    };
+                    let chapter_count = count_chapters_between(bible, &start, &end);
+                    StreamRangeResponse {
+                        mode: StreamRangeMode::Range,
+                        start: Some(start),
+                        end: Some(end),
+                        chapter_count,
+                        verse_count: end_excl - start_idx,
+                    }
+                }
+                _ => StreamRangeResponse {
+                    mode: StreamRangeMode::Full,
+                    start: None,
+                    end: None,
+                    chapter_count: total_chapters_count(bible),
+                    verse_count: bible.total_verses(),
+                },
+            }
+        }
+        None => StreamRangeResponse {
+            mode: StreamRangeMode::Full,
+            start: None,
+            end: None,
+            chapter_count: total_chapters_count(bible),
+            verse_count: bible.total_verses(),
+        },
+    }
+}
+
+pub async fn admin_get_stream_range(
+    State(state): State<AppState>,
+    AdminUser(_): AdminUser,
+) -> Result<Json<StreamRangeResponse>, AppError> {
+    let bounds = state.stream.current_range();
+    Ok(Json(stream_range_response_from_bounds(
+        &state.bible,
+        bounds,
+    )))
+}
+
+pub async fn admin_set_stream_range(
+    State(state): State<AppState>,
+    AdminUser(_): AdminUser,
+    AppJson(body): AppJson<UpdateStreamRangeRequest>,
+) -> Result<Json<StreamRangeResponse>, AppError> {
+    let (persisted, bounds) = match body.mode {
+        StreamRangeMode::Full => (PersistedStreamRange::Full, None),
+        StreamRangeMode::Range => {
+            let start = body.start.ok_or_else(|| {
+                AppError::BadRequest("start and end are required for range mode".into())
+            })?;
+            let end = body.end.ok_or_else(|| {
+                AppError::BadRequest("start and end are required for range mode".into())
+            })?;
+            let (start_idx, _) = state
+                .bible
+                .chapter_index_range(&start.book, start.chapter)
+                .ok_or_else(|| AppError::BadRequest("invalid start chapter reference".into()))?;
+            let (_, end_excl) = state
+                .bible
+                .chapter_index_range(&end.book, end.chapter)
+                .ok_or_else(|| AppError::BadRequest("invalid end chapter reference".into()))?;
+            if start_idx >= end_excl {
+                return Err(AppError::BadRequest(
+                    "start chapter must not come after end chapter".into(),
+                ));
+            }
+            let canon_start_book = state
+                .bible
+                .canonical_book_name(&start.book)
+                .unwrap_or(&start.book)
+                .to_string();
+            let canon_end_book = state
+                .bible
+                .canonical_book_name(&end.book)
+                .unwrap_or(&end.book)
+                .to_string();
+            let canon_start = ChapterRef {
+                book: canon_start_book,
+                chapter: start.chapter,
+            };
+            let canon_end = ChapterRef {
+                book: canon_end_book,
+                chapter: end.chapter,
+            };
+            (
+                PersistedStreamRange::Range {
+                    start: canon_start,
+                    end: canon_end,
+                },
+                Some((start_idx, end_excl)),
+            )
+        }
+    };
+
+    let db = state.db.clone();
+    run_blocking(move || db.set_stream_range(&persisted)).await?;
+    state.stream.set_range(bounds);
+
+    Ok(Json(stream_range_response_from_bounds(
+        &state.bible,
+        bounds,
+    )))
 }
 
 // Stats

@@ -4,13 +4,19 @@
 		acceptRecording,
 		deleteRecording,
 		dismissRecordingReports,
+		getAdminStreamRange,
+		getBooks,
 		listAdminRecordings,
 		listAdminReports,
 		rejectRecording,
+		updateAdminStreamRange,
 		type AdminRecordingItem,
 		type AdminRecordingSort,
 		type AdminReportItem,
-		type RecordingStatus
+		type BookEntry,
+		type RecordingStatus,
+		type StreamRangeMode,
+		type StreamRangeResponse
 	} from '#lib/api/index.ts';
 	import AudioPlayer from '#lib/components/AudioPlayer.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
@@ -29,7 +35,7 @@
 
 	const LIMIT = 20;
 
-	let activeTab = $state<'recordings' | 'reports'>('recordings');
+	let activeTab = $state<'recordings' | 'reports' | 'live'>('recordings');
 
 	// Recordings tab state
 	let status = $state<RecordingStatus>('pending');
@@ -55,6 +61,70 @@
 	let repTotal = $state(0);
 	let repLoading = $state(false);
 	let repError = $state<string | null>(null);
+
+	// Live feed tab state
+	let catalog = $state<BookEntry[]>([]);
+	let streamRange = $state<StreamRangeResponse | null>(null);
+	let liveLoading = $state(false);
+	let liveSaving = $state(false);
+	let liveError = $state<string | null>(null);
+	let liveSuccess = $state<string | null>(null);
+	let draftMode = $state<StreamRangeMode>('full');
+	let startBook = $state('Genesis');
+	let startChapter = $state(1);
+	let endBook = $state('Genesis');
+	let endChapter = $state(1);
+
+	const startBookEntry = $derived(catalog.find((b) => b.book === startBook) ?? catalog[0]);
+	const startChapterOptions = $derived(
+		startBookEntry ? Array.from({ length: startBookEntry.chapters.length }, (_, i) => i + 1) : []
+	);
+
+	const endBookEntry = $derived(catalog.find((b) => b.book === endBook) ?? catalog[0]);
+	const endChapterOptions = $derived(
+		endBookEntry ? Array.from({ length: endBookEntry.chapters.length }, (_, i) => i + 1) : []
+	);
+
+	function chapterLinearIndex(book: string, chapter: number): number | null {
+		let idx = 0;
+		for (const b of catalog) {
+			if (b.book === book) {
+				if (chapter < 1 || chapter > b.chapters.length) return null;
+				return idx + (chapter - 1);
+			}
+			idx += b.chapters.length;
+		}
+		return null;
+	}
+
+	const draftCounts = $derived.by(() => {
+		if (catalog.length === 0) return null;
+		if (draftMode === 'full') {
+			return {
+				chapters: catalog.reduce((sum, b) => sum + b.chapters.length, 0),
+				verses: catalog.reduce((sum, b) => sum + b.chapters.reduce((s, v) => s + v, 0), 0)
+			};
+		}
+		const sIdx = chapterLinearIndex(startBook, startChapter);
+		const eIdx = chapterLinearIndex(endBook, endChapter);
+		if (sIdx === null || eIdx === null || sIdx > eIdx) return null;
+		let verses = 0;
+		let cur = 0;
+		for (const b of catalog) {
+			for (const count of b.chapters) {
+				if (cur >= sIdx && cur <= eIdx) verses += count;
+				cur += 1;
+			}
+		}
+		return {
+			chapters: eIdx - sIdx + 1,
+			verses
+		};
+	});
+
+	const draftRangeInvalid = $derived(
+		draftMode === 'range' && catalog.length > 0 && draftCounts === null
+	);
 
 	function parseOptionalNonNegInt(raw: string): number | undefined {
 		const trimmed = raw.trim();
@@ -101,6 +171,92 @@
 		}
 	}
 
+	async function loadLiveFeedConfig() {
+		if (authState.user?.role !== 'admin') return;
+		liveLoading = true;
+		liveError = null;
+		try {
+			const [books, current] = await Promise.all([
+				catalog.length > 0 ? Promise.resolve(catalog) : getBooks(),
+				getAdminStreamRange()
+			]);
+			catalog = books;
+			streamRange = current;
+			draftMode = current.mode;
+			if (current.start) {
+				startBook = current.start.book;
+				startChapter = current.start.chapter;
+			} else if (books.length > 0) {
+				startBook = books[0].book;
+				startChapter = 1;
+			}
+			if (current.end) {
+				endBook = current.end.book;
+				endChapter = current.end.chapter;
+			} else if (books.length > 0) {
+				const lastBook = books[books.length - 1];
+				endBook = lastBook.book;
+				endChapter = lastBook.chapters.length;
+			}
+		} catch (err) {
+			liveError = err instanceof Error ? err.message : 'Failed to load live feed configuration';
+		} finally {
+			liveLoading = false;
+		}
+	}
+
+	function handleStartBookChange() {
+		startChapter = 1;
+		liveSuccess = null;
+	}
+
+	function handleStartChapterChange() {
+		liveSuccess = null;
+	}
+
+	function handleEndBookChange() {
+		endChapter = 1;
+		liveSuccess = null;
+	}
+
+	function handleEndChapterChange() {
+		liveSuccess = null;
+	}
+
+	function useSingleStartChapter() {
+		endBook = startBook;
+		endChapter = startChapter;
+		liveSuccess = null;
+	}
+
+	async function handleSaveLiveFeed(e: SubmitEvent) {
+		e.preventDefault();
+		if (draftRangeInvalid) return;
+		liveSaving = true;
+		liveError = null;
+		liveSuccess = null;
+		try {
+			const updated = await updateAdminStreamRange(
+				draftMode === 'full'
+					? { mode: 'full' }
+					: {
+							mode: 'range',
+							start: { book: startBook, chapter: startChapter },
+							end: { book: endBook, chapter: endChapter }
+						}
+			);
+			streamRange = updated;
+			liveSuccess =
+				updated.mode === 'full'
+					? `Live feed updated to Full Bible (${updated.chapter_count.toLocaleString()} chapters, ${updated.verse_count.toLocaleString()} verses).`
+					: `Live feed updated to ${updated.start?.book} ${updated.start?.chapter} – ${updated.end?.book} ${updated.end?.chapter} (${updated.chapter_count.toLocaleString()} ${updated.chapter_count === 1 ? 'chapter' : 'chapters'}, ${updated.verse_count.toLocaleString()} verses).`;
+		} catch (err) {
+			liveError = err instanceof Error ? err.message : 'Failed to update live feed';
+		} finally {
+			liveSaving = false;
+		}
+	}
+
 	$effect(() => {
 		if (authState.user?.role !== 'admin') return;
 		if (activeTab === 'recordings') {
@@ -111,9 +267,11 @@
 			void minReports;
 			void recOffset;
 			void loadRecordings();
-		} else {
+		} else if (activeTab === 'reports') {
 			void repOffset;
 			void loadReports();
+		} else {
+			void loadLiveFeedConfig();
 		}
 	});
 
@@ -195,10 +353,11 @@
 				<SegmentedNav
 					items={[
 						{ id: 'recordings', label: 'Pending' },
-						{ id: 'reports', label: 'Reports' }
+						{ id: 'reports', label: 'Reports' },
+						{ id: 'live', label: 'Listen Range' }
 					]}
 					activeId={activeTab}
-					onSelect={(id) => (activeTab = id as 'recordings' | 'reports')}
+					onSelect={(id) => (activeTab = id as 'recordings' | 'reports' | 'live')}
 					ariaLabel="Moderation sections"
 				/>
 			{/snippet}
@@ -373,98 +532,266 @@
 					onPageChange={(next: number) => (recOffset = next)}
 				/>
 			{/if}
-		{:else if repLoading}
-			<EmptyState variant="muted" message="Loading active reports..." />
-		{:else if repError}
-			<EmptyState variant="error" message={repError} />
-		{:else if reports.length === 0}
-			<EmptyState message="No active user reports." />
-		{:else}
-			<div class="space-y-4">
-				{#each reports as rep (rep.recording_id)}
-					<Card padding="md" class="space-y-3">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<a
-								href={resolve('/read/[book]/[chapter]', {
-									book: rep.book,
-									chapter: String(rep.chapter)
-								})}
-								class="ui-label font-bold text-[var(--ink)] hover:underline"
+		{:else if activeTab === 'reports'}
+			{#if repLoading}
+				<EmptyState variant="muted" message="Loading active reports..." />
+			{:else if repError}
+				<EmptyState variant="error" message={repError} />
+			{:else if reports.length === 0}
+				<EmptyState message="No active user reports." />
+			{:else}
+				<div class="space-y-4">
+					{#each reports as rep (rep.recording_id)}
+						<Card padding="md" class="space-y-3">
+							<div class="flex flex-wrap items-center justify-between gap-2">
+								<a
+									href={resolve('/read/[book]/[chapter]', {
+										book: rep.book,
+										chapter: String(rep.chapter)
+									})}
+									class="ui-label font-bold text-[var(--ink)] hover:underline"
+								>
+									{rep.book}
+									{rep.chapter}:{rep.verse}
+								</a>
+								<Badge variant="solid">{rep.reports.length} reports</Badge>
+							</div>
+
+							<p class="text-base leading-relaxed font-medium">“{rep.text}”</p>
+
+							<AudioPlayer src={rep.audio_url} compact />
+
+							<div
+								class="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
 							>
-								{rep.book}
-								{rep.chapter}:{rep.verse}
-							</a>
-							<Badge variant="solid">{rep.reports.length} reports</Badge>
-						</div>
-
-						<p class="text-base leading-relaxed font-medium">“{rep.text}”</p>
-
-						<AudioPlayer src={rep.audio_url} compact />
-
-						<div
-							class="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
-						>
-							{#each rep.reports as detail, idx (idx)}
-								<div class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-xs">
-									<div>
+								{#each rep.reports as detail, idx (idx)}
+									<div
+										class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-xs"
+									>
+										<div>
+											<span class="text-[var(--ink-muted)]">
+												{detail.user_id.slice(0, 8)}
+											</span>
+											<span class="ml-2 text-[var(--ink)]">
+												{detail.reason ?? '(No reason provided)'}
+											</span>
+										</div>
 										<span class="text-[var(--ink-muted)]">
-											{detail.user_id.slice(0, 8)}
-										</span>
-										<span class="ml-2 text-[var(--ink)]">
-											{detail.reason ?? '(No reason provided)'}
+											{formatDateShort(detail.created_at)}
 										</span>
 									</div>
-									<span class="text-[var(--ink-muted)]">
-										{formatDateShort(detail.created_at)}
-									</span>
-								</div>
-							{/each}
-						</div>
+								{/each}
+							</div>
 
-						<div class="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] pt-3">
-							<Button
-								variant="primary"
-								size="xs"
-								disabled={actionBusyId === rep.recording_id}
-								onclick={() => handleDismissReports(rep.recording_id)}
-							>
-								Dismiss Reports
-							</Button>
-							<Button
-								variant="outline"
-								size="xs"
-								disabled={actionBusyId === rep.recording_id}
-								onclick={() => {
-									rejectingId = rep.recording_id;
-									rejectReason = '';
-								}}
-							>
-								Reject Recording
-							</Button>
-							<Button
-								variant="outline"
-								size="xs"
-								disabled={actionBusyId === rep.recording_id}
-								onclick={() =>
-									(deletingTarget = {
-										id: rep.recording_id,
-										label: `${rep.book} ${rep.chapter}:${rep.verse}`
-									})}
-								class="!text-[var(--accent-rec)]"
-							>
-								Delete
-							</Button>
+							<div class="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] pt-3">
+								<Button
+									variant="primary"
+									size="xs"
+									disabled={actionBusyId === rep.recording_id}
+									onclick={() => handleDismissReports(rep.recording_id)}
+								>
+									Dismiss Reports
+								</Button>
+								<Button
+									variant="outline"
+									size="xs"
+									disabled={actionBusyId === rep.recording_id}
+									onclick={() => {
+										rejectingId = rep.recording_id;
+										rejectReason = '';
+									}}
+								>
+									Reject Recording
+								</Button>
+								<Button
+									variant="outline"
+									size="xs"
+									disabled={actionBusyId === rep.recording_id}
+									onclick={() =>
+										(deletingTarget = {
+											id: rep.recording_id,
+											label: `${rep.book} ${rep.chapter}:${rep.verse}`
+										})}
+									class="!text-[var(--accent-rec)]"
+								>
+									Delete
+								</Button>
+							</div>
+						</Card>
+					{/each}
+				</div>
+
+				<Pagination
+					total={repTotal}
+					limit={LIMIT}
+					offset={repOffset}
+					onPageChange={(next: number) => (repOffset = next)}
+				/>
+			{/if}
+		{:else if liveLoading && !streamRange}
+			<EmptyState variant="muted" message="Loading live feed configuration..." />
+		{:else if liveError && !streamRange}
+			<EmptyState variant="error" message={liveError} />
+		{:else}
+			<div class="space-y-4">
+				{#if streamRange}
+					<Card
+						padding="md"
+						class="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)]"
+					>
+						<div class="space-y-1">
+							<p class="ui-label text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
+								Currently Streaming
+							</p>
+							<p class="text-base font-bold text-[var(--ink)]">
+								{#if streamRange.mode === 'full'}
+									Full Bible (Genesis 1 – Revelation 22)
+								{:else if streamRange.start && streamRange.end}
+									{#if streamRange.start.book === streamRange.end.book && streamRange.start.chapter === streamRange.end.chapter}
+										{streamRange.start.book} {streamRange.start.chapter}
+									{:else}
+										{streamRange.start.book}
+										{streamRange.start.chapter} – {streamRange.end.book}
+										{streamRange.end.chapter}
+									{/if}
+								{/if}
+							</p>
 						</div>
+						<Badge variant="solid">
+							{streamRange.chapter_count.toLocaleString()}
+							{streamRange.chapter_count === 1 ? 'chapter' : 'chapters'} · {streamRange.verse_count.toLocaleString()}
+							{streamRange.verse_count === 1 ? 'verse' : 'verses'}
+						</Badge>
 					</Card>
-				{/each}
-			</div>
+				{/if}
 
-			<Pagination
-				total={repTotal}
-				limit={LIMIT}
-				offset={repOffset}
-				onPageChange={(next: number) => (repOffset = next)}
-			/>
+				<Card padding="lg" class="space-y-5">
+					<form onsubmit={handleSaveLiveFeed} class="space-y-5">
+						<div class="space-y-2">
+							<p class="ui-label text-[11px] font-bold tracking-[0.12em] uppercase">Stream Mode</p>
+							<div class="flex flex-wrap gap-2">
+								<Button
+									type="button"
+									variant={draftMode === 'full' ? 'primary' : 'outline'}
+									size="sm"
+									onclick={() => {
+										draftMode = 'full';
+										liveSuccess = null;
+									}}
+								>
+									Full Bible
+								</Button>
+								<Button
+									type="button"
+									variant={draftMode === 'range' ? 'primary' : 'outline'}
+									size="sm"
+									onclick={() => {
+										draftMode = 'range';
+										liveSuccess = null;
+									}}
+								>
+									Custom Chapter Range
+								</Button>
+							</div>
+						</div>
+
+						{#if draftMode === 'range'}
+							<div
+								class="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4"
+							>
+								<div class="flex flex-wrap items-center justify-between gap-2">
+									<p class="ui-label text-xs font-bold uppercase">Start Chapter</p>
+									<Button type="button" variant="outline" size="xs" onclick={useSingleStartChapter}>
+										Single Chapter ({startBook}
+										{startChapter})
+									</Button>
+								</div>
+								<div class="grid gap-3 sm:grid-cols-2">
+									<Field id="live-start-book" label="Book">
+										<select
+											id="live-start-book"
+											bind:value={startBook}
+											onchange={handleStartBookChange}
+											class="ui-input"
+										>
+											{#each catalog as entry (entry.book)}
+												<option value={entry.book}>{entry.book}</option>
+											{/each}
+										</select>
+									</Field>
+									<Field id="live-start-chapter" label="Chapter">
+										<select
+											id="live-start-chapter"
+											bind:value={startChapter}
+											onchange={handleStartChapterChange}
+											class="ui-input"
+										>
+											{#each startChapterOptions as ch (ch)}
+												<option value={ch}>{ch}</option>
+											{/each}
+										</select>
+									</Field>
+								</div>
+
+								<div class="border-t border-[var(--border)] pt-4">
+									<p class="ui-label mb-3 text-xs font-bold uppercase">End Chapter</p>
+									<div class="grid gap-3 sm:grid-cols-2">
+										<Field id="live-end-book" label="Book">
+											<select
+												id="live-end-book"
+												bind:value={endBook}
+												onchange={handleEndBookChange}
+												class="ui-input"
+											>
+												{#each catalog as entry (entry.book)}
+													<option value={entry.book}>{entry.book}</option>
+												{/each}
+											</select>
+										</Field>
+										<Field id="live-end-chapter" label="Chapter">
+											<select
+												id="live-end-chapter"
+												bind:value={endChapter}
+												onchange={handleEndChapterChange}
+												class="ui-input"
+											>
+												{#each endChapterOptions as ch (ch)}
+													<option value={ch}>{ch}</option>
+												{/each}
+											</select>
+										</Field>
+									</div>
+								</div>
+							</div>
+						{/if}
+
+						{#if draftRangeInvalid}
+							<p class="text-xs font-medium text-[var(--accent-rec)]">
+								Start chapter must not come after end chapter.
+							</p>
+						{:else if draftCounts !== null}
+							<p class="text-xs text-[var(--ink-secondary)]">
+								Selection covers {draftCounts.chapters.toLocaleString()}
+								{draftCounts.chapters === 1 ? 'chapter' : 'chapters'} ({draftCounts.verses.toLocaleString()}
+								{draftCounts.verses === 1 ? 'verse' : 'verses'}).
+							</p>
+						{/if}
+
+						{#if liveError}
+							<p class="text-xs font-medium text-[var(--accent-rec)]">{liveError}</p>
+						{/if}
+						{#if liveSuccess}
+							<p class="text-xs font-medium text-[var(--ink)]">{liveSuccess}</p>
+						{/if}
+
+						<div class="flex justify-end border-t border-[var(--border)] pt-4">
+							<Button type="submit" variant="primary" disabled={liveSaving || draftRangeInvalid}>
+								{liveSaving ? 'Updating...' : 'Apply Live Feed'}
+							</Button>
+						</div>
+					</form>
+				</Card>
+			</div>
 		{/if}
 	</div>
 {/if}

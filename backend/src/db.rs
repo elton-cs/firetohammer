@@ -10,11 +10,11 @@ use crate::auth::{SESSION_TTL_SECS, hash_session_token};
 use crate::bible::{BibleCatalog, VerseEntry};
 use crate::error::AppError;
 use crate::models::{
-    AdminRecordingItem, AdminRecordingSort, AdminReportDetail, AdminReportItem,
+    AdminRecordingItem, AdminRecordingSort, AdminReportDetail, AdminReportItem, ChapterRef,
     CreateRecordingResponse, FeedRecordingItem, FeedSort, Gender, Paginated, PatchField,
     ProfilePatch, ProfileRecordingItem, ProfileStatsResponse, PublicUserProfile,
-    RandomRecordingResponse, RecordingStatus, Role, StreamRecordingPayload, UserRecord, VoteKind,
-    VoteResponse, audio_url,
+    RandomRecordingResponse, RecordingStatus, Role, StreamRangeMode, StreamRecordingPayload,
+    UserRecord, VoteKind, VoteResponse, audio_url,
 };
 
 #[derive(Clone)]
@@ -27,6 +27,12 @@ pub struct RecordingMeta {
     pub id: String,
     pub user_id: String,
     pub status: RecordingStatus,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PersistedStreamRange {
+    Full,
+    Range { start: ChapterRef, end: ChapterRef },
 }
 
 #[derive(Debug, Clone, Default)]
@@ -149,6 +155,16 @@ impl Db {
                  verse INTEGER NOT NULL,
                  listen_count INTEGER NOT NULL DEFAULT 0,
                  PRIMARY KEY (book, chapter, verse)
+             );
+
+             CREATE TABLE IF NOT EXISTS stream_config (
+                 id INTEGER PRIMARY KEY CHECK (id = 1),
+                 mode TEXT NOT NULL CHECK (mode IN ('full', 'range')),
+                 start_book TEXT,
+                 start_chapter INTEGER,
+                 end_book TEXT,
+                 end_chapter INTEGER,
+                 updated_at TEXT NOT NULL
              );",
         )
         .map_err(|e| AppError::Internal(format!("schema init: {e}")))?;
@@ -1130,6 +1146,88 @@ impl Db {
         Ok(true)
     }
 
+    pub fn get_stream_range(&self) -> Result<Option<PersistedStreamRange>, AppError> {
+        let conn = self.lock()?;
+        let row = conn
+            .query_row(
+                "SELECT mode, start_book, start_chapter, end_book, end_chapter
+                 FROM stream_config WHERE id = 1",
+                [],
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, Option<String>>(1)?,
+                        r.get::<_, Option<u32>>(2)?,
+                        r.get::<_, Option<String>>(3)?,
+                        r.get::<_, Option<u32>>(4)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|e| AppError::Internal(format!("get stream config: {e}")))?;
+
+        let Some((mode, sb, sc, eb, ec)) = row else {
+            return Ok(None);
+        };
+
+        match StreamRangeMode::parse(&mode)? {
+            StreamRangeMode::Full => Ok(Some(PersistedStreamRange::Full)),
+            StreamRangeMode::Range => match (sb, sc, eb, ec) {
+                (Some(sb), Some(sc), Some(eb), Some(ec)) => Ok(Some(PersistedStreamRange::Range {
+                    start: ChapterRef {
+                        book: sb,
+                        chapter: sc,
+                    },
+                    end: ChapterRef {
+                        book: eb,
+                        chapter: ec,
+                    },
+                })),
+                _ => Err(AppError::Internal("corrupt stream_config row".into())),
+            },
+        }
+    }
+
+    pub fn set_stream_range(&self, config: &PersistedStreamRange) -> Result<(), AppError> {
+        let conn = self.lock()?;
+        let now = Utc::now().to_rfc3339();
+        match config {
+            PersistedStreamRange::Full => {
+                conn.execute(
+                    "INSERT INTO stream_config
+                     (id, mode, start_book, start_chapter, end_book, end_chapter, updated_at)
+                     VALUES (1, 'full', NULL, NULL, NULL, NULL, ?1)
+                     ON CONFLICT(id) DO UPDATE SET
+                        mode = excluded.mode,
+                        start_book = NULL,
+                        start_chapter = NULL,
+                        end_book = NULL,
+                        end_chapter = NULL,
+                        updated_at = excluded.updated_at",
+                    params![now],
+                )
+                .map_err(|e| AppError::Internal(format!("set stream config full: {e}")))?;
+            }
+            PersistedStreamRange::Range { start, end } => {
+                conn.execute(
+                    "INSERT INTO stream_config
+                     (id, mode, start_book, start_chapter, end_book, end_chapter, updated_at)
+                     VALUES (1, 'range', ?1, ?2, ?3, ?4, ?5)
+                     ON CONFLICT(id) DO UPDATE SET
+                        mode = excluded.mode,
+                        start_book = excluded.start_book,
+                        start_chapter = excluded.start_chapter,
+                        end_book = excluded.end_book,
+                        end_chapter = excluded.end_chapter,
+                        updated_at = excluded.updated_at",
+                    params![start.book, start.chapter, end.book, end.chapter, now],
+                )
+                .map_err(|e| AppError::Internal(format!("set stream config range: {e}")))?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn count_listens_for_verse(
         &self,
         book: &str,
@@ -1738,5 +1836,27 @@ mod tests {
                 prop_assert_eq!(updated.country, exp_country.clone());
             }
         }
+    }
+
+    #[test]
+    fn stream_range_persistence_roundtrip() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.get_stream_range().unwrap(), None);
+
+        let range = PersistedStreamRange::Range {
+            start: ChapterRef {
+                book: "John".into(),
+                chapter: 1,
+            },
+            end: ChapterRef {
+                book: "John".into(),
+                chapter: 1,
+            },
+        };
+        db.set_stream_range(&range).unwrap();
+        assert_eq!(db.get_stream_range().unwrap(), Some(range));
+
+        db.set_stream_range(&PersistedStreamRange::Full).unwrap();
+        assert_eq!(db.get_stream_range().unwrap(), Some(PersistedStreamRange::Full));
     }
 }

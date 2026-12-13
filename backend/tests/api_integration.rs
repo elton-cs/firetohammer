@@ -1194,3 +1194,161 @@ proptest! {
         });
     }
 }
+
+#[tokio::test]
+async fn admin_stream_range_rbac_validation_and_live_update() {
+    let app = TestApp::tiny(5_000);
+    let (_, user_cookie) = app.register("normaluser", "pw").await;
+    let (_, admin_cookie) = app.register_admin("admstream", "pw").await;
+
+    // Unauthenticated -> 401
+    let (st, _, _) = app
+        .json_req(Method::GET, "/api/admin/stream-range", None, None)
+        .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    // Non-admin -> 403
+    let (st, _, _) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-range",
+            Some(&user_cookie),
+            Some(json!({ "mode": "full" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+
+    // Initial state is full (tiny bible has 2 chapters, 3 verses)
+    let (st, _, initial) = app
+        .json_req(
+            Method::GET,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(initial["mode"], "full");
+    assert_eq!(initial["chapter_count"], 4);
+    assert_eq!(initial["verse_count"], 3);
+
+    // Validation: missing start/end in range mode
+    let (st, _, _) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            Some(json!({ "mode": "range" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    // Validation: invalid chapter reference
+    let (st, _, _) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            Some(json!({
+                "mode": "range",
+                "start": { "book": "Genesis", "chapter": 99 },
+                "end": { "book": "John", "chapter": 3 }
+            })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    // Validation: start after end
+    let (st, _, _) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            Some(json!({
+                "mode": "range",
+                "start": { "book": "John", "chapter": 3 },
+                "end": { "book": "Genesis", "chapter": 1 }
+            })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::BAD_REQUEST);
+
+    // Open SSE stream before update
+    let req = Request::builder()
+        .method(Method::GET)
+        .uri("/api/verses/stream")
+        .body(Body::empty())
+        .unwrap();
+    let resp = app.router.clone().oneshot(req).await.unwrap();
+    assert_eq!(resp.status(), StatusCode::OK);
+    let mut body = resp.into_body();
+    let mut buf = String::new();
+
+    // Update to single chapter: John 3 (1 chapter, 1 verse in tiny bible)
+    let (st, _, updated) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            Some(json!({
+                "mode": "range",
+                "start": { "book": "john", "chapter": 3 },
+                "end": { "book": "john", "chapter": 3 }
+            })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(updated["mode"], "range");
+    assert_eq!(updated["start"]["book"], "John");
+    assert_eq!(updated["start"]["chapter"], 3);
+    assert_eq!(updated["end"]["book"], "John");
+    assert_eq!(updated["end"]["chapter"], 3);
+    assert_eq!(updated["chapter_count"], 1);
+    assert_eq!(updated["verse_count"], 1);
+
+    // Verify GET returns the updated range and DB persisted it
+    let (st, _, fetched) = app
+        .json_req(
+            Method::GET,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(fetched, updated);
+    assert!(app.state.db.get_stream_range().unwrap().is_some());
+
+    // Verify SSE stream receives initial Genesis 1:1 and then immediately jumps to John 3:16
+    let mut seen_verses: Vec<(String, u32, u32)> = Vec::new();
+    while seen_verses.len() < 2 {
+        let frame = body.frame().await.unwrap().unwrap();
+        if let Ok(data) = frame.into_data() {
+            buf.push_str(&String::from_utf8_lossy(&data));
+            while let Some(pos) = buf.find("\n\n") {
+                let chunk = buf[..pos].to_string();
+                buf.drain(..pos + 2);
+                if let Some(json_str) = chunk.strip_prefix("data: ") {
+                    let payload: StreamVersePayload = serde_json::from_str(json_str).unwrap();
+                    seen_verses.push((payload.book, payload.chapter, payload.verse));
+                }
+            }
+        }
+    }
+    assert_eq!(seen_verses[0], ("Genesis".to_string(), 1, 1));
+    assert_eq!(seen_verses[1], ("John".to_string(), 3, 16));
+
+    // Restore full Bible mode
+    let (st, _, restored) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-range",
+            Some(&admin_cookie),
+            Some(json!({ "mode": "full" })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(restored["mode"], "full");
+    assert_eq!(restored["chapter_count"], 4);
+    assert_eq!(restored["verse_count"], 3);
+}

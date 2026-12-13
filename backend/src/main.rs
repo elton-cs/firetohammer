@@ -3,7 +3,7 @@ use backend::{
     auth::PasswordConfig,
     bible::BibleCatalog,
     build_router,
-    db::Db,
+    db::{Db, PersistedStreamRange},
     models::Role,
     stream::{DEFAULT_VERSE_DURATION_MS, VerseStreamHub},
 };
@@ -27,8 +27,37 @@ async fn main() {
         BibleCatalog::load_or_default(bible_path.as_deref())
             .expect("failed to initialize NLT Bible catalog"),
     );
-    let stream_range = parse_stream_range_args(&bible);
+    let cli_stream_range = parse_stream_range_args(&bible);
     let db = Db::open(&db_path).expect("failed to open SQLite database");
+    let stream_range = match db
+        .get_stream_range()
+        .expect("failed to load persisted stream range")
+    {
+        Some(PersistedStreamRange::Full) => {
+            println!("Stream loop using persisted config: Full Bible");
+            None
+        }
+        Some(PersistedStreamRange::Range { start, end }) => {
+            if let (Some((s_idx, _)), Some((_, e_excl))) = (
+                bible.chapter_index_range(&start.book, start.chapter),
+                bible.chapter_index_range(&end.book, end.chapter),
+            ) && s_idx < e_excl
+            {
+                println!(
+                    "Stream loop using persisted config: {} {} - {} {} ({} verses)",
+                    start.book,
+                    start.chapter,
+                    end.book,
+                    end.chapter,
+                    e_excl - s_idx
+                );
+                Some((s_idx, e_excl))
+            } else {
+                cli_stream_range
+            }
+        }
+        None => cli_stream_range,
+    };
     let password_cfg = PasswordConfig::production();
 
     if let (Ok(admin_user_raw), Ok(admin_pass)) = (

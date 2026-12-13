@@ -235,3 +235,24 @@ export interface ProfileVerseStatsResponse {
 	recording_count: number;
 	listen_count: number;
 }
+
+export interface ChapterRef {
+	book: string;
+	chapter: number;
+}
+
+export type StreamRangeMode = 'full' | 'range';
+
+export interface StreamRangeResponse {
+	mode: StreamRangeMode;
+	start: ChapterRef | null;
+	end: ChapterRef | null;
+	chapter_count: number;
+	verse_count: number;
+}
+
+export interface UpdateStreamRangeRequest {
+	mode: StreamRangeMode;
+	start?: ChapterRef | null;
+	end?: ChapterRef | null;
+}

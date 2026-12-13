@@ -7,7 +7,9 @@ import type {
 	DismissReportsResponse,
 	Paginated,
 	RecordingStatus,
-	RejectRecordingResponse
+	RejectRecordingResponse,
+	StreamRangeResponse,
+	UpdateStreamRangeRequest
 } from './types';
 
 export function listAdminRecordings(params?: {
@@ -67,4 +69,17 @@ export function dismissRecordingReports(recordingId: string): Promise<DismissRep
 		`/api/admin/recordings/${encodeURIComponent(recordingId)}/dismiss-reports`,
 		{ method: 'POST' }
 	);
+}
+
+export function getAdminStreamRange(): Promise<StreamRangeResponse> {
+	return apiFetch<StreamRangeResponse>('/api/admin/stream-range');
+}
+
+export function updateAdminStreamRange(
+	payload: UpdateStreamRangeRequest
+): Promise<StreamRangeResponse> {
+	return apiFetch<StreamRangeResponse>('/api/admin/stream-range', {
+		method: 'PUT',
+		body: JSON.stringify(payload)
+	});
 }

@@ -109,6 +109,10 @@ pub fn build_router(state: AppState) -> Router {
             "/api/admin/recordings/{recording_id}/dismiss-reports",
             post(routes::admin_dismiss_reports),
         )
+        .route(
+            "/api/admin/stream-range",
+            get(routes::admin_get_stream_range).put(routes::admin_set_stream_range),
+        )
         .route("/api/stats", get(routes::get_stats))
         .route("/api/profile/stats", get(routes::get_profile_stats))
         .route(
