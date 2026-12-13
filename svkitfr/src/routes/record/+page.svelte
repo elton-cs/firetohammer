@@ -13,7 +13,7 @@
 		type StreamVersePayload
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
-	import { StatBadge } from '#lib/ui/index.ts';
+	import { Button, Modal, StatBadge } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	const MAX_DURATION_MS = 60_000;
@@ -195,7 +195,7 @@
 			cancelVersePicker();
 			return;
 		}
-		if (!ready || recState === 'recording') return;
+		if (!ready || recState === 'recording' || confirmOpen) return;
 		draftBookName = selectedBook.book;
 		draftChapter = selectedChapter;
 		draftVerse = selectedVerse;
@@ -265,6 +265,13 @@
 	}
 
 	function onPickerKeydown(e: KeyboardEvent) {
+		if (confirmOpen) {
+			if (e.key === 'Escape') {
+				e.preventDefault();
+				closeConfirmModal();
+			}
+			return;
+		}
 		if (!pickerOpen) return;
 		if (e.key === 'Escape') {
 			e.preventDefault();
@@ -283,6 +290,7 @@
 	let draftBlob = $state<Blob | null>(null);
 	let draftUrl = $state<string | null>(null);
 	let isPlaying = $state(false);
+	let confirmOpen = $state(false);
 	let submitting = $state(false);
 	let message = $state('');
 
@@ -427,8 +435,24 @@
 		else audioEl.pause();
 	}
 
+	function requestSubmit() {
+		if (!authState.user) {
+			authState.openModal('login');
+			return;
+		}
+		if (!draftBlob || submitting) return;
+		if (audioEl && !audioEl.paused) audioEl.pause();
+		confirmOpen = true;
+	}
+
+	function closeConfirmModal() {
+		if (submitting) return;
+		confirmOpen = false;
+	}
+
 	async function submit() {
 		if (!authState.user) {
+			confirmOpen = false;
 			authState.openModal('login');
 			return;
 		}
@@ -438,11 +462,13 @@
 		try {
 			await uploadRecording(selectedBookName, selectedChapter, selectedVerse, draftBlob);
 			const ref = `${selectedBookName.toUpperCase()} ${selectedChapter}:${selectedVerse}`;
+			confirmOpen = false;
 			clearDraft();
 			message = `Recording submitted — ${ref}`;
 			void loadVerseDetails(selectedBookName, selectedChapter, selectedVerse);
 			void loadUserVerseStats(selectedBookName, selectedChapter, selectedVerse);
 		} catch (err) {
+			confirmOpen = false;
 			message = err instanceof Error ? err.message : 'Could not submit the recording.';
 		} finally {
 			submitting = false;
@@ -732,7 +758,7 @@
 
 					<button
 						type="button"
-						onclick={submit}
+						onclick={requestSubmit}
 						disabled={!draftBlob || submitting}
 						class={submitting ? submittingCircle : filledCircle}
 						aria-label={submitting ? 'Submitting' : 'Submit recording'}
@@ -778,4 +804,56 @@
 		onpause={() => (isPlaying = false)}
 		onended={() => (isPlaying = false)}
 	></audio>
+
+	<Modal
+		open={confirmOpen}
+		onClose={closeConfirmModal}
+		showClose={false}
+		ariaLabel="Confirm recording submission"
+		title="Confirm Recording?"
+	>
+		<div class="space-y-4">
+			<p class="text-sm text-[var(--ink)]">
+				Submit your recording of
+				<span class="font-bold uppercase">
+					{selectedBook.book}
+					{selectedChapter}:{selectedVerse}
+				</span>
+				({formatDurationMs(elapsedMs)})?
+			</p>
+
+			<blockquote
+				class="space-y-1.5 border-l-2 border-[var(--border-strong)] pl-3 text-sm text-[var(--ink-secondary)]"
+			>
+				<p class="italic">
+					&ldquo;And I tell you this, you must give an account on judgment day for every idle word
+					you speak.&rdquo;
+				</p>
+				<footer class="text-xs font-medium text-[var(--ink-muted)] not-italic">
+					&mdash; Matthew 12:36 (NLT)
+				</footer>
+			</blockquote>
+
+			<div class="flex gap-3 pt-2">
+				<Button
+					variant="subtle"
+					size="md"
+					onclick={closeConfirmModal}
+					disabled={submitting}
+					class="h-11 flex-1 text-xs font-bold tracking-wide uppercase"
+				>
+					Back
+				</Button>
+				<Button
+					variant="primary"
+					size="md"
+					onclick={submit}
+					disabled={submitting}
+					class="h-11 flex-1 text-xs font-bold tracking-wide uppercase"
+				>
+					{submitting ? 'Submitting…' : 'Confirm'}
+				</Button>
+			</div>
+		</div>
+	</Modal>
 </div>

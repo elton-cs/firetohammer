@@ -8,6 +8,7 @@
 		ariaLabel: string;
 		title?: string;
 		maxWidth?: 'sm' | 'md';
+		showClose?: boolean;
 		headerLeft?: Snippet;
 		children: Snippet;
 	}
@@ -18,6 +19,7 @@
 		ariaLabel,
 		title = undefined,
 		maxWidth = 'md',
+		showClose = true,
 		headerLeft = undefined,
 		children
 	}: Props = $props();
@@ -42,7 +44,11 @@
 					<span></span>
 				{/if}
 
-				<Button variant="subtle" size="xs" onclick={onClose} ariaLabel="Close dialog">Close</Button>
+				{#if showClose}
+					<Button variant="subtle" size="xs" onclick={onClose} ariaLabel="Close dialog">
+						Close
+					</Button>
+				{/if}
 			</div>
 
 			{@render children()}
