@@ -33,7 +33,7 @@
 
 	// Recordings tab state
 	let status = $state<RecordingStatus>('pending');
-	let sort = $state<AdminRecordingSort>('newest');
+	let sort = $state<AdminRecordingSort>('oldest');
 	let minLikes = $state('');
 	let minDislikes = $state('');
 	let minReports = $state('');
@@ -43,9 +43,10 @@
 	let recLoading = $state(false);
 	let recError = $state<string | null>(null);
 
-	// Rejection reason inline modal/state
+	// Rejection reason & delete confirmation modal/state
 	let rejectingId = $state<string | null>(null);
 	let rejectReason = $state('');
+	let deletingTarget = $state<{ id: string; label: string } | null>(null);
 	let actionBusyId = $state<string | null>(null);
 
 	// Reports tab state
@@ -144,10 +145,13 @@
 		}
 	}
 
-	async function handleDelete(id: string) {
+	async function handleDelete() {
+		if (!deletingTarget) return;
+		const id = deletingTarget.id;
 		actionBusyId = id;
 		try {
 			await deleteRecording(id);
+			deletingTarget = null;
 			if (activeTab === 'recordings') {
 				await loadRecordings();
 			} else {
@@ -189,10 +193,9 @@
 		>
 			{#snippet actions()}
 				<SegmentedNav
-					size="sm"
 					items={[
-						{ id: 'recordings', label: 'Recordings Queue' },
-						{ id: 'reports', label: 'Active Reports' }
+						{ id: 'recordings', label: 'Pending' },
+						{ id: 'reports', label: 'Reports' }
 					]}
 					activeId={activeTab}
 					onSelect={(id) => (activeTab = id as 'recordings' | 'reports')}
@@ -285,7 +288,14 @@
 										{item.book}
 										{item.chapter}:{item.verse}
 									</a>
-									<Badge variant={item.status === 'accepted' ? 'solid' : 'outline'}>
+									<Badge
+										variant={item.status === 'pending' ? 'outline' : 'solid'}
+										class={item.status === 'accepted'
+											? '!border-green-600 !bg-green-600 !text-white'
+											: item.status === 'rejected'
+												? '!border-[var(--accent-rec)] !bg-[var(--accent-rec)] !text-white'
+												: ''}
+									>
 										{item.status}
 									</Badge>
 								</div>
@@ -315,33 +325,40 @@
 									{#if item.status !== 'accepted'}
 										<Button
 											variant="primary"
-											size="xs"
+											size="md"
 											disabled={actionBusyId === item.id}
 											onclick={() => handleAccept(item.id)}
+											class="h-[38px] rounded-xl !px-4 !py-0 text-xs uppercase sm:h-[42px] sm:text-sm"
 										>
-											Accept
+											ACCEPT
 										</Button>
 									{/if}
 									{#if item.status !== 'rejected'}
 										<Button
 											variant="outline"
-											size="xs"
+											size="md"
 											disabled={actionBusyId === item.id}
 											onclick={() => {
 												rejectingId = item.id;
 												rejectReason = '';
 											}}
+											class="h-[38px] rounded-xl !px-4 !py-0 text-xs uppercase sm:h-[42px] sm:text-sm"
 										>
-											Reject
+											REJECT
 										</Button>
 									{/if}
 									<Button
-										variant="subtle"
-										size="xs"
+										variant="outline"
+										size="md"
 										disabled={actionBusyId === item.id}
-										onclick={() => handleDelete(item.id)}
+										onclick={() =>
+											(deletingTarget = {
+												id: item.id,
+												label: `${item.book} ${item.chapter}:${item.verse}`
+											})}
+										class="h-[38px] rounded-xl !px-4 !py-0 text-xs !text-[var(--accent-rec)] uppercase sm:h-[42px] sm:text-sm"
 									>
-										Delete
+										DELETE
 									</Button>
 								</div>
 							</div>
@@ -425,10 +442,15 @@
 								Reject Recording
 							</Button>
 							<Button
-								variant="subtle"
+								variant="outline"
 								size="xs"
 								disabled={actionBusyId === rep.recording_id}
-								onclick={() => handleDelete(rep.recording_id)}
+								onclick={() =>
+									(deletingTarget = {
+										id: rep.recording_id,
+										label: `${rep.book} ${rep.chapter}:${rep.verse}`
+									})}
+								class="!text-[var(--accent-rec)]"
 							>
 								Delete
 							</Button>
@@ -448,6 +470,42 @@
 {/if}
 
 <Modal
+	open={Boolean(deletingTarget)}
+	onClose={() => (deletingTarget = null)}
+	ariaLabel="Delete recording"
+	title="Delete Recording?"
+>
+	<div class="space-y-4">
+		<p class="text-sm text-[var(--ink-secondary)]">
+			Permanently delete the recording for
+			<span class="font-bold text-[var(--ink)]">{deletingTarget?.label}</span>? This cannot be
+			undone.
+		</p>
+
+		<div class="flex gap-3 pt-2">
+			<Button
+				variant="subtle"
+				size="md"
+				disabled={actionBusyId !== null}
+				onclick={() => (deletingTarget = null)}
+				class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
+			>
+				Cancel
+			</Button>
+			<Button
+				variant="danger"
+				size="md"
+				disabled={actionBusyId !== null}
+				onclick={() => void handleDelete()}
+				class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
+			>
+				{actionBusyId !== null ? 'Deleting...' : 'Confirm Delete'}
+			</Button>
+		</div>
+	</div>
+</Modal>
+
+<Modal
 	open={Boolean(rejectingId)}
 	onClose={() => (rejectingId = null)}
 	ariaLabel="Reject recording"
@@ -465,8 +523,8 @@
 		</Field>
 
 		<div class="flex justify-end gap-2">
-			<Button variant="subtle" size="sm" onclick={() => (rejectingId = null)}>Cancel</Button>
-			<Button type="submit" variant="primary" size="sm" disabled={actionBusyId !== null}>
+			<Button variant="subtle" size="md" onclick={() => (rejectingId = null)}>Cancel</Button>
+			<Button type="submit" variant="primary" size="md" disabled={actionBusyId !== null}>
 				Confirm Reject
 			</Button>
 		</div>

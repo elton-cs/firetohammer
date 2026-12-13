@@ -13,11 +13,11 @@
 	<h1 class="text-5xl font-bold tracking-wide uppercase md:text-6xl">Hammer to Fire</h1>
 
 	<blockquote class="mt-8 max-w-2xl">
-		<p class="text-m leading-relaxed text-[var(--ink-muted)]">
+		<p class="text-xl leading-relaxed text-[var(--ink-muted)]">
 			&ldquo;Does not my word burn like fire?&rdquo; says the LORD. &ldquo;Is it not like a mighty
 			hammer that smashes a rock to pieces?&rdquo;
 		</p>
-		<footer class="mt-4 text-sm text-[var(--ink-muted)] uppercase">Jeremiah 23:29</footer>
+		<footer class="mt-4 text-lg text-[var(--ink-muted)] uppercase">Jeremiah 23:29</footer>
 	</blockquote>
 
 	<div class="mt-10">

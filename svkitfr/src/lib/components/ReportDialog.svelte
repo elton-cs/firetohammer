@@ -63,8 +63,8 @@
 			{/if}
 
 			<div class="flex justify-end gap-2">
-				<Button variant="subtle" size="sm" onclick={onClose}>Cancel</Button>
-				<Button type="submit" variant="primary" size="sm" disabled={busy}>
+				<Button variant="subtle" size="md" onclick={onClose}>Cancel</Button>
+				<Button type="submit" variant="primary" size="md" disabled={busy}>
 					{busy ? 'Submitting...' : 'Submit Report'}
 				</Button>
 			</div>

@@ -810,10 +810,12 @@
 		onClose={closeConfirmModal}
 		showClose={false}
 		ariaLabel="Confirm recording submission"
-		title="Confirm Recording?"
 	>
+		{#snippet headerLeft()}
+			<h2 class="text-base font-bold tracking-wide uppercase">Confirm Recording?</h2>
+		{/snippet}
 		<div class="space-y-4">
-			<p class="text-sm text-[var(--ink)]">
+			<p class="text-base text-[var(--ink)]">
 				Submit your recording of
 				<span class="font-bold uppercase">
 					{selectedBook.book}
@@ -823,13 +825,13 @@
 			</p>
 
 			<blockquote
-				class="space-y-1.5 border-l-2 border-[var(--border-strong)] pl-3 text-sm text-[var(--ink-secondary)]"
+				class="space-y-1.5 border-l-2 border-[var(--accent-rec)] pl-3 text-base font-bold text-[var(--accent-rec)]"
 			>
 				<p class="italic">
 					&ldquo;And I tell you this, you must give an account on judgment day for every idle word
 					you speak.&rdquo;
 				</p>
-				<footer class="text-xs font-medium text-[var(--ink-muted)] not-italic">
+				<footer class="text-sm font-bold text-[var(--accent-rec)] not-italic">
 					&mdash; Matthew 12:36 (NLT)
 				</footer>
 			</blockquote>
@@ -840,7 +842,7 @@
 					size="md"
 					onclick={closeConfirmModal}
 					disabled={submitting}
-					class="h-11 flex-1 text-xs font-bold tracking-wide uppercase"
+					class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
 				>
 					Back
 				</Button>
@@ -849,7 +851,7 @@
 					size="md"
 					onclick={submit}
 					disabled={submitting}
-					class="h-11 flex-1 text-xs font-bold tracking-wide uppercase"
+					class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
 				>
 					{submitting ? 'Submitting…' : 'Confirm'}
 				</Button>

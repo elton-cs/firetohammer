@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getBooks, getChapter, type BookEntry, type ChapterResponse } from '#lib/api/index.ts';
-	import { Button, Card, EmptyState } from '#lib/ui/index.ts';
+	import { Card, EmptyState } from '#lib/ui/index.ts';
 
 	const book = $derived(decodeURIComponent(page.params.book ?? ''));
 	const chapter = $derived(Number(page.params.chapter ?? '1'));
@@ -37,81 +38,64 @@
 		})();
 	});
 
-	const currentBookEntry = $derived(books.find((b) => b.book === book) ?? null);
+	const currentBookIndex = $derived(books.findIndex((b) => b.book === book));
+	const currentBookEntry = $derived(currentBookIndex >= 0 ? books[currentBookIndex] : null);
 	const totalChapters = $derived(currentBookEntry?.chapters.length ?? 0);
+
+	const prevTarget = $derived.by(() => {
+		if (books.length === 0 || currentBookIndex === -1) return null;
+		if (chapter > 1) return { book, chapter: chapter - 1 };
+		const prevBook = books[(currentBookIndex - 1 + books.length) % books.length];
+		return { book: prevBook.book, chapter: prevBook.chapters.length };
+	});
+
+	const nextTarget = $derived.by(() => {
+		if (books.length === 0 || currentBookIndex === -1 || totalChapters === 0) return null;
+		if (chapter < totalChapters) return { book, chapter: chapter + 1 };
+		const nextBook = books[(currentBookIndex + 1) % books.length];
+		return { book: nextBook.book, chapter: 1 };
+	});
+
+	function handleKeydown(e: KeyboardEvent) {
+		if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+		const target = e.target as HTMLElement | null;
+		if (
+			target &&
+			(target.tagName === 'INPUT' ||
+				target.tagName === 'TEXTAREA' ||
+				target.tagName === 'SELECT' ||
+				target.isContentEditable)
+		) {
+			return;
+		}
+		if (e.key === 'ArrowLeft' && prevTarget) {
+			e.preventDefault();
+			void goto(
+				resolve('/read/[book]/[chapter]', {
+					book: prevTarget.book,
+					chapter: String(prevTarget.chapter)
+				})
+			);
+		} else if (e.key === 'ArrowRight' && nextTarget) {
+			e.preventDefault();
+			void goto(
+				resolve('/read/[book]/[chapter]', {
+					book: nextTarget.book,
+					chapter: String(nextTarget.chapter)
+				})
+			);
+		}
+	}
 </script>
 
-<div class="space-y-6">
-	<div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-[var(--border)] pb-4">
-		<div class="justify-self-start">
-			<Button variant="subtle" size="sm" href={resolve('/read')}>
-				<svg
-					class="h-4 w-4"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m10 4-4 4 4 4" />
-				</svg>
-				BOOKS
-			</Button>
-		</div>
+<svelte:window onkeydown={handleKeydown} />
 
-		<h1 class="justify-self-center text-center text-xl font-bold tracking-wide uppercase">
+<div class="space-y-6 pb-20">
+	<div class="flex items-center justify-center border-b border-[var(--border)] pb-4">
+		<h1 class="text-center text-xl font-bold tracking-wide uppercase">
 			{book}
 			{chapter}
 		</h1>
-
-		<div class="flex items-center gap-1.5 justify-self-end">
-			{#if chapter > 1}
-				<Button
-					variant="subtle"
-					size="sm"
-					href={resolve('/read/[book]/[chapter]', { book, chapter: String(chapter - 1) })}
-					ariaLabel={`Previous chapter (${chapter - 1})`}
-					title={`Chapter ${chapter - 1}`}
-				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m10 4-4 4 4 4" />
-					</svg>
-				</Button>
-			{/if}
-			{#if totalChapters > 0 && chapter < totalChapters}
-				<Button
-					variant="subtle"
-					size="sm"
-					href={resolve('/read/[book]/[chapter]', { book, chapter: String(chapter + 1) })}
-					ariaLabel={`Next chapter (${chapter + 1})`}
-					title={`Chapter ${chapter + 1}`}
-				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 16 16"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="m6 4 4 4-4 4" />
-					</svg>
-				</Button>
-			{/if}
-		</div>
 	</div>
 
 	{#if loading}
@@ -139,4 +123,68 @@
 			{/each}
 		</Card>
 	{/if}
+</div>
+
+<div class="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
+	<nav
+		aria-label="Chapter navigation"
+		class="pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-1 shadow-lg"
+	>
+		{#if prevTarget}
+			<a
+				href={resolve('/read/[book]/[chapter]', {
+					book: prevTarget.book,
+					chapter: String(prevTarget.chapter)
+				})}
+				aria-label={`Previous chapter (${prevTarget.book} ${prevTarget.chapter})`}
+				title={`${prevTarget.book} ${prevTarget.chapter}`}
+				class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:text-sm"
+			>
+				<svg
+					class="h-4 w-4 sm:h-5 sm:w-5"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m10 4-4 4 4 4" />
+				</svg>
+				PREV
+			</a>
+		{/if}
+		<a
+			href={resolve('/read')}
+			class="inline-flex items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:text-sm"
+		>
+			BOOKS
+		</a>
+		{#if nextTarget}
+			<a
+				href={resolve('/read/[book]/[chapter]', {
+					book: nextTarget.book,
+					chapter: String(nextTarget.chapter)
+				})}
+				aria-label={`Next chapter (${nextTarget.book} ${nextTarget.chapter})`}
+				title={`${nextTarget.book} ${nextTarget.chapter}`}
+				class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:text-sm"
+			>
+				NEXT
+				<svg
+					class="h-4 w-4 sm:h-5 sm:w-5"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="m6 4 4 4-4 4" />
+				</svg>
+			</a>
+		{/if}
+	</nav>
 </div>

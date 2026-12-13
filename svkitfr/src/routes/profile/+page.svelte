@@ -18,10 +18,10 @@
 		Card,
 		EmptyState,
 		Field,
-		PageHeader,
 		SegmentedNav,
 		StatMetric
 	} from '#lib/ui/index.ts';
+	import { COUNTRIES } from '#lib/utils/countries.ts';
 	import { formatDateShort } from '#lib/utils/format.ts';
 
 	const LIMIT = 20;
@@ -140,78 +140,121 @@
 		</Button>
 	</Card>
 {:else}
-	<div class="space-y-10">
-		<PageHeader title={`@${authState.user.username}`}>
-			{#snippet actions()}
-				<Badge variant="outline">{authState.user?.role}</Badge>
-				<Button variant="subtle" size="xs" onclick={() => authState.logout()}>Sign Out</Button>
-			{/snippet}
-		</PageHeader>
+	<div class="space-y-8">
+		<header
+			class="flex flex-wrap items-center justify-between gap-6 border-b border-[var(--border)] pb-6"
+		>
+			<div class="flex items-center gap-3">
+				<h1 class="text-xl font-bold tracking-wide uppercase">@{authState.user.username}</h1>
+				{#if authState.user?.role === 'admin'}
+					<Badge
+						variant="solid"
+						class="!border-purple-600 !bg-purple-600 !text-white"
+					>
+						ADMIN
+					</Badge>
+				{/if}
+			</div>
 
-		{#if stats}
-			<section class="grid grid-cols-3 gap-4 border-b border-[var(--border)] pb-8">
-				<StatMetric size="lg" value={stats.total_recordings} label="Total Recordings" />
-				<StatMetric size="lg" value={stats.total_listens} label="Total Listens" />
-				<StatMetric size="lg" value={stats.unique_listens} label="Unique Verses Heard" />
-			</section>
-		{/if}
+			{#if stats}
+				<div class="flex flex-wrap items-center gap-6 sm:gap-8">
+					<StatMetric size="md" value={stats.total_recordings} label="Total Fires" />
+					<StatMetric size="md" value={stats.total_listens} label="Total Listens" />
+					<StatMetric size="md" value={stats.unique_listens} label="Unique Listens" />
+				</div>
+			{/if}
 
-		<section class="grid gap-10 lg:grid-cols-[340px_1fr]">
-			<Card padding="md" class="self-start">
-				<form onsubmit={saveProfile} class="space-y-4">
-					<h2 class="ui-label border-b border-[var(--border)] pb-2 font-bold text-[var(--ink)]">
-						Public Reader Profile
-					</h2>
+			<Button
+				variant="subtle"
+				size="md"
+				onclick={() => authState.logout()}
+				class="h-[38px] rounded-xl !px-4 !py-0 text-xs uppercase sm:h-[42px] sm:text-sm"
+			>
+				LOGOUT
+				<svg
+					class="h-4 w-4"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+					<polyline points="16 17 21 12 16 7" />
+					<line x1="21" y1="12" x2="9" y2="12" />
+				</svg>
+			</Button>
+		</header>
 
-					<Field id="prof-name" label="Name">
-						<input id="prof-name" type="text" bind:value={name} maxlength={100} class="ui-input" />
-					</Field>
-
-					<div class="grid grid-cols-2 gap-3">
-						<Field id="prof-age" label="Age">
-							<input
-								id="prof-age"
-								type="number"
-								min={0}
-								max={150}
-								bind:value={age}
-								class="ui-input"
-							/>
-						</Field>
-						<Field id="prof-gender" label="Gender">
-							<select id="prof-gender" bind:value={gender} class="ui-input">
-								<option value="">Unset</option>
-								<option value="male">Male</option>
-								<option value="female">Female</option>
-							</select>
+		<section class="space-y-8">
+			<form onsubmit={saveProfile} class="space-y-3 border-b border-[var(--border)] pb-8">
+				<div
+					class="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-[1.5fr_0.75fr_1fr_1fr_auto] md:items-end"
+				>
+					<div class="col-span-2 sm:col-span-2 md:col-span-1">
+						<Field id="prof-name" label="Public Name">
+							<input id="prof-name" type="text" bind:value={name} maxlength={100} class="ui-input" />
 						</Field>
 					</div>
 
-					<Field id="prof-country" label="Country">
+					<Field id="prof-age" label="Age">
 						<input
-							id="prof-country"
-							type="text"
-							bind:value={country}
-							maxlength={100}
-							placeholder="US"
+							id="prof-age"
+							type="number"
+							min={0}
+							max={150}
+							bind:value={age}
 							class="ui-input"
 						/>
 					</Field>
 
-					{#if saveErr}
-						<p class="rounded-lg border border-[var(--border-ink)] p-2.5 text-xs">{saveErr}</p>
-					{/if}
-					{#if saveMsg}
-						<p class="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs">
-							{saveMsg}
-						</p>
-					{/if}
+					<Field id="prof-gender" label="Gender">
+						<select id="prof-gender" bind:value={gender} class="ui-input">
+							<option value="">Unset</option>
+							<option value="male">Male</option>
+							<option value="female">Female</option>
+						</select>
+					</Field>
 
-					<Button type="submit" variant="primary" size="sm" disabled={saving} class="w-full">
-						{saving ? 'Saving...' : 'Save Profile'}
+					<div class="col-span-2 sm:col-span-1">
+						<Field id="prof-country" label="Country">
+							<select id="prof-country" bind:value={country} class="ui-input">
+								<option value="">Unset</option>
+								{#if country && !COUNTRIES.includes(country)}
+									<option value={country}>{country}</option>
+								{/if}
+								{#each COUNTRIES as item (item)}
+									<option value={item}>{item}</option>
+								{/each}
+							</select>
+						</Field>
+					</div>
+
+					<Button
+						type="submit"
+						variant="primary"
+						size="md"
+						disabled={saving}
+						class="col-span-2 h-[38px] rounded-xl !px-5 !py-0 text-xs uppercase sm:col-span-4 md:col-span-1"
+					>
+						{saving ? 'Saving...' : 'Save'}
 					</Button>
-				</form>
-			</Card>
+				</div>
+
+				{#if saveErr}
+					<p class="rounded-lg border border-[var(--border-ink)] px-2.5 py-1.5 text-xs">
+						{saveErr}
+					</p>
+				{:else if saveMsg}
+					<p
+						class="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+					>
+						{saveMsg}
+					</p>
+				{/if}
+			</form>
 
 			<div class="space-y-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
@@ -254,8 +297,12 @@
 											{rec.chapter}:{rec.verse}
 										</a>
 										<Badge
-											variant={rec.status === 'accepted' ? 'solid' : 'outline'}
-											class={rec.status === 'rejected' ? 'line-through' : ''}
+											variant={rec.status === 'pending' ? 'outline' : 'solid'}
+											class={rec.status === 'accepted'
+												? '!border-green-600 !bg-green-600 !text-white'
+												: rec.status === 'rejected'
+													? '!border-[var(--accent-rec)] !bg-[var(--accent-rec)] !text-white'
+													: ''}
 										>
 											{rec.status}
 										</Badge>
