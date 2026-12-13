@@ -51,8 +51,8 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Response (`200 OK`):** `[{ "book": "Genesis", "chapters": [31, 25, 24, ...] }]`
 
 - **`GET /api/verses/{book}/{chapter}/{verse}`**
-  - **Description:** Look up a single NLT verse by book, chapter, and verse number along with its accepted `recording_count`.
-  - **Response (`200 OK`):** `{ "book": "John", "chapter": 3, "verse": 16, "text": "...", "recording_count": 7 }`
+  - **Description:** Look up a single NLT verse by book, chapter, and verse number along with its accepted `recording_count` and total `listen_count`.
+  - **Response (`200 OK`):** `{ "book": "John", "chapter": 3, "verse": 16, "text": "...", "recording_count": 7, "listen_count": 42 }`
 
 - **`GET /api/verses/{book}/{chapter}`**
   - **Description:** Browse all NLT verses in a chapter along with each verse's accepted `recording_count`.
@@ -133,8 +133,8 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 ## Stats
 
 - **`GET /api/stats`**
-  - **Description:** Retrieve global stats including total **accepted** recordings, Bible coverage (`recorded_verses` vs `total_verses`), and actively online users (current SSE stream connections).
-  - **Response (`200 OK`):** `{ "total_recordings": 1234, "recorded_verses": 850, "total_verses": 31102, "online_users": 42 }`
+  - **Description:** Retrieve global stats including total **accepted** recordings, all-time `total_listens`, Bible coverage (`recorded_verses` vs `total_verses`), and actively online users (current SSE stream connections).
+  - **Response (`200 OK`):** `{ "total_recordings": 1234, "total_listens": 5678, "recorded_verses": 850, "total_verses": 31102, "online_users": 42 }`
 
 - **`GET /api/profile/stats`** *(Auth required)*
   - **Description:** Retrieve the logged-in user's aggregate activity stats: total recordings, total listens, and unique listens.

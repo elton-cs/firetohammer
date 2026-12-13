@@ -141,6 +141,14 @@ impl Db {
                  verse INTEGER NOT NULL,
                  listen_count INTEGER NOT NULL DEFAULT 0,
                  PRIMARY KEY (user_id, book, chapter, verse)
+             );
+
+             CREATE TABLE IF NOT EXISTS verse_listens (
+                 book TEXT NOT NULL,
+                 chapter INTEGER NOT NULL,
+                 verse INTEGER NOT NULL,
+                 listen_count INTEGER NOT NULL DEFAULT 0,
+                 PRIMARY KEY (book, chapter, verse)
              );",
         )
         .map_err(|e| AppError::Internal(format!("schema init: {e}")))?;
@@ -1121,6 +1129,26 @@ impl Db {
         Ok(true)
     }
 
+    pub fn count_listens_for_verse(
+        &self,
+        book: &str,
+        chapter: u32,
+        verse: u32,
+    ) -> Result<u64, AppError> {
+        let conn = self.lock()?;
+        let count: i64 = conn
+            .query_row(
+                "SELECT listen_count FROM verse_listens
+                 WHERE book = ?1 AND chapter = ?2 AND verse = ?3",
+                params![book, chapter, verse],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| AppError::Internal(format!("count verse listens: {e}")))?
+            .unwrap_or(0);
+        Ok(count as u64)
+    }
+
     pub fn global_recording_stats(&self) -> Result<(u64, u64), AppError> {
         let conn = self.lock()?;
         let total_recordings: i64 = conn
@@ -1142,6 +1170,18 @@ impl Db {
         Ok((total_recordings as u64, recorded_verses as u64))
     }
 
+    pub fn global_total_listens(&self) -> Result<u64, AppError> {
+        let conn = self.lock()?;
+        let total_listens: i64 = conn
+            .query_row(
+                "SELECT COALESCE(SUM(listen_count), 0) FROM verse_listens",
+                [],
+                |r| r.get(0),
+            )
+            .map_err(|e| AppError::Internal(format!("global total listens: {e}")))?;
+        Ok(total_listens as u64)
+    }
+
     pub fn increment_listen(
         &self,
         user_id: &str,
@@ -1149,21 +1189,12 @@ impl Db {
         chapter: u32,
         verse: u32,
     ) -> Result<(), AppError> {
-        let conn = self.lock()?;
-        conn.execute(
-            "INSERT INTO listens (user_id, book, chapter, verse, listen_count)
-             VALUES (?1, ?2, ?3, ?4, 1)
-             ON CONFLICT(user_id, book, chapter, verse)
-             DO UPDATE SET listen_count = listen_count + 1",
-            params![user_id, book, chapter, verse],
-        )
-        .map_err(|e| AppError::Internal(format!("increment listen: {e}")))?;
-        Ok(())
+        self.increment_listens_batch(&[(Some(user_id.to_string()), book.to_string(), chapter, verse)])
     }
 
     pub fn increment_listens_batch(
         &self,
-        items: &[(String, String, u32, u32)],
+        items: &[(Option<String>, String, u32, u32)],
     ) -> Result<(), AppError> {
         if items.is_empty() {
             return Ok(());
@@ -1173,7 +1204,15 @@ impl Db {
             .transaction()
             .map_err(|e| AppError::Internal(format!("begin listens tx: {e}")))?;
         {
-            let mut stmt = tx
+            let mut verse_stmt = tx
+                .prepare_cached(
+                    "INSERT INTO verse_listens (book, chapter, verse, listen_count)
+                     VALUES (?1, ?2, ?3, 1)
+                     ON CONFLICT(book, chapter, verse)
+                     DO UPDATE SET listen_count = listen_count + 1",
+                )
+                .map_err(|e| AppError::Internal(format!("prepare verse listens batch: {e}")))?;
+            let mut user_stmt = tx
                 .prepare_cached(
                     "INSERT INTO listens (user_id, book, chapter, verse, listen_count)
                      VALUES (?1, ?2, ?3, ?4, 1)
@@ -1182,8 +1221,13 @@ impl Db {
                 )
                 .map_err(|e| AppError::Internal(format!("prepare listens batch: {e}")))?;
             for (user_id, book, chapter, verse) in items {
-                if let Err(e) = stmt.execute(params![user_id, book, chapter, verse]) {
-                    tracing::warn!(user_id = %user_id, error = %e, "failed to increment listen");
+                if let Err(e) = verse_stmt.execute(params![book, chapter, verse]) {
+                    tracing::warn!(book = %book, chapter, verse, error = %e, "failed to increment verse listen");
+                }
+                if let Some(uid) = user_id {
+                    if let Err(e) = user_stmt.execute(params![uid, book, chapter, verse]) {
+                        tracing::warn!(user_id = %uid, error = %e, "failed to increment listen");
+                    }
                 }
             }
         }

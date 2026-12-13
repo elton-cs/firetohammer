@@ -260,14 +260,19 @@ pub async fn get_verse(
     let book_name = entry.book.clone();
     let ch = entry.chapter;
     let vs = entry.verse;
-    let recording_count =
-        run_blocking(move || db.count_accepted_recordings_for_verse(&book_name, ch, vs)).await?;
+    let (recording_count, listen_count) = run_blocking(move || {
+        let recs = db.count_accepted_recordings_for_verse(&book_name, ch, vs)?;
+        let listens = db.count_listens_for_verse(&book_name, ch, vs)?;
+        Ok::<_, AppError>((recs, listens))
+    })
+    .await?;
     Ok(Json(VerseResponse {
         book: entry.book,
         chapter: entry.chapter,
         verse: entry.verse,
         text: entry.text,
         recording_count,
+        listen_count,
     }))
 }
 
@@ -698,10 +703,15 @@ pub async fn get_stats(
     State(state): State<AppState>,
 ) -> Result<Json<GlobalStatsResponse>, AppError> {
     let db = state.db.clone();
-    let (total_recordings, recorded_verses) =
-        run_blocking(move || db.global_recording_stats()).await?;
+    let (total_recordings, recorded_verses, total_listens) = run_blocking(move || {
+        let (recs, verses) = db.global_recording_stats()?;
+        let listens = db.global_total_listens()?;
+        Ok::<_, AppError>((recs, verses, listens))
+    })
+    .await?;
     Ok(Json(GlobalStatsResponse {
         total_recordings,
+        total_listens,
         recorded_verses,
         total_verses: state.bible.total_verses() as u64,
         online_users: state.stream.online_users(),

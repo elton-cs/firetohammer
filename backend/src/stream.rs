@@ -46,7 +46,7 @@ impl Drop for OnlineUserGuard {
 }
 
 struct ListenItem {
-    user_id: String,
+    user_id: Option<String>,
     book: String,
     chapter: u32,
     verse: u32,
@@ -107,7 +107,7 @@ impl VerseStreamHub {
                         Err(_) => break,
                     }
                 }
-                let records: Vec<(String, String, u32, u32)> = batch
+                let records: Vec<(Option<String>, String, u32, u32)> = batch
                     .iter()
                     .map(|i| (i.user_id.clone(), i.book.clone(), i.chapter, i.verse))
                     .collect();
@@ -232,16 +232,14 @@ impl VerseStreamHub {
 
         futures_util::stream::unfold(state, |mut st| async move {
             if let Some(payload) = st.pending_initial.take() {
-                if let Some(uid) = &st.user_id {
-                    record_listen(
-                        &st.listen_tx,
-                        uid,
-                        &payload.book,
-                        payload.chapter,
-                        payload.verse,
-                    )
-                    .await;
-                }
+                record_listen(
+                    &st.listen_tx,
+                    st.user_id.as_deref(),
+                    &payload.book,
+                    payload.chapter,
+                    payload.verse,
+                )
+                .await;
                 return Some((payload, st));
             }
 
@@ -252,16 +250,14 @@ impl VerseStreamHub {
                             continue;
                         }
                         st.last_seq = msg.seq;
-                        if let Some(uid) = &st.user_id {
-                            record_listen(
-                                &st.listen_tx,
-                                uid,
-                                &msg.payload.book,
-                                msg.payload.chapter,
-                                msg.payload.verse,
-                            )
-                            .await;
-                        }
+                        record_listen(
+                            &st.listen_tx,
+                            st.user_id.as_deref(),
+                            &msg.payload.book,
+                            msg.payload.chapter,
+                            msg.payload.verse,
+                        )
+                        .await;
                         return Some((msg.payload, st));
                     }
                     Err(broadcast::error::RecvError::Lagged(_)) => continue,
@@ -285,7 +281,7 @@ impl VerseStreamHub {
 
 async fn record_listen(
     listen_tx: &mpsc::UnboundedSender<ListenItem>,
-    user_id: &str,
+    user_id: Option<&str>,
     book: &str,
     chapter: u32,
     verse: u32,
@@ -293,7 +289,7 @@ async fn record_listen(
     let (ack_tx, ack_rx) = oneshot::channel();
     if listen_tx
         .send(ListenItem {
-            user_id: user_id.to_string(),
+            user_id: user_id.map(str::to_string),
             book: book.to_string(),
             chapter,
             verse,

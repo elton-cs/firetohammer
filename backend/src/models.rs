@@ -342,6 +342,7 @@ pub struct VerseResponse {
     pub verse: u32,
     pub text: String,
     pub recording_count: u64,
+    pub listen_count: u64,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -519,6 +520,7 @@ pub struct DismissReportsResponse {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GlobalStatsResponse {
     pub total_recordings: u64,
+    pub total_listens: u64,
     pub recorded_verses: u64,
     pub total_verses: u64,
     pub online_users: u64,
