@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { getPublicUser, type PublicUserProfile } from '#lib/api/index.ts';
+	import { Card, EmptyState, PageHeader } from '#lib/ui/index.ts';
 
 	const userId = $derived(page.params.id ?? '');
 
@@ -28,36 +29,34 @@
 </script>
 
 <div class="mx-auto max-w-lg space-y-6">
-	<h1 class="border-b border-[var(--border)] pb-3 text-xl font-semibold tracking-tight">
-		Reader Profile
-	</h1>
+	<PageHeader title="Reader Profile" />
 
 	{#if loading}
-		<p class="text-sm text-[var(--ink-muted)]">Loading reader profile...</p>
+		<EmptyState variant="muted" message="Loading reader profile..." />
 	{:else if errorMsg}
-		<p class="border border-[var(--border-strong)] p-4 text-sm">{errorMsg}</p>
+		<EmptyState variant="error" message={errorMsg} />
 	{:else if profile}
-		<div class="card-bw divide-y divide-[var(--border)]">
-			<div class="flex justify-between px-4 py-3 text-sm">
-				<span class="text-[var(--ink-muted)]">Name</span>
-				<span class="font-medium">{profile.name ?? 'Anonymous Reader'}</span>
+		<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
+			<div class="flex justify-between px-5 py-3.5 text-sm">
+				<span class="ui-label">Name</span>
+				<span class="font-bold">{profile.name ?? 'Anonymous Reader'}</span>
 			</div>
-			<div class="flex justify-between px-4 py-3 text-sm">
-				<span class="text-[var(--ink-muted)]">Country</span>
+			<div class="flex justify-between px-5 py-3.5 text-sm">
+				<span class="ui-label">Country</span>
 				<span>{profile.country ?? '—'}</span>
 			</div>
-			<div class="flex justify-between px-4 py-3 text-sm">
-				<span class="text-[var(--ink-muted)]">Age</span>
-				<span class="font-mono-meta">{profile.age ?? '—'}</span>
+			<div class="flex justify-between px-5 py-3.5 text-sm">
+				<span class="ui-label">Age</span>
+				<span>{profile.age ?? '—'}</span>
 			</div>
-			<div class="flex justify-between px-4 py-3 text-sm">
-				<span class="text-[var(--ink-muted)]">Gender</span>
+			<div class="flex justify-between px-5 py-3.5 text-sm">
+				<span class="ui-label">Gender</span>
 				<span class="capitalize">{profile.gender ?? '—'}</span>
 			</div>
-			<div class="flex justify-between px-4 py-3 text-xs">
-				<span class="text-[var(--ink-muted)]">Reader ID</span>
-				<span class="font-mono-meta text-[var(--ink-secondary)]">{profile.id}</span>
+			<div class="flex justify-between px-5 py-3.5 text-xs">
+				<span class="ui-label">Reader ID</span>
+				<span class="text-[var(--ink-secondary)]">{profile.id}</span>
 			</div>
-		</div>
+		</Card>
 	{/if}
 </div>

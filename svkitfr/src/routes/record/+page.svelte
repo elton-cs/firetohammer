@@ -8,6 +8,7 @@
 		type UnrecordedVerseResponse
 	} from '#lib/api/index.ts';
 	import AudioRecorder from '#lib/components/AudioRecorder.svelte';
+	import { Button, Card, EmptyState, PageHeader } from '#lib/ui/index.ts';
 
 	let targetVerse = $state<UnrecordedVerseResponse | null>(null);
 	let loading = $state(true);
@@ -57,46 +58,45 @@
 </script>
 
 <div class="mx-auto max-w-2xl space-y-6">
-	<div
-		class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4"
+	<PageHeader
+		title="Record a Verse"
+		subtitle="Read clearly in English (NLT). Recordings are reviewed before joining the live stream."
 	>
-		<div>
-			<h1 class="text-xl font-semibold tracking-tight">Record a Verse</h1>
-			<p class="mt-1 text-xs text-[var(--ink-secondary)]">
-				Read clearly in English (NLT). Recordings are reviewed before joining the live stream.
-			</p>
-		</div>
-		<button type="button" onclick={loadRandomUnrecorded} class="btn btn-subtle text-xs">
-			Next Unrecorded Verse
-		</button>
-	</div>
+		{#snippet actions()}
+			<Button variant="subtle" size="xs" onclick={loadRandomUnrecorded}>
+				Next Unrecorded Verse
+			</Button>
+		{/snippet}
+	</PageHeader>
 
 	{#if loading}
-		<p class="text-sm text-[var(--ink-muted)]">Finding an unrecorded verse...</p>
+		<EmptyState variant="muted" message="Finding an unrecorded verse..." />
 	{:else if errorMsg}
-		<div class="card-bw space-y-3 p-6">
-			<p class="text-sm">{errorMsg}</p>
-			<a href={resolve('/bible')} class="btn btn-subtle text-xs">Browse NLT Bible</a>
-		</div>
+		<EmptyState
+			variant="error"
+			message={errorMsg}
+			actionLabel="Browse NLT Bible"
+			actionHref={resolve('/bible')}
+		/>
 	{:else if targetVerse}
 		<div class="space-y-6">
-			<div class="card-bw p-6">
+			<Card padding="lg">
 				<div class="mb-3 flex items-center justify-between">
 					<a
 						href={resolve('/bible/[book]/[chapter]', {
 							book: targetVerse.book,
 							chapter: String(targetVerse.chapter)
 						})}
-						class="font-mono-meta text-xs font-semibold tracking-wider text-[var(--ink-secondary)] uppercase hover:text-[var(--ink)] hover:underline"
+						class="ui-label hover:text-[var(--ink)] hover:underline"
 					>
 						{targetVerse.book}
 						{targetVerse.chapter}:{targetVerse.verse} · NLT
 					</a>
 				</div>
-				<blockquote class="font-serif-verse text-xl leading-relaxed sm:text-2xl">
+				<blockquote class="ui-verse">
 					“{targetVerse.text}”
 				</blockquote>
-			</div>
+			</Card>
 
 			<AudioRecorder
 				book={targetVerse.book}

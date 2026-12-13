@@ -10,6 +10,7 @@
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import VoteBar from '#lib/components/VoteBar.svelte';
 	import { statsState } from '#lib/state/stats.svelte.ts';
+	import { Badge, Button, EmptyState, StatMetric } from '#lib/ui/index.ts';
 	import { formatDurationMs, formatReaderLabel } from '#lib/utils/format.ts';
 
 	let current = $state<StreamVersePayload | null>(null);
@@ -171,9 +172,9 @@
 		class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4"
 	>
 		<div class="flex items-center gap-3">
-			<span class="badge-bw {connected ? 'badge-bw-solid' : ''}">
+			<Badge variant={connected ? 'solid' : 'outline'} dot={connected}>
 				{connected ? 'Live Stream' : 'Connecting'}
-			</span>
+			</Badge>
 			{#if streamError}
 				<span class="text-xs text-[var(--ink-muted)]">{streamError}</span>
 			{/if}
@@ -183,13 +184,9 @@
 			{#if autoplayBlocked}
 				<span class="text-xs text-[var(--ink-muted)]">Click Listen Live to enable audio</span>
 			{/if}
-			<button
-				type="button"
-				onclick={toggleLiveAudio}
-				class="btn {audioEnabled ? 'btn-primary' : ''} px-3 py-1.5 text-xs"
-			>
+			<Button variant="outline" size="sm" active={audioEnabled} onclick={toggleLiveAudio}>
 				{audioEnabled ? 'Audio: On' : 'Listen Live'}
-			</button>
+			</Button>
 		</div>
 	</div>
 
@@ -201,25 +198,22 @@
 						book: current.book,
 						chapter: String(current.chapter)
 					})}
-					class="font-mono-meta text-xs tracking-wider text-[var(--ink-secondary)] uppercase hover:text-[var(--ink)] hover:underline"
+					class="ui-label hover:text-[var(--ink)] hover:underline"
 				>
 					{current.book}
 					{current.chapter}:{current.verse} · NLT
 				</a>
-				<span class="font-mono-meta text-xs text-[var(--ink-muted)]">
+				<span class="text-xs text-[var(--ink-muted)]">
 					{formatDurationMs(localElapsedMs)} / {formatDurationMs(current.duration_ms)}
 				</span>
 			</div>
 
-			<blockquote class="font-serif-verse text-2xl leading-relaxed sm:text-3xl sm:leading-relaxed">
+			<blockquote class="ui-verse text-center sm:text-left">
 				“{current.text}”
 			</blockquote>
 
-			<div class="mt-8 h-[2px] w-full bg-[var(--border)]">
-				<div
-					class="h-full bg-[var(--ink)] transition-[width] duration-100"
-					style:width="{progressPct}%"
-				></div>
+			<div class="ui-progress-track mt-8">
+				<div class="ui-progress-fill" style:width="{progressPct}%"></div>
 			</div>
 
 			{#if current.recording}
@@ -250,56 +244,44 @@
 					/>
 				</div>
 			{:else}
-				<div class="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-5">
+				<div
+					class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5"
+				>
 					<span class="text-xs text-[var(--ink-muted)]">
 						No accepted recording yet for this verse (1s silent advance).
 					</span>
-					<a
+					<Button
+						variant="subtle"
+						size="xs"
 						href="{resolve('/record')}?book={encodeURIComponent(
 							current.book
 						)}&chapter={current.chapter}&verse={current.verse}"
-						class="btn btn-subtle px-2.5 py-1 text-xs"
 					>
 						Record This Verse
-					</a>
+					</Button>
 				</div>
 			{/if}
 		</section>
 	{:else}
-		<div class="card-bw p-10 text-center">
-			<p class="text-sm text-[var(--ink-secondary)]">Connecting to the live NLT Bible stream...</p>
-		</div>
+		<EmptyState message="Connecting to the live NLT Bible stream..." />
 	{/if}
 
 	{#if statsState.stats}
 		{@const s = statsState.stats}
 		<section class="border-t border-[var(--border)] pt-6">
 			<div class="mb-2 flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-				<span class="tracking-wide uppercase">Bible Audio Coverage</span>
-				<span class="font-mono-meta">
+				<span class="ui-label">Bible Audio Coverage</span>
+				<span class="text-xs text-[var(--ink-muted)]">
 					{s.recorded_verses.toLocaleString()} / {s.total_verses.toLocaleString()} verses ({coveragePct}%)
 				</span>
 			</div>
-			<div class="h-1 w-full bg-[var(--border)]">
-				<div class="h-full bg-[var(--ink)]" style:width="{coveragePct}%"></div>
+			<div class="ui-progress-track">
+				<div class="ui-progress-fill" style:width="{coveragePct}%"></div>
 			</div>
-			<div class="mt-4 grid grid-cols-3 gap-4 text-center sm:text-left">
-				<div>
-					<div class="font-mono-meta text-lg font-semibold">
-						{s.total_recordings.toLocaleString()}
-					</div>
-					<div class="text-xs text-[var(--ink-muted)]">Accepted Recordings</div>
-				</div>
-				<div>
-					<div class="font-mono-meta text-lg font-semibold">
-						{s.recorded_verses.toLocaleString()}
-					</div>
-					<div class="text-xs text-[var(--ink-muted)]">Verses Covered</div>
-				</div>
-				<div>
-					<div class="font-mono-meta text-lg font-semibold">{s.online_users.toLocaleString()}</div>
-					<div class="text-xs text-[var(--ink-muted)]">Online Listeners</div>
-				</div>
+			<div class="mt-5 grid grid-cols-3 gap-4 text-center sm:text-left">
+				<StatMetric value={s.total_recordings.toLocaleString()} label="Accepted Recordings" />
+				<StatMetric value={s.recorded_verses.toLocaleString()} label="Verses Covered" />
+				<StatMetric value={s.online_users.toLocaleString()} label="Online Listeners" />
 			</div>
 		</section>
 	{/if}

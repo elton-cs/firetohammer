@@ -10,6 +10,7 @@
 	import Pagination from '#lib/components/Pagination.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import VoteBar from '#lib/components/VoteBar.svelte';
+	import { Card, EmptyState, PageHeader, SegmentedNav } from '#lib/ui/index.ts';
 	import { formatDateShort, formatReaderLabel } from '#lib/utils/format.ts';
 
 	const LIMIT = 20;
@@ -58,63 +59,51 @@
 </script>
 
 <div class="space-y-6">
-	<div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
-		<div>
-			<h1 class="text-xl font-semibold tracking-tight">Recordings Feed</h1>
-			<p class="mt-1 text-xs text-[var(--ink-secondary)]">
-				Listen to pending and accepted recordings, vote, or report issues.
-			</p>
-		</div>
-
-		<div class="flex items-center gap-1">
-			<button
-				type="button"
-				onclick={() => changeSort('newest')}
-				class="btn px-3 py-1 text-xs {sort === 'newest' ? 'btn-primary' : 'btn-subtle'}"
-			>
-				Newest
-			</button>
-			<button
-				type="button"
-				onclick={() => changeSort('most_liked')}
-				class="btn px-3 py-1 text-xs {sort === 'most_liked' ? 'btn-primary' : 'btn-subtle'}"
-			>
-				Most Liked
-			</button>
-		</div>
-	</div>
+	<PageHeader
+		title="Recordings Feed"
+		subtitle="Listen to pending and accepted recordings, vote, or report issues."
+	>
+		{#snippet actions()}
+			<SegmentedNav
+				size="sm"
+				items={[
+					{ id: 'newest', label: 'Newest' },
+					{ id: 'most_liked', label: 'Most Liked' }
+				]}
+				activeId={sort}
+				onSelect={(id) => changeSort(id as 'newest' | 'most_liked')}
+				ariaLabel="Sort recordings"
+			/>
+		{/snippet}
+	</PageHeader>
 
 	{#if loading}
-		<p class="text-sm text-[var(--ink-muted)]">Loading pending recordings...</p>
+		<EmptyState variant="muted" message="Loading pending recordings..." />
 	{:else if errorMsg}
-		<p class="border border-[var(--border-strong)] p-4 text-sm">{errorMsg}</p>
+		<EmptyState variant="error" message={errorMsg} />
 	{:else if items.length === 0}
-		<div class="card-bw p-8 text-center">
-			<p class="text-sm text-[var(--ink-secondary)]">
-				No pending recordings in the feed right now.
-			</p>
-		</div>
+		<EmptyState message="No pending recordings in the feed right now." />
 	{:else}
 		<div class="space-y-4">
 			{#each items as item (item.id)}
-				<article class="card-bw space-y-3 p-5">
+				<Card padding="md" class="space-y-3">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						<a
 							href={resolve('/bible/[book]/[chapter]', {
 								book: item.book,
 								chapter: String(item.chapter)
 							})}
-							class="font-mono-meta text-xs font-semibold tracking-wider uppercase hover:underline"
+							class="ui-label font-bold text-[var(--ink)] hover:underline"
 						>
 							{item.book}
 							{item.chapter}:{item.verse}
 						</a>
-						<span class="font-mono-meta text-xs text-[var(--ink-muted)]">
+						<span class="text-xs text-[var(--ink-muted)]">
 							{formatDateShort(item.created_at)}
 						</span>
 					</div>
 
-					<p class="font-serif-verse text-base leading-relaxed">“{item.text}”</p>
+					<p class="text-base leading-relaxed font-medium">“{item.text}”</p>
 
 					<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
 
@@ -140,7 +129,7 @@
 							onReport={() => (reportingId = item.id)}
 						/>
 					</div>
-				</article>
+				</Card>
 			{/each}
 		</div>
 

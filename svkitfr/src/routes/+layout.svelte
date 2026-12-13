@@ -8,6 +8,7 @@
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
 	import { themeState } from '#lib/state/theme.svelte.ts';
+	import { Badge, Button, SegmentedNav, type SegmentedItem } from '#lib/ui/index.ts';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -26,6 +27,24 @@
 		if (href === '/') return pathname === '/';
 		return pathname === href || pathname.startsWith(`${href}/`);
 	}
+
+	const navItems = $derived.by((): SegmentedItem[] => {
+		const items: SegmentedItem[] = [
+			{ id: '/', label: 'LIVE', href: resolve('/') },
+			{ id: '/bible', label: 'BIBLE', href: resolve('/bible') },
+			{ id: '/feed', label: 'FEED', href: resolve('/feed') },
+			{ id: '/record', label: 'RECORD', href: resolve('/record') }
+		];
+		if (authState.user?.role === 'admin') {
+			items.push({ id: '/admin', label: 'ADMIN', href: resolve('/admin') });
+		}
+		return items;
+	});
+
+	const activeNavId = $derived.by(() => {
+		const match = navItems.find((item) => isActive(item.id));
+		return match ? match.id : '';
+	});
 </script>
 
 <svelte:head>
@@ -35,77 +54,56 @@
 
 <div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
 	<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]">
-		<div class="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
-			<div class="flex items-center gap-4">
-				<a href={resolve('/')} class="text-sm font-semibold tracking-tight uppercase">
-					NLT Voice
-				</a>
+		<div
+			class="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-4 py-4 sm:px-6 md:grid md:grid-cols-[1fr_auto_1fr]"
+		>
+			<div class="flex items-center gap-3 md:justify-self-start">
+				<a href={resolve('/')} class="text-base font-bold tracking-wide uppercase"> NLT Voice </a>
 				{#if statsState.stats}
-					<span
-						class="font-mono-meta hidden items-center gap-1.5 text-xs text-[var(--ink-muted)] sm:inline-flex"
-					>
-						<span class="inline-block h-1.5 w-1.5 rounded-full bg-[var(--ink)]"></span>
+					<Badge variant="muted" dot class="hidden sm:inline-flex">
 						{statsState.stats.online_users} online
-					</span>
+					</Badge>
 				{/if}
 			</div>
 
-			<nav class="flex items-center gap-1 sm:gap-2" aria-label="Primary">
-				{#each [{ href: resolve('/'), path: '/', label: 'Live' }, { href: resolve('/bible'), path: '/bible', label: 'Bible' }, { href: resolve('/feed'), path: '/feed', label: 'Feed' }, { href: resolve('/record'), path: '/record', label: 'Record' }] as item (item.path)}
-					<a
-						href={item.href}
-						class="px-2.5 py-1.5 text-xs font-medium transition-colors {isActive(item.path)
-							? 'bg-[var(--inv-bg)] text-[var(--inv-ink)]'
-							: 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'}"
-					>
-						{item.label}
-					</a>
-				{/each}
-				{#if authState.user?.role === 'admin'}
-					<a
-						href={resolve('/admin')}
-						class="px-2.5 py-1.5 text-xs font-medium transition-colors {isActive('/admin')
-							? 'bg-[var(--inv-bg)] text-[var(--inv-ink)]'
-							: 'text-[var(--ink-secondary)] hover:text-[var(--ink)]'}"
-					>
-						Admin
-					</a>
-				{/if}
-			</nav>
+			<SegmentedNav
+				items={navItems}
+				activeId={activeNavId}
+				ariaLabel="Primary"
+				class="w-full max-w-sm md:w-auto md:max-w-none"
+			/>
 
-			<div class="flex items-center gap-2">
-				<button
-					type="button"
+			<div class="flex items-center gap-2 md:justify-self-end">
+				<Button
+					variant="subtle"
+					size="xs"
 					onclick={() => themeState.toggle()}
-					class="btn btn-subtle px-2 py-1 text-xs"
-					aria-label="Toggle monochrome theme"
+					ariaLabel="Toggle monochrome theme"
 				>
 					{themeState.dark ? 'Light' : 'Dark'}
-				</button>
+				</Button>
 
 				{#if authState.loading}
-					<span class="font-mono-meta text-xs text-[var(--ink-muted)]">...</span>
+					<span class="ui-label px-2">...</span>
 				{:else if authState.user}
-					<a
+					<Button
+						variant="outline"
+						size="xs"
+						active={isActive('/profile')}
 						href={resolve('/profile')}
-						class="btn px-2.5 py-1 text-xs {isActive('/profile') ? 'btn-primary' : 'btn-subtle'}"
 					>
 						@{authState.user.username}
-					</a>
+					</Button>
 				{:else}
-					<button
-						type="button"
-						onclick={() => authState.openModal('login')}
-						class="btn btn-primary px-3 py-1 text-xs"
-					>
+					<Button variant="primary" size="xs" onclick={() => authState.openModal('login')}>
 						Sign In
-					</button>
+					</Button>
 				{/if}
 			</div>
 		</div>
 	</header>
 
-	<main class="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
+	<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6">
 		{@render children()}
 	</main>
 </div>

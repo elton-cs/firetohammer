@@ -12,6 +12,16 @@
 	import AudioPlayer from '#lib/components/AudioPlayer.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
 	import { authState } from '#lib/state/auth.svelte.ts';
+	import {
+		Badge,
+		Button,
+		Card,
+		EmptyState,
+		Field,
+		PageHeader,
+		SegmentedNav,
+		StatMetric
+	} from '#lib/ui/index.ts';
 	import { formatDateShort } from '#lib/utils/format.ts';
 
 	const LIMIT = 20;
@@ -118,142 +128,125 @@
 </script>
 
 {#if authState.loading}
-	<p class="text-sm text-[var(--ink-muted)]">Loading session...</p>
+	<EmptyState variant="muted" message="Loading session..." />
 {:else if !authState.user}
-	<div class="card-bw mx-auto max-w-md space-y-4 p-8 text-center">
-		<h1 class="text-lg font-semibold">Sign In Required</h1>
+	<Card padding="lg" class="mx-auto max-w-md space-y-4 text-center">
+		<h1 class="text-lg font-bold tracking-wide uppercase">Sign In Required</h1>
 		<p class="text-xs text-[var(--ink-secondary)]">
 			Sign in or create an account to manage your profile, view stats, and track your recordings.
 		</p>
-		<button type="button" onclick={() => authState.openModal('login')} class="btn btn-primary">
+		<Button variant="primary" onclick={() => authState.openModal('login')}>
 			Sign In / Register
-		</button>
-	</div>
+		</Button>
+	</Card>
 {:else}
 	<div class="space-y-10">
-		<div
-			class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4"
-		>
-			<div>
-				<h1 class="text-xl font-semibold tracking-tight">@{authState.user.username}</h1>
-				<span class="badge-bw mt-1">{authState.user.role}</span>
-			</div>
-			<button type="button" onclick={() => authState.logout()} class="btn btn-subtle text-xs">
-				Sign Out
-			</button>
-		</div>
+		<PageHeader title={`@${authState.user.username}`}>
+			{#snippet actions()}
+				<Badge variant="outline">{authState.user?.role}</Badge>
+				<Button variant="subtle" size="xs" onclick={() => authState.logout()}>Sign Out</Button>
+			{/snippet}
+		</PageHeader>
 
 		{#if stats}
 			<section class="grid grid-cols-3 gap-4 border-b border-[var(--border)] pb-8">
-				<div>
-					<div class="font-mono-meta text-2xl font-semibold">{stats.total_recordings}</div>
-					<div class="text-xs text-[var(--ink-muted)]">Total Recordings</div>
-				</div>
-				<div>
-					<div class="font-mono-meta text-2xl font-semibold">{stats.total_listens}</div>
-					<div class="text-xs text-[var(--ink-muted)]">Total Listens</div>
-				</div>
-				<div>
-					<div class="font-mono-meta text-2xl font-semibold">{stats.unique_listens}</div>
-					<div class="text-xs text-[var(--ink-muted)]">Unique Verses Heard</div>
-				</div>
+				<StatMetric size="lg" value={stats.total_recordings} label="Total Recordings" />
+				<StatMetric size="lg" value={stats.total_listens} label="Total Listens" />
+				<StatMetric size="lg" value={stats.unique_listens} label="Unique Verses Heard" />
 			</section>
 		{/if}
 
 		<section class="grid gap-10 lg:grid-cols-[340px_1fr]">
-			<form onsubmit={saveProfile} class="card-bw space-y-4 self-start p-5">
-				<h2
-					class="border-b border-[var(--border)] pb-2 text-xs font-semibold tracking-wide uppercase"
-				>
-					Public Reader Profile
-				</h2>
+			<Card padding="md" class="self-start">
+				<form onsubmit={saveProfile} class="space-y-4">
+					<h2 class="ui-label border-b border-[var(--border)] pb-2 font-bold text-[var(--ink)]">
+						Public Reader Profile
+					</h2>
 
-				<div>
-					<label for="prof-name" class="mb-1 block text-xs text-[var(--ink-secondary)]">Name</label>
-					<input id="prof-name" type="text" bind:value={name} maxlength={100} class="input-bw" />
-				</div>
-
-				<div class="grid grid-cols-2 gap-3">
-					<div>
-						<label for="prof-age" class="mb-1 block text-xs text-[var(--ink-secondary)]">Age</label>
+					<Field id="prof-name" label="Name">
 						<input
-							id="prof-age"
-							type="number"
-							min={0}
-							max={150}
-							bind:value={age}
-							class="input-bw"
+							id="prof-name"
+							type="text"
+							bind:value={name}
+							maxlength={100}
+							class="ui-input ui-input-pill"
 						/>
+					</Field>
+
+					<div class="grid grid-cols-2 gap-3">
+						<Field id="prof-age" label="Age">
+							<input
+								id="prof-age"
+								type="number"
+								min={0}
+								max={150}
+								bind:value={age}
+								class="ui-input ui-input-pill"
+							/>
+						</Field>
+						<Field id="prof-gender" label="Gender">
+							<select id="prof-gender" bind:value={gender} class="ui-input ui-input-pill">
+								<option value="">Unset</option>
+								<option value="male">Male</option>
+								<option value="female">Female</option>
+							</select>
+						</Field>
 					</div>
-					<div>
-						<label for="prof-gender" class="mb-1 block text-xs text-[var(--ink-secondary)]">
-							Gender
-						</label>
-						<select id="prof-gender" bind:value={gender} class="input-bw">
-							<option value="">Unset</option>
-							<option value="male">Male</option>
-							<option value="female">Female</option>
-						</select>
-					</div>
-				</div>
 
-				<div>
-					<label for="prof-country" class="mb-1 block text-xs text-[var(--ink-secondary)]">
-						Country
-					</label>
-					<input
-						id="prof-country"
-						type="text"
-						bind:value={country}
-						maxlength={100}
-						placeholder="US"
-						class="input-bw"
-					/>
-				</div>
+					<Field id="prof-country" label="Country">
+						<input
+							id="prof-country"
+							type="text"
+							bind:value={country}
+							maxlength={100}
+							placeholder="US"
+							class="ui-input ui-input-pill"
+						/>
+					</Field>
 
-				{#if saveErr}
-					<p class="border border-[var(--border-strong)] p-2 text-xs">{saveErr}</p>
-				{/if}
-				{#if saveMsg}
-					<p class="border border-[var(--border)] bg-[var(--surface)] p-2 text-xs">{saveMsg}</p>
-				{/if}
+					{#if saveErr}
+						<p class="rounded-xl border border-[var(--border-ink)] p-2.5 text-xs">{saveErr}</p>
+					{/if}
+					{#if saveMsg}
+						<p class="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs">
+							{saveMsg}
+						</p>
+					{/if}
 
-				<button type="submit" disabled={saving} class="btn btn-primary w-full text-xs">
-					{saving ? 'Saving...' : 'Save Profile'}
-				</button>
-			</form>
+					<Button type="submit" variant="primary" size="sm" disabled={saving} class="w-full">
+						{saving ? 'Saving...' : 'Save Profile'}
+					</Button>
+				</form>
+			</Card>
 
 			<div class="space-y-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
-					<h2 class="text-xs font-semibold tracking-wide uppercase">My Recordings</h2>
-					<div class="flex flex-wrap gap-1">
-						{#each ['all', 'pending', 'accepted', 'rejected'] as st (st)}
-							<button
-								type="button"
-								onclick={() => {
-									statusFilter = st as 'all' | RecordingStatus;
-									offset = 0;
-								}}
-								class="btn px-2.5 py-1 text-xs uppercase {statusFilter === st
-									? 'btn-primary'
-									: 'btn-subtle'}"
-							>
-								{st}
-							</button>
-						{/each}
-					</div>
+					<h2 class="ui-label font-bold text-[var(--ink)]">My Recordings</h2>
+					<SegmentedNav
+						size="sm"
+						items={[
+							{ id: 'all', label: 'All' },
+							{ id: 'pending', label: 'Pending' },
+							{ id: 'accepted', label: 'Accepted' },
+							{ id: 'rejected', label: 'Rejected' }
+						]}
+						activeId={statusFilter}
+						onSelect={(id) => {
+							statusFilter = id as 'all' | RecordingStatus;
+							offset = 0;
+						}}
+						ariaLabel="Filter recordings by status"
+					/>
 				</div>
 
 				{#if loadingRecs}
-					<p class="text-sm text-[var(--ink-muted)]">Loading your recordings...</p>
+					<EmptyState variant="muted" message="Loading your recordings..." />
 				{:else if recordings.length === 0}
-					<div class="card-bw p-8 text-center">
-						<p class="text-xs text-[var(--ink-muted)]">No recordings found for this filter.</p>
-					</div>
+					<EmptyState message="No recordings found for this filter." />
 				{:else}
 					<div class="space-y-3">
 						{#each recordings as rec (rec.id)}
-							<article class="card-bw space-y-3 p-4">
+							<Card padding="sm" class="space-y-3">
 								<div class="flex flex-wrap items-center justify-between gap-2">
 									<div class="flex items-center gap-2">
 										<a
@@ -261,32 +254,29 @@
 												book: rec.book,
 												chapter: String(rec.chapter)
 											})}
-											class="font-mono-meta text-xs font-semibold uppercase hover:underline"
+											class="ui-label font-bold text-[var(--ink)] hover:underline"
 										>
 											{rec.book}
 											{rec.chapter}:{rec.verse}
 										</a>
-										<span
-											class="badge-bw {rec.status === 'accepted'
-												? 'badge-bw-solid'
-												: rec.status === 'rejected'
-													? 'line-through'
-													: ''}"
+										<Badge
+											variant={rec.status === 'accepted' ? 'solid' : 'outline'}
+											class={rec.status === 'rejected' ? 'line-through' : ''}
 										>
 											{rec.status}
-										</span>
+										</Badge>
 									</div>
-									<span class="font-mono-meta text-xs text-[var(--ink-muted)]">
+									<span class="text-xs text-[var(--ink-muted)]">
 										{formatDateShort(rec.created_at)}
 									</span>
 								</div>
 
-								<p class="font-serif-verse text-sm leading-relaxed text-[var(--ink-secondary)]">
+								<p class="text-sm leading-relaxed text-[var(--ink-secondary)]">
 									“{rec.text}”
 								</p>
 
 								{#if rec.rejection_reason}
-									<p class="border border-[var(--border-strong)] p-2 text-xs">
+									<p class="rounded-xl border border-[var(--border-ink)] p-2.5 text-xs">
 										Rejection reason: {rec.rejection_reason}
 									</p>
 								{/if}
@@ -294,40 +284,36 @@
 								<AudioPlayer src={rec.audio_url} durationMs={rec.duration_ms} compact />
 
 								<div
-									class="flex items-center justify-between border-t border-[var(--border)] pt-2 text-xs"
+									class="flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-xs"
 								>
-									<span class="font-mono-meta text-[var(--ink-muted)]">
+									<span class="text-[var(--ink-muted)]">
 										{rec.likes} likes · {rec.dislikes} dislikes
 									</span>
 
 									{#if confirmingDeleteId === rec.id}
 										<div class="flex items-center gap-2">
-											<button
-												type="button"
-												onclick={() => handleDelete(rec.id)}
-												class="btn btn-primary px-2.5 py-1 text-xs"
-											>
+											<Button variant="primary" size="xs" onclick={() => handleDelete(rec.id)}>
 												Confirm Delete
-											</button>
-											<button
-												type="button"
+											</Button>
+											<Button
+												variant="subtle"
+												size="xs"
 												onclick={() => (confirmingDeleteId = null)}
-												class="btn btn-subtle px-2.5 py-1 text-xs"
 											>
 												Cancel
-											</button>
+											</Button>
 										</div>
 									{:else}
-										<button
-											type="button"
+										<Button
+											variant="subtle"
+											size="xs"
 											onclick={() => (confirmingDeleteId = rec.id)}
-											class="btn btn-subtle px-2.5 py-1 text-xs"
 										>
 											Delete
-										</button>
+										</Button>
 									{/if}
 								</div>
-							</article>
+							</Card>
 						{/each}
 					</div>
 

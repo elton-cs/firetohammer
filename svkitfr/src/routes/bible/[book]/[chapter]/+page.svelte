@@ -18,6 +18,7 @@
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import VoteBar from '#lib/components/VoteBar.svelte';
 	import { authState } from '#lib/state/auth.svelte.ts';
+	import { Badge, Button, Card, EmptyState, PageHeader, StatMetric } from '#lib/ui/index.ts';
 	import { formatReaderLabel } from '#lib/utils/format.ts';
 
 	const book = $derived(decodeURIComponent(page.params.book ?? ''));
@@ -133,75 +134,62 @@
 </script>
 
 <div class="space-y-6">
-	<div
-		class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-4"
-	>
-		<div class="flex items-center gap-3">
-			<a href={resolve('/bible')} class="btn btn-subtle px-2.5 py-1 text-xs">← Books</a>
-			<h1 class="text-xl font-semibold tracking-tight">
-				{book}
-				{chapter}
-			</h1>
-		</div>
-
-		<div class="flex items-center gap-2">
+	<PageHeader title={`${book} ${chapter}`} backHref={resolve('/bible')} backLabel="← Books">
+		{#snippet actions()}
 			{#if chapter > 1}
-				<a
+				<Button
+					variant="subtle"
+					size="xs"
 					href={resolve('/bible/[book]/[chapter]', { book, chapter: String(chapter - 1) })}
-					class="btn btn-subtle px-3 py-1 text-xs"
 				>
 					← Ch {chapter - 1}
-				</a>
+				</Button>
 			{/if}
 			{#if totalChapters > 0 && chapter < totalChapters}
-				<a
+				<Button
+					variant="subtle"
+					size="xs"
 					href={resolve('/bible/[book]/[chapter]', { book, chapter: String(chapter + 1) })}
-					class="btn btn-subtle px-3 py-1 text-xs"
 				>
 					Ch {chapter + 1} →
-				</a>
+				</Button>
 			{/if}
-		</div>
-	</div>
+		{/snippet}
+	</PageHeader>
 
 	{#if loading}
-		<p class="text-sm text-[var(--ink-muted)]">Loading {book} {chapter}...</p>
+		<EmptyState variant="muted" message={`Loading ${book} ${chapter}...`} />
 	{:else if errorMsg}
-		<p class="border border-[var(--border-strong)] p-4 text-sm">{errorMsg}</p>
+		<EmptyState variant="error" message={errorMsg} />
 	{:else if chapterData}
 		<div class="grid gap-8 lg:grid-cols-[1fr_360px]">
-			<div class="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+			<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
 				{#each chapterData.verses as item (item.verse)}
 					{@const selected = selectedVerseNum === item.verse}
 					<button
 						type="button"
 						onclick={() => inspectVerse(item.verse)}
-						class="flex w-full cursor-pointer items-start gap-4 px-3 py-3.5 text-left transition-colors {selected
+						class="flex w-full cursor-pointer items-start gap-4 px-4 py-3.5 text-left transition-colors {selected
 							? 'bg-[var(--surface-hover)]'
 							: 'hover:bg-[var(--surface)]'}"
 					>
-						<span
-							class="font-mono-meta mt-1 w-7 shrink-0 text-xs font-semibold text-[var(--ink-muted)]"
-						>
+						<span class="mt-0.5 w-7 shrink-0 text-xs font-bold text-[var(--ink-muted)]">
 							{item.verse}
 						</span>
-						<span class="font-serif-verse flex-1 text-base leading-relaxed">
+						<span class="flex-1 text-base leading-relaxed font-medium">
 							{item.text}
 						</span>
-						<span
-							class="badge-bw shrink-0 {item.recording_count > 0 ? 'badge-bw-solid' : ''}"
-							title="Accepted recordings"
-						>
+						<Badge variant={item.recording_count > 0 ? 'solid' : 'muted'} class="shrink-0">
 							{item.recording_count}
-						</span>
+						</Badge>
 					</button>
 				{/each}
-			</div>
+			</Card>
 
 			<aside class="lg:sticky lg:top-20 lg:self-start">
-				<div class="card-bw p-5">
+				<Card padding="md">
 					{#if selectedVerseNum === null}
-						<p class="text-xs text-[var(--ink-muted)]">
+						<p class="text-xs leading-relaxed text-[var(--ink-muted)]">
 							Select any verse on the left to inspect its accepted recordings, your personal stats,
 							or record it.
 						</p>
@@ -210,48 +198,36 @@
 					{:else if verseDetail}
 						<div class="space-y-4">
 							<div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-								<span class="font-mono-meta text-xs font-semibold uppercase">
+								<span class="ui-label font-bold text-[var(--ink)]">
 									{verseDetail.book}
 									{verseDetail.chapter}:{verseDetail.verse}
 								</span>
-								<span class="badge-bw">
+								<Badge variant="outline">
 									{verseDetail.recording_count} accepted
-								</span>
+								</Badge>
 							</div>
 
-							<p class="font-serif-verse text-sm leading-relaxed text-[var(--ink-secondary)]">
+							<p class="text-sm leading-relaxed text-[var(--ink-secondary)]">
 								“{verseDetail.text}”
 							</p>
 
 							{#if verseStats}
 								<div
-									class="grid grid-cols-2 gap-2 border border-[var(--border)] bg-[var(--surface)] p-3 text-xs"
+									class="grid grid-cols-2 gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3"
 								>
-									<div>
-										<div class="font-mono-meta font-semibold">{verseStats.recording_count}</div>
-										<div class="text-[var(--ink-muted)]">Your Submissions</div>
-									</div>
-									<div>
-										<div class="font-mono-meta font-semibold">{verseStats.listen_count}</div>
-										<div class="text-[var(--ink-muted)]">Your Live Listens</div>
-									</div>
+									<StatMetric value={verseStats.recording_count} label="Your Submissions" />
+									<StatMetric value={verseStats.listen_count} label="Your Live Listens" />
 								</div>
 							{/if}
 
 							{#if randomRec}
 								<div class="space-y-3 border-t border-[var(--border)] pt-4">
 									<div class="flex items-center justify-between">
-										<span class="text-xs font-medium tracking-wide uppercase">
-											Accepted Recording
-										</span>
+										<span class="ui-label">Accepted Recording</span>
 										{#if verseDetail.recording_count > 1}
-											<button
-												type="button"
-												onclick={loadAnotherRandom}
-												class="btn btn-subtle px-2 py-0.5 text-xs"
-											>
+											<Button variant="subtle" size="xs" onclick={loadAnotherRandom}>
 												Another
-											</button>
+											</Button>
 										{/if}
 									</div>
 
@@ -287,18 +263,20 @@
 							{/if}
 
 							<div class="border-t border-[var(--border)] pt-4">
-								<a
+								<Button
+									variant="primary"
+									size="sm"
 									href="{resolve('/record')}?book={encodeURIComponent(
 										verseDetail.book
 									)}&chapter={verseDetail.chapter}&verse={verseDetail.verse}"
-									class="btn btn-primary w-full text-xs"
+									class="w-full"
 								>
 									Record This Verse
-								</a>
+								</Button>
 							</div>
 						</div>
 					{/if}
-				</div>
+				</Card>
 			</aside>
 		</div>
 	{/if}

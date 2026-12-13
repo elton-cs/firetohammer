@@ -7,6 +7,7 @@
 		type VoteResponse
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
+	import { Button } from '#lib/ui/index.ts';
 
 	interface Props {
 		recordingId: string;
@@ -21,6 +22,9 @@
 
 	let busy = $state(false);
 	let errorMsg = $state<string | null>(null);
+
+	const thumbUpPath =
+		'M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z';
 
 	async function handleVote(kind: VoteKind) {
 		if (!authState.user) {
@@ -54,46 +58,87 @@
 	}
 </script>
 
-<div class="flex flex-wrap items-center gap-2">
-	<button
-		type="button"
-		disabled={busy}
-		onclick={() => handleVote('like')}
-		class="btn px-2.5 py-1 text-xs {userVote === 'like' ? 'btn-primary' : 'btn-subtle'}"
-	>
-		<span>Like</span>
-		<span class="font-mono-meta">{likes}</span>
-	</button>
-
-	<button
-		type="button"
-		disabled={busy}
-		onclick={() => handleVote('dislike')}
-		class="btn px-2.5 py-1 text-xs {userVote === 'dislike' ? 'btn-primary' : 'btn-subtle'}"
-	>
-		<span>Dislike</span>
-		<span class="font-mono-meta">{dislikes}</span>
-	</button>
-
-	{#if userVote !== null}
-		<button
-			type="button"
+<div class="flex items-start gap-2">
+	<div class="flex flex-col items-center gap-1">
+		<Button
+			circle
+			size="sm"
+			active={userVote === 'like'}
 			disabled={busy}
-			onclick={() => handleVote(userVote)}
-			class="btn btn-subtle px-2 py-1 text-xs"
+			onclick={() => handleVote('like')}
+			ariaLabel="Like — this recording matches the verse"
+			ariaPressed={userVote === 'like'}
+			title="Like"
 		>
-			Clear
-		</button>
-	{/if}
+			<svg
+				class="h-4 w-4"
+				viewBox="0 0 24 24"
+				fill={userVote === 'like' ? 'currentColor' : 'none'}
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<path d={thumbUpPath} />
+			</svg>
+		</Button>
+		<span class="text-[11px] leading-none text-[var(--ink-muted)]">{likes}</span>
+	</div>
+
+	<div class="flex flex-col items-center gap-1">
+		<Button
+			circle
+			size="sm"
+			active={userVote === 'dislike'}
+			disabled={busy}
+			onclick={() => handleVote('dislike')}
+			ariaLabel="Dislike — this recording does not match the verse"
+			ariaPressed={userVote === 'dislike'}
+			title="Dislike"
+		>
+			<svg
+				class="h-4 w-4"
+				viewBox="0 0 24 24"
+				fill={userVote === 'dislike' ? 'currentColor' : 'none'}
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				aria-hidden="true"
+			>
+				<g transform="translate(0 24) scale(1 -1)"><path d={thumbUpPath} /></g>
+			</svg>
+		</Button>
+		<span class="text-[11px] leading-none text-[var(--ink-muted)]">{dislikes}</span>
+	</div>
 
 	{#if onReport}
-		<button
-			type="button"
-			onclick={handleReportClick}
-			class="btn btn-subtle ml-auto px-2.5 py-1 text-xs"
-		>
-			Report
-		</button>
+		<div class="flex flex-col items-center gap-1">
+			<Button
+				circle
+				size="sm"
+				variant="outline"
+				onclick={handleReportClick}
+				ariaLabel="Report recording"
+				title="Report"
+			>
+				<svg
+					class="h-4 w-4"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+					<path d="M4 22v-7" />
+				</svg>
+			</Button>
+			<span class="text-[11px] leading-none text-[var(--ink-muted)]">Report</span>
+		</div>
 	{/if}
 </div>
 

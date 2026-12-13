@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Button } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	interface Props {
@@ -78,30 +79,43 @@
 		}}
 	></audio>
 
-	<button
-		type="button"
+	<Button
+		circle
+		size={compact ? 'sm' : 'md'}
+		active={playing}
 		onclick={togglePlay}
-		class="btn {playing ? 'btn-primary' : ''} min-w-[68px] px-2.5 py-1 text-xs"
-		aria-label={playing ? 'Pause audio' : 'Play audio'}
+		ariaLabel={playing ? 'Pause audio' : 'Play audio'}
+		title={playing ? 'Pause' : 'Play'}
 	>
-		{playing ? 'Pause' : 'Play'}
-	</button>
+		{#if playing}
+			<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+				<rect x="6" y="4" width="4" height="16" rx="1" />
+				<rect x="14" y="4" width="4" height="16" rx="1" />
+			</svg>
+		{:else}
+			<svg
+				class="h-4 w-4 translate-x-0.5"
+				viewBox="0 0 24 24"
+				fill="currentColor"
+				aria-hidden="true"
+			>
+				<path d="M8 5v14l11-7z" />
+			</svg>
+		{/if}
+	</Button>
 
 	<button
 		type="button"
 		onclick={handleSeek}
 		aria-label="Seek audio"
-		class="group relative flex h-5 flex-1 cursor-pointer items-center"
+		class="group relative flex h-6 flex-1 cursor-pointer items-center"
 	>
-		<span class="block h-[2px] w-full bg-[var(--border)]">
-			<span
-				class="block h-full bg-[var(--ink)] transition-[width] duration-75"
-				style:width="{progressPct}%"
-			></span>
+		<span class="ui-progress-track">
+			<span class="ui-progress-fill block" style:width="{progressPct}%"></span>
 		</span>
 	</button>
 
-	<span class="font-mono-meta text-xs text-[var(--ink-secondary)]">
+	<span class="text-xs font-medium text-[var(--ink-muted)]">
 		{formatDurationMs(currentMs)} / {formatDurationMs(totalMs)}
 	</span>
 </div>

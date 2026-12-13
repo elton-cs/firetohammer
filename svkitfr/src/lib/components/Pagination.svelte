@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { Button } from '#lib/ui/index.ts';
+
 	interface Props {
 		total: number;
 		limit: number;
@@ -15,27 +17,27 @@
 </script>
 
 {#if total > limit}
-	<div class="flex items-center justify-between border-t border-[var(--border)] pt-4">
-		<button
-			type="button"
+	<div class="flex items-center justify-between border-t border-[var(--border)] pt-5">
+		<Button
+			variant="subtle"
+			size="sm"
 			disabled={!hasPrev}
 			onclick={() => onPageChange(Math.max(0, offset - limit))}
-			class="btn btn-subtle px-3 py-1 text-xs"
 		>
-			Previous
-		</button>
+			← Previous
+		</Button>
 
-		<span class="font-mono-meta text-xs text-[var(--ink-secondary)]">
+		<span class="ui-label">
 			Page {currentPage} of {totalPages} · {total} total
 		</span>
 
-		<button
-			type="button"
+		<Button
+			variant="subtle"
+			size="sm"
 			disabled={!hasNext}
 			onclick={() => onPageChange(offset + limit)}
-			class="btn btn-subtle px-3 py-1 text-xs"
 		>
-			Next
-		</button>
+			Next →
+		</Button>
 	</div>
 {/if}

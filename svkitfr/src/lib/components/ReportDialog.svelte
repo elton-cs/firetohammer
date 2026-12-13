@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { reportRecording } from '#lib/api/index.ts';
+	import { Button, Field, Modal } from '#lib/ui/index.ts';
 
 	interface Props {
 		recordingId: string | null;
@@ -39,56 +40,34 @@
 	}
 </script>
 
-{#if recordingId}
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-		role="dialog"
-		aria-modal="true"
-		aria-label="Report recording"
-	>
-		<div class="card-bw w-full max-w-md p-6">
-			<div class="mb-4 flex items-center justify-between border-b border-[var(--border)] pb-3">
-				<h2 class="text-sm font-semibold tracking-wide uppercase">Report Recording</h2>
-				<button type="button" onclick={onClose} class="btn btn-subtle px-2 py-1 text-xs">
-					Close
-				</button>
-			</div>
+<Modal open={Boolean(recordingId)} {onClose} ariaLabel="Report recording" title="Report Recording">
+	{#if done}
+		<p class="mb-5 text-sm text-[var(--ink-secondary)]">
+			Report submitted. Thank you for helping keep recordings accurate.
+		</p>
+		<Button variant="primary" onclick={onClose} class="w-full">Done</Button>
+	{:else}
+		<form onsubmit={submit} class="space-y-4">
+			<Field id="report-reason" label="Reason (optional, max 1000 chars)">
+				<textarea
+					id="report-reason"
+					bind:value={reason}
+					maxlength={1000}
+					rows={3}
+					placeholder="Misread verse, background noise, empty audio..."
+					class="ui-input"></textarea>
+			</Field>
 
-			{#if done}
-				<p class="mb-4 text-sm text-[var(--ink-secondary)]">
-					Report submitted. Thank you for helping keep recordings accurate.
-				</p>
-				<button type="button" onclick={onClose} class="btn btn-primary w-full">Done</button>
-			{:else}
-				<form onsubmit={submit} class="space-y-4">
-					<div>
-						<label
-							for="report-reason"
-							class="mb-1.5 block text-xs font-medium text-[var(--ink-secondary)]"
-						>
-							Reason (optional, max 1000 chars)
-						</label>
-						<textarea
-							id="report-reason"
-							bind:value={reason}
-							maxlength={1000}
-							rows={3}
-							placeholder="Misread verse, background noise, empty audio..."
-							class="input-bw"></textarea>
-					</div>
-
-					{#if errorMsg}
-						<p class="text-xs text-[var(--ink)]">{errorMsg}</p>
-					{/if}
-
-					<div class="flex justify-end gap-2">
-						<button type="button" onclick={onClose} class="btn btn-subtle">Cancel</button>
-						<button type="submit" disabled={busy} class="btn btn-primary">
-							{busy ? 'Submitting...' : 'Submit Report'}
-						</button>
-					</div>
-				</form>
+			{#if errorMsg}
+				<p class="rounded-xl border border-[var(--border-ink)] px-3 py-2 text-xs">{errorMsg}</p>
 			{/if}
-		</div>
-	</div>
-{/if}
+
+			<div class="flex justify-end gap-2">
+				<Button variant="subtle" size="sm" onclick={onClose}>Cancel</Button>
+				<Button type="submit" variant="primary" size="sm" disabled={busy}>
+					{busy ? 'Submitting...' : 'Submit Report'}
+				</Button>
+			</div>
+		</form>
+	{/if}
+</Modal>

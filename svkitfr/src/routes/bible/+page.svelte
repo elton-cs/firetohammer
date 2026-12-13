@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { getBooks, type BookEntry } from '#lib/api/index.ts';
+	import { Card, EmptyState, PageHeader } from '#lib/ui/index.ts';
 
 	let books = $state<BookEntry[]>([]);
 	let loading = $state(true);
@@ -27,44 +28,41 @@
 </script>
 
 <div class="space-y-6">
-	<div
-		class="flex flex-col justify-between gap-4 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end"
+	<PageHeader
+		title="NLT Bible"
+		subtitle="Select a book and chapter to read verses, listen to recordings, or contribute your voice."
 	>
-		<div>
-			<h1 class="text-xl font-semibold tracking-tight">NLT Bible</h1>
-			<p class="mt-1 text-xs text-[var(--ink-secondary)]">
-				Select a book and chapter to read verses, listen to recordings, or contribute your voice.
-			</p>
-		</div>
-		<div class="w-full sm:w-64">
-			<input
-				type="search"
-				bind:value={search}
-				placeholder="Filter books..."
-				class="input-bw"
-				aria-label="Filter Bible books"
-			/>
-		</div>
-	</div>
+		{#snippet actions()}
+			<div class="w-full sm:w-64">
+				<input
+					type="search"
+					bind:value={search}
+					placeholder="Filter books..."
+					class="ui-input ui-input-pill"
+					aria-label="Filter Bible books"
+				/>
+			</div>
+		{/snippet}
+	</PageHeader>
 
 	{#if loading}
-		<p class="text-sm text-[var(--ink-muted)]">Loading canonical books...</p>
+		<EmptyState variant="muted" message="Loading canonical books..." />
 	{:else if errorMsg}
-		<p class="border border-[var(--border-strong)] p-4 text-sm">{errorMsg}</p>
+		<EmptyState variant="error" message={errorMsg} />
 	{:else if filteredBooks.length === 0}
-		<p class="text-sm text-[var(--ink-muted)]">No books match "{search}".</p>
+		<EmptyState variant="muted" message={`No books match "${search}".`} />
 	{:else}
-		<div class="divide-y divide-[var(--border)] border border-[var(--border)]">
+		<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
 			{#each filteredBooks as entry (entry.book)}
 				{@const isOpen = expandedBook === entry.book || search.trim().length > 0}
 				<div>
 					<button
 						type="button"
 						onclick={() => (expandedBook = expandedBook === entry.book ? null : entry.book)}
-						class="flex w-full cursor-pointer items-center justify-between px-4 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
+						class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
 					>
-						<span class="text-sm font-medium">{entry.book}</span>
-						<span class="font-mono-meta text-xs text-[var(--ink-muted)]">
+						<span class="text-sm font-bold">{entry.book}</span>
+						<span class="ui-label">
 							{entry.chapters.length} chapters
 						</span>
 					</button>
@@ -81,7 +79,7 @@
 										chapter: String(chapterNum)
 									})}
 									title="{entry.book} {chapterNum} ({verseCount} verses)"
-									class="font-mono-meta flex h-9 items-center justify-center border border-[var(--border)] bg-[var(--bg)] text-xs transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--inv-bg)] hover:text-[var(--inv-ink)]"
+									class="flex h-9 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] text-xs font-medium transition-colors hover:border-[var(--border-ink)] hover:bg-[var(--inv-bg)] hover:text-[var(--inv-ink)]"
 								>
 									{chapterNum}
 								</a>
@@ -90,6 +88,6 @@
 					{/if}
 				</div>
 			{/each}
-		</div>
+		</Card>
 	{/if}
 </div>

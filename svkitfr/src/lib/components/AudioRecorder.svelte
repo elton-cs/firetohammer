@@ -2,6 +2,7 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { uploadRecording, type CreateRecordingResponse } from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
+	import { Button, Card } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	interface Props {
@@ -164,52 +165,52 @@
 	}
 </script>
 
-<div class="card-bw space-y-4 p-5">
+<Card padding="md" class="space-y-4">
 	<div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-		<span class="text-xs font-semibold tracking-wide uppercase">Audio Recorder (WebM)</span>
-		<span class="font-mono-meta text-xs text-[var(--ink-secondary)]">
+		<span class="ui-label font-bold text-[var(--ink)]">Audio Recorder (WebM)</span>
+		<span class="text-xs text-[var(--ink-muted)]">
 			{formatDurationMs(elapsedMs)} / 01:00 max
 		</span>
 	</div>
 
-	<div class="h-[2px] w-full bg-[var(--border)]">
+	<div class="ui-progress-track">
 		<div
-			class="h-full bg-[var(--ink)] transition-[width] duration-100"
+			class="ui-progress-fill"
 			style:width="{Math.min(100, (elapsedMs / MAX_DURATION_MS) * 100)}%"
 		></div>
 	</div>
 
-	<div class="flex flex-wrap items-center gap-2">
+	<div class="flex flex-wrap items-center gap-3">
 		{#if !recording}
-			<button type="button" onclick={startRecording} class="btn btn-primary">
+			<Button variant="primary" size="md" onclick={startRecording}>
 				{audioBlob ? 'Re-record' : 'Start Recording'}
-			</button>
+			</Button>
 		{:else}
-			<button type="button" onclick={stopRecording} class="btn btn-primary">
-				Stop Recording
-			</button>
-			<span class="font-mono-meta text-xs text-[var(--ink-secondary)]">Recording...</span>
+			<Button variant="danger" size="md" onclick={stopRecording}>Stop Recording</Button>
+			<span class="text-xs font-medium text-[var(--ink-muted)]">Recording...</span>
 		{/if}
 	</div>
 
 	{#if previewUrl && audioBlob}
 		<div class="space-y-3 border-t border-[var(--border)] pt-4">
-			<div class="flex items-center justify-between text-xs text-[var(--ink-secondary)]">
-				<span>Preview</span>
-				<span class="font-mono-meta">{(audioBlob.size / 1024).toFixed(1)} KB</span>
+			<div class="flex items-center justify-between">
+				<span class="ui-label">Preview</span>
+				<span class="text-xs text-[var(--ink-muted)]">{(audioBlob.size / 1024).toFixed(1)} KB</span>
 			</div>
 			<audio src={previewUrl} controls class="w-full"></audio>
-			<button type="button" disabled={uploading} onclick={submit} class="btn btn-primary w-full">
+			<Button variant="primary" size="md" disabled={uploading} onclick={submit} class="w-full">
 				{uploading ? 'Uploading...' : 'Submit Recording'}
-			</button>
+			</Button>
 		</div>
 	{/if}
 
 	{#if errorMsg}
-		<p class="border border-[var(--border-strong)] p-3 text-xs">{errorMsg}</p>
+		<p class="rounded-xl border border-[var(--border-ink)] p-3 text-xs">{errorMsg}</p>
 	{/if}
 
 	{#if successMsg}
-		<p class="border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">{successMsg}</p>
+		<p class="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
+			{successMsg}
+		</p>
 	{/if}
-</div>
+</Card>
