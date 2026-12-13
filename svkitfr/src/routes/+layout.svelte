@@ -132,7 +132,7 @@
 							onclick={() => authState.openModal('login')}
 							class="h-[38px] rounded-xl !px-4 !py-0 text-xs sm:h-[42px] sm:text-sm"
 						>
-							Sign In
+							Login
 						</Button>
 					{/if}
 				</div>

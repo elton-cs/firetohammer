@@ -182,7 +182,7 @@
 			You must be signed in as an administrator to review recordings and reports.
 		</p>
 		{#if !authState.user}
-			<Button variant="primary" onclick={() => authState.openModal('login')}>Sign In</Button>
+			<Button variant="primary" onclick={() => authState.openModal('login')}>Login</Button>
 		{/if}
 	</Card>
 {:else}

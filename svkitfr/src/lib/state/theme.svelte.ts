@@ -4,7 +4,9 @@ class ThemeState {
 	init() {
 		if (typeof window === 'undefined') return;
 		const saved = localStorage.getItem('nlt_theme');
-		this.dark = saved === 'dark';
+		this.dark =
+			saved === 'dark' ||
+			(!saved && (window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false));
 		this.apply();
 	}
 

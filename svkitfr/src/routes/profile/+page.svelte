@@ -131,13 +131,11 @@
 	<EmptyState variant="muted" message="Loading session..." />
 {:else if !authState.user}
 	<Card padding="lg" class="mx-auto max-w-md space-y-4 text-center">
-		<h1 class="text-lg font-bold tracking-wide uppercase">Sign In Required</h1>
+		<h1 class="text-lg font-bold tracking-wide uppercase">Login Required</h1>
 		<p class="text-xs text-[var(--ink-secondary)]">
-			Sign in or create an account to manage your profile, view stats, and track your recordings.
+			Log in or create an account to manage your profile, view stats, and track your recordings.
 		</p>
-		<Button variant="primary" onclick={() => authState.openModal('login')}>
-			Sign In / Register
-		</Button>
+		<Button variant="primary" onclick={() => authState.openModal('login')}>Login / Register</Button>
 	</Card>
 {:else}
 	<div class="space-y-8">
@@ -147,12 +145,7 @@
 			<div class="flex items-center gap-3">
 				<h1 class="text-xl font-bold tracking-wide uppercase">@{authState.user.username}</h1>
 				{#if authState.user?.role === 'admin'}
-					<Badge
-						variant="solid"
-						class="!border-purple-600 !bg-purple-600 !text-white"
-					>
-						ADMIN
-					</Badge>
+					<Badge variant="solid" class="!border-purple-600 !bg-purple-600 !text-white">ADMIN</Badge>
 				{/if}
 			</div>
 
@@ -195,7 +188,13 @@
 				>
 					<div class="col-span-2 sm:col-span-2 md:col-span-1">
 						<Field id="prof-name" label="Public Name">
-							<input id="prof-name" type="text" bind:value={name} maxlength={100} class="ui-input" />
+							<input
+								id="prof-name"
+								type="text"
+								bind:value={name}
+								maxlength={100}
+								class="ui-input"
+							/>
 						</Field>
 					</div>
 

@@ -41,9 +41,19 @@ class AuthState {
 		this.modalOpen = false;
 	}
 
-	async register(req: AuthRequest) {
+	async register(req: AuthRequest, profile?: UpdateProfileRequest) {
 		await apiRegister(req);
-		this.user = await getMe();
+		const hasProfileFields =
+			profile &&
+			(profile.name != null ||
+				profile.age != null ||
+				profile.gender != null ||
+				profile.country != null);
+		if (hasProfileFields) {
+			this.user = await apiUpdateProfile(profile);
+		} else {
+			this.user = await getMe();
+		}
 		this.modalOpen = false;
 	}
 

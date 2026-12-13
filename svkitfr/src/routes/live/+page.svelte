@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
 	import { createVerseStreamSource, getVerse, type StreamVersePayload } from '#lib/api/index.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
@@ -12,9 +13,32 @@
 	let audioEnabled = $state(true);
 	let autoplayBlocked = $state(false);
 	let audioEl = $state<HTMLAudioElement | null>(null);
+	let audioCurrentSec = $state(0);
+	let audioDurationSec = $state(0);
 	let lastPlayedKey = '';
 	let streamReceivedAt = 0;
 	let playAbort: AbortController | null = null;
+	let rafId: number | null = null;
+
+	function stopProgressLoop() {
+		if (rafId !== null) {
+			cancelAnimationFrame(rafId);
+			rafId = null;
+		}
+	}
+
+	function startProgressLoop() {
+		stopProgressLoop();
+		const tick = () => {
+			if (!audioEl || audioEl.paused || audioEl.ended) {
+				rafId = null;
+				return;
+			}
+			audioCurrentSec = audioEl.currentTime;
+			rafId = requestAnimationFrame(tick);
+		};
+		rafId = requestAnimationFrame(tick);
+	}
 
 	const recordHref = $derived(
 		current
@@ -30,6 +54,19 @@
 	);
 	const recordLabel = $derived(hasRecording ? 'FAN THIS FLAME' : 'LIGHT THIS FIRE');
 	const listenersCount = $derived(statsState.stats?.online_users ?? null);
+	const readerSubtitle = $derived.by(() => {
+		const reader = current?.recording?.reader;
+		if (!reader) return null;
+		const name = reader.name?.trim() || `Reader ${reader.id.slice(0, 6)}`;
+		const country = reader.country?.trim();
+		return country ? `${name}, ${country}` : name;
+	});
+	const audioProgressPct = $derived.by(() => {
+		if (!current?.recording) return 0;
+		const total = audioDurationSec > 0 ? audioDurationSec : current.recording.duration_ms / 1000;
+		if (total <= 0) return 0;
+		return Math.min(100, Math.max(0, (audioCurrentSec / total) * 100));
+	});
 
 	$effect(() => {
 		const verse = current;
@@ -71,6 +108,7 @@
 		};
 
 		return () => {
+			stopProgressLoop();
 			playAbort?.abort();
 			source.close();
 		};
@@ -141,15 +179,22 @@
 		if (!audioEl) return;
 
 		if (!audioEnabled || !rec || !verse) {
+			stopProgressLoop();
 			playAbort?.abort();
 			audioEl.pause();
-			if (!rec) lastPlayedKey = '';
+			if (!rec) {
+				lastPlayedKey = '';
+				audioCurrentSec = 0;
+				audioDurationSec = 0;
+			}
 			return;
 		}
 
 		const key = `${verse.book}:${verse.chapter}:${verse.verse}:${rec.id}`;
 		if (lastPlayedKey !== key) {
 			lastPlayedKey = key;
+			audioDurationSec = rec.duration_ms / 1000;
+			audioCurrentSec = currentElapsedSec();
 			startAudioForCurrent(rec);
 		}
 	});
@@ -172,7 +217,29 @@
 	</title>
 </svelte:head>
 
-<audio bind:this={audioEl} preload="auto"></audio>
+<audio
+	bind:this={audioEl}
+	preload="auto"
+	onloadedmetadata={() => {
+		if (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+			audioDurationSec = audioEl.duration;
+		}
+	}}
+	onplay={startProgressLoop}
+	onplaying={startProgressLoop}
+	onpause={stopProgressLoop}
+	onseeked={() => {
+		if (audioEl) {
+			audioCurrentSec = audioEl.currentTime;
+		}
+	}}
+	onended={() => {
+		stopProgressLoop();
+		if (audioDurationSec > 0) {
+			audioCurrentSec = audioDurationSec;
+		}
+	}}
+></audio>
 
 <div class="flex flex-1 flex-col">
 	<div class="flex flex-1 items-center justify-center">
@@ -206,6 +273,30 @@
 	</div>
 
 	<footer class="relative flex flex-col items-center pt-6 pb-7">
+		{#if current?.recording}
+			<div class="w-full" transition:fade={{ duration: 250 }}>
+				<div
+					class="ui-progress-track mb-3"
+					role="progressbar"
+					aria-label="Audio playback progress"
+					aria-valuemin={0}
+					aria-valuemax={100}
+					aria-valuenow={Math.round(audioProgressPct)}
+				>
+					<div class="ui-progress-fill !transition-none" style:width="{audioProgressPct}%"></div>
+				</div>
+				{#if readerSubtitle}
+					<p class="mb-3 text-center text-sm text-[var(--ink-secondary)] italic">
+						<a
+							href={resolve('/users/[id]', { id: current.recording.reader.id })}
+							class="hover:text-[var(--ink)] hover:underline"
+						>
+							{readerSubtitle}
+						</a>
+					</p>
+				{/if}
+			</div>
+		{/if}
 		<div class="flex min-h-12 w-full items-center justify-between gap-3">
 			<StatBadge icon="listeners" value={listenersCount} />
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
