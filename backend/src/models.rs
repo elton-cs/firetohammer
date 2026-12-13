@@ -112,16 +112,18 @@ impl VoteKind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FeedSort {
     Newest,
-    MostLiked,
+    Popular,
+    Random,
 }
 
 impl FeedSort {
     pub fn parse(s: Option<&str>) -> Result<Self, AppError> {
         match s.unwrap_or("newest") {
             "newest" => Ok(Self::Newest),
-            "most_liked" => Ok(Self::MostLiked),
+            "popular" => Ok(Self::Popular),
+            "random" => Ok(Self::Random),
             _ => Err(AppError::BadRequest(
-                "sort must be 'newest' or 'most_liked'".into(),
+                "sort must be 'newest', 'popular', or 'random'".into(),
             )),
         }
     }

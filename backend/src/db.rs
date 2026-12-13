@@ -725,7 +725,8 @@ impl Db {
 
         let order_clause = match sort {
             FeedSort::Newest => "r.created_at DESC, r.rowid DESC",
-            FeedSort::MostLiked => "likes DESC, r.created_at DESC, r.rowid DESC",
+            FeedSort::Popular => "likes DESC, r.created_at DESC, r.rowid DESC",
+            FeedSort::Random => "RANDOM()",
         };
         let sql = format!(
             "SELECT

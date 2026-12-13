@@ -669,7 +669,7 @@ async fn recordings_feedback_admin_and_cascade_delete_verify_sqlite_state() {
     let (st, _, feed) = app
         .json_req(
             Method::GET,
-            "/api/recordings/feed?sort=most_liked",
+            "/api/recordings/feed?sort=popular",
             Some(&u2_cookie),
             None,
         )

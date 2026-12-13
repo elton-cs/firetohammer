@@ -717,11 +717,11 @@ async fn feed_feedback_random_recording_and_admin_review() {
         .await;
     assert_eq!(st, StatusCode::OK);
 
-    // Feed shows both pending, sorted by most_liked puts id1 first, user_vote populated
+    // Feed shows both pending, sorted by popular puts id1 first, user_vote populated
     let (st, _, feed) = app
         .json_req(
             Method::GET,
-            "/api/recordings/feed?sort=most_liked&limit=10&offset=0",
+            "/api/recordings/feed?sort=popular&limit=10&offset=0",
             Some(&u1_cookie),
             None,
         )
@@ -733,6 +733,19 @@ async fn feed_feedback_random_recording_and_admin_review() {
     assert_eq!(feed["items"][0]["user_vote"], "like");
     assert_eq!(feed["items"][1]["id"], id2);
     assert_eq!(feed["items"][1]["reports"], 2);
+
+    // Feed sorted by random returns all pending items
+    let (st, _, random_feed) = app
+        .json_req(
+            Method::GET,
+            "/api/recordings/feed?sort=random&limit=10&offset=0",
+            Some(&u1_cookie),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(random_feed["total"], 2);
+    assert_eq!(random_feed["items"].as_array().unwrap().len(), 2);
 
     // Admin list recordings filters & sorts
     let (st, _, admin_list) = app
