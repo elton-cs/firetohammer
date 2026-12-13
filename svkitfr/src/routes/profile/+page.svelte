@@ -164,13 +164,7 @@
 					</h2>
 
 					<Field id="prof-name" label="Name">
-						<input
-							id="prof-name"
-							type="text"
-							bind:value={name}
-							maxlength={100}
-							class="ui-input ui-input-pill"
-						/>
+						<input id="prof-name" type="text" bind:value={name} maxlength={100} class="ui-input" />
 					</Field>
 
 					<div class="grid grid-cols-2 gap-3">
@@ -181,11 +175,11 @@
 								min={0}
 								max={150}
 								bind:value={age}
-								class="ui-input ui-input-pill"
+								class="ui-input"
 							/>
 						</Field>
 						<Field id="prof-gender" label="Gender">
-							<select id="prof-gender" bind:value={gender} class="ui-input ui-input-pill">
+							<select id="prof-gender" bind:value={gender} class="ui-input">
 								<option value="">Unset</option>
 								<option value="male">Male</option>
 								<option value="female">Female</option>
@@ -200,15 +194,15 @@
 							bind:value={country}
 							maxlength={100}
 							placeholder="US"
-							class="ui-input ui-input-pill"
+							class="ui-input"
 						/>
 					</Field>
 
 					{#if saveErr}
-						<p class="rounded-xl border border-[var(--border-ink)] p-2.5 text-xs">{saveErr}</p>
+						<p class="rounded-lg border border-[var(--border-ink)] p-2.5 text-xs">{saveErr}</p>
 					{/if}
 					{#if saveMsg}
-						<p class="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs">
+						<p class="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-2.5 text-xs">
 							{saveMsg}
 						</p>
 					{/if}
@@ -276,7 +270,7 @@
 								</p>
 
 								{#if rec.rejection_reason}
-									<p class="rounded-xl border border-[var(--border-ink)] p-2.5 text-xs">
+									<p class="rounded-lg border border-[var(--border-ink)] p-2.5 text-xs">
 										Rejection reason: {rec.rejection_reason}
 									</p>
 								{/if}

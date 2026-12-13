@@ -46,7 +46,7 @@
 </script>
 
 <span
-	class="inline-flex items-center justify-between gap-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-2 text-sm font-bold text-[var(--ink)] {label
+	class="inline-flex items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-2 text-sm font-bold text-[var(--ink)] {label
 		? ''
 		: 'min-w-20 sm:min-w-28'} {flip ? 'flex-row-reverse' : ''}"
 	title={defaultTitle}
@@ -79,7 +79,9 @@
 			stroke-linejoin="round"
 			aria-hidden="true"
 		>
-			<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+			<path
+				d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
+			/>
 		</svg>
 	{:else if icon === 'my-flames'}
 		<svg
@@ -92,7 +94,9 @@
 			stroke-linejoin="round"
 			aria-hidden="true"
 		>
-			<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+			<path
+				d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+			/>
 		</svg>
 	{:else if icon === 'our-fires'}
 		<svg
@@ -105,7 +109,9 @@
 			stroke-linejoin="round"
 			aria-hidden="true"
 		>
-			<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4" />
+			<path
+				d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"
+			/>
 			<path d="m4 21 16-3" />
 			<path d="m4 18 16 3" />
 		</svg>
@@ -129,8 +135,7 @@
 		<span class="text-xs font-medium text-[var(--ink-muted)] uppercase">{label}</span>
 	{/if}
 	<span class="shrink-0 whitespace-nowrap">
-		{value === null ? '–' : formatCount(value)}{#if total !== undefined} / {total === null
-				? '–'
-				: formatCount(total)}{/if}
+		{value === null ? '–' : formatCount(value)}{#if total !== undefined}
+			/ {total === null ? '–' : formatCount(total)}{/if}
 	</span>
 </span>

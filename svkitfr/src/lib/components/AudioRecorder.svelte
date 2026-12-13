@@ -205,11 +205,11 @@
 	{/if}
 
 	{#if errorMsg}
-		<p class="rounded-xl border border-[var(--border-ink)] p-3 text-xs">{errorMsg}</p>
+		<p class="rounded-lg border border-[var(--border-ink)] p-3 text-xs">{errorMsg}</p>
 	{/if}
 
 	{#if successMsg}
-		<p class="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
+		<p class="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
 			{successMsg}
 		</p>
 	{/if}

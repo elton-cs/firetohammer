@@ -166,7 +166,9 @@
 
 <svelte:head>
 	<title>
-		{current ? `${current.book.toUpperCase()} ${current.chapter}:${current.verse}` : 'Hammer to Fire'}
+		{current
+			? `${current.book.toUpperCase()} ${current.chapter}:${current.verse}`
+			: 'Hammer to Fire'}
 	</title>
 </svelte:head>
 
@@ -187,7 +189,8 @@
 						})}
 						class="hover:text-[var(--ink)] hover:underline"
 					>
-						{current.book} {current.chapter}:{current.verse}
+						{current.book}
+						{current.chapter}:{current.verse}
 					</a>
 				</p>
 			{:else if streamError}
@@ -196,9 +199,7 @@
 
 			{#if autoplayBlocked && current?.recording}
 				<div class="mt-6">
-					<Button variant="primary" size="sm" onclick={enableLiveAudio}>
-						LISTEN LIVE
-					</Button>
+					<Button variant="primary" size="sm" onclick={enableLiveAudio}>LISTEN LIVE</Button>
 				</div>
 			{/if}
 		</div>
@@ -210,7 +211,7 @@
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<a
 				href={recordHref}
-				class="inline-flex min-w-20 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2 text-sm font-bold text-[var(--ink-muted)] transition-colors hover:border-[var(--border-ink)] hover:bg-[var(--inv-bg)] hover:text-[var(--inv-ink)] sm:min-w-28"
+				class="inline-flex min-w-20 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2 text-sm font-bold text-[var(--ink-muted)] transition-colors hover:border-[var(--border-ink)] hover:bg-[var(--inv-bg)] hover:text-[var(--inv-ink)] sm:min-w-28"
 				aria-label={hasRecording ? 'Fan this flame' : 'Light this fire'}
 			>
 				{recordLabel}

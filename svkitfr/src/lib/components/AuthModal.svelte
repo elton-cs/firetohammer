@@ -62,7 +62,7 @@
 				required
 				maxlength={64}
 				autocomplete="username"
-				class="ui-input ui-input-pill"
+				class="ui-input"
 			/>
 		</Field>
 
@@ -74,12 +74,12 @@
 				required
 				maxlength={256}
 				autocomplete={authState.modalMode === 'login' ? 'current-password' : 'new-password'}
-				class="ui-input ui-input-pill"
+				class="ui-input"
 			/>
 		</Field>
 
 		{#if errorMsg}
-			<p class="rounded-xl border border-[var(--border-ink)] px-3 py-2 text-xs">
+			<p class="rounded-lg border border-[var(--border-ink)] px-3 py-2 text-xs">
 				{errorMsg}
 			</p>
 		{/if}

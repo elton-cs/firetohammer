@@ -21,7 +21,7 @@
 
 {#if variant === 'error'}
 	<div
-		class="flex flex-col items-center justify-center gap-4 rounded-2xl border border-[var(--border-ink)] p-6 text-center"
+		class="flex flex-col items-center justify-center gap-4 rounded-xl border border-[var(--border-ink)] p-6 text-center"
 	>
 		<p class="text-sm text-[var(--ink)]">{message}</p>
 		{#if actionLabel && (onAction || actionHref)}

@@ -208,7 +208,7 @@
 						id="adm-status"
 						bind:value={status}
 						onchange={() => (recOffset = 0)}
-						class="ui-input ui-input-pill"
+						class="ui-input"
 					>
 						<option value="pending">Pending</option>
 						<option value="accepted">Accepted</option>
@@ -217,12 +217,7 @@
 				</Field>
 
 				<Field id="adm-sort" label="Sort">
-					<select
-						id="adm-sort"
-						bind:value={sort}
-						onchange={() => (recOffset = 0)}
-						class="ui-input ui-input-pill"
-					>
+					<select id="adm-sort" bind:value={sort} onchange={() => (recOffset = 0)} class="ui-input">
 						<option value="newest">Newest</option>
 						<option value="oldest">Oldest</option>
 						<option value="likes_desc">Most Likes</option>
@@ -239,7 +234,7 @@
 						bind:value={minLikes}
 						oninput={() => (recOffset = 0)}
 						placeholder="0"
-						class="ui-input ui-input-pill"
+						class="ui-input"
 					/>
 				</Field>
 
@@ -251,7 +246,7 @@
 						bind:value={minDislikes}
 						oninput={() => (recOffset = 0)}
 						placeholder="0"
-						class="ui-input ui-input-pill"
+						class="ui-input"
 					/>
 				</Field>
 
@@ -263,7 +258,7 @@
 						bind:value={minReports}
 						oninput={() => (recOffset = 0)}
 						placeholder="0"
-						class="ui-input ui-input-pill"
+						class="ui-input"
 					/>
 				</Field>
 			</Card>

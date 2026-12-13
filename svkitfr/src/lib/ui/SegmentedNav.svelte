@@ -21,8 +21,8 @@
 
 	const segmentBase = $derived(
 		size === 'sm'
-			? 'rounded-full px-3 py-1 text-center text-xs transition-colors whitespace-nowrap'
-			: 'rounded-full px-4 py-1.5 text-center text-xs sm:text-sm transition-colors whitespace-nowrap'
+			? 'rounded-lg px-3 py-1 text-center text-xs transition-colors whitespace-nowrap'
+			: 'rounded-lg px-4 py-1.5 text-center text-xs sm:text-sm transition-colors whitespace-nowrap'
 	);
 	const activeClass = $derived(`${segmentBase} bg-[var(--inv-bg)] font-bold text-[var(--inv-ink)]`);
 	const inactiveClass = $derived(
@@ -31,7 +31,7 @@
 </script>
 
 <nav
-	class="inline-grid auto-cols-fr grid-flow-col items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] p-1 {className}"
+	class="inline-grid auto-cols-fr grid-flow-col items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-1 {className}"
 	aria-label={ariaLabel}
 >
 	{#each items as item (item.id)}

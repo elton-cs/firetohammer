@@ -37,7 +37,7 @@
 	}: Props = $props();
 
 	const base =
-		'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+		'inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40';
 
 	const sizeMap: Record<Size, string> = {
 		xs: 'px-2.5 py-1 text-xs',

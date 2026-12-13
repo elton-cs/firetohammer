@@ -59,7 +59,7 @@
 			</Field>
 
 			{#if errorMsg}
-				<p class="rounded-xl border border-[var(--border-ink)] px-3 py-2 text-xs">{errorMsg}</p>
+				<p class="rounded-lg border border-[var(--border-ink)] px-3 py-2 text-xs">{errorMsg}</p>
 			{/if}
 
 			<div class="flex justify-end gap-2">

@@ -74,20 +74,20 @@ body {
 
 .ui-card {
 	border: 1px solid var(--border);
-	border-radius: 1rem;
+	border-radius: 0.75rem;
 	background-color: var(--bg);
 }
 
 .ui-card-modal {
 	border: 1px solid var(--border-strong);
-	border-radius: 1.5rem;
+	border-radius: 0.75rem;
 	background-color: var(--bg);
 }
 
 .ui-input {
 	width: 100%;
 	border: 1px solid var(--border-strong);
-	border-radius: 0.75rem;
+	border-radius: 0.5rem;
 	background-color: var(--bg);
 	color: var(--ink);
 	padding: 0.55rem 0.875rem;
@@ -100,17 +100,11 @@ body {
 	border-color: var(--border-ink);
 }
 
-.ui-input-pill {
-	border-radius: 9999px;
-	padding-left: 1rem;
-	padding-right: 1rem;
-}
-
 .ui-progress-track {
 	height: 2px;
 	width: 100%;
 	overflow: hidden;
-	border-radius: 9999px;
+	border-radius: 2px;
 	background-color: var(--border);
 }
 

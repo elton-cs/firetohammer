@@ -458,14 +458,14 @@
 	});
 
 	const circleBtn =
-		'grid shrink-0 cursor-pointer place-items-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+		'grid shrink-0 cursor-pointer place-items-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40';
 	const filledCircle = `${circleBtn} h-12 w-12 bg-[var(--inv-bg)] text-[var(--inv-ink)] hover:bg-[var(--inv-hover)]`;
 	const recordCircle = `${circleBtn} h-12 w-12 bg-[var(--inv-bg)] text-[var(--inv-ink)] hover:bg-[var(--inv-hover)]`;
 	const recordingCircle = `${circleBtn} h-12 w-12 bg-[var(--bg)] text-[var(--ink)] ring-1 ring-[var(--border-ink)] animate-pulse`;
 	const submittingCircle = `${filledCircle} animate-pulse`;
 	const outlineCircle = `${circleBtn} h-12 w-12 border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--border-ink)]`;
 	const selectClass =
-		'appearance-none rounded-full border border-[var(--border-strong)] bg-[var(--bg)] py-2 text-sm text-[var(--ink)] uppercase outline-none focus:border-[var(--border-ink)] disabled:opacity-40';
+		'appearance-none rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] py-2 text-sm text-[var(--ink)] uppercase outline-none focus:border-[var(--border-ink)] disabled:opacity-40';
 </script>
 
 <svelte:head>
@@ -507,12 +507,12 @@
 			<div
 				role="dialog"
 				aria-label="Choose verse"
-				class="relative mx-auto mb-5 w-full max-w-md rounded-3xl border border-[var(--border-strong)] bg-[var(--bg)] p-6"
+				class="relative mx-auto mb-5 w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-6"
 			>
 				<button
 					type="button"
 					onclick={cancelVersePicker}
-					class="absolute top-3 right-3 grid h-8 w-8 cursor-pointer place-items-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--border-ink)]"
+					class="absolute top-3 right-3 grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--border-ink)]"
 					aria-label="Cancel"
 					title="Cancel"
 				>
@@ -622,7 +622,7 @@
 							type="button"
 							onclick={randomizeDraft}
 							disabled={randomizing || recState === 'recording'}
-							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-bold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--border-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-bold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--border-ink)] disabled:cursor-not-allowed disabled:opacity-40"
 							aria-label="Randomize verse"
 						>
 							{randomizing ? 'Randomizing…' : 'Randomize'}
@@ -630,7 +630,7 @@
 						<button
 							type="button"
 							onclick={confirmVersePicker}
-							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-full bg-[var(--inv-bg)] px-4 text-[var(--inv-ink)] transition-colors hover:bg-[var(--inv-hover)] disabled:cursor-not-allowed disabled:opacity-40"
+							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg bg-[var(--inv-bg)] px-4 text-[var(--inv-ink)] transition-colors hover:bg-[var(--inv-hover)] disabled:cursor-not-allowed disabled:opacity-40"
 							aria-label="Confirm verse"
 							title="Confirm"
 						>
@@ -763,7 +763,9 @@
 			/>
 		</div>
 
-		<p class="pointer-events-none absolute inset-x-0 bottom-0 h-5 text-center text-sm text-[var(--ink-muted)]">
+		<p
+			class="pointer-events-none absolute inset-x-0 bottom-0 h-5 text-center text-sm text-[var(--ink-muted)]"
+		>
 			{statusLine}
 		</p>
 	</footer>

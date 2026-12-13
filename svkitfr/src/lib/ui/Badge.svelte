@@ -26,13 +26,13 @@
 
 <span
 	{title}
-	class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold tracking-wide uppercase {variantMap[
+	class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-bold tracking-wide uppercase {variantMap[
 		variant
 	]} {className}"
 >
 	{#if dot}
 		<span
-			class="inline-block h-1.5 w-1.5 rounded-full {variant === 'solid'
+			class="inline-block h-1.5 w-1.5 rounded-[2px] {variant === 'solid'
 				? 'bg-[var(--inv-ink)]'
 				: 'bg-[var(--ink)]'}"
 		></span>
