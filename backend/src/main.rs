@@ -7,22 +7,63 @@ use backend::{
     models::Role,
     stream::{DEFAULT_VERSE_DURATION_MS, VerseStreamHub},
 };
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
+fn load_env_file(path: &Path) -> HashMap<String, String> {
+    let mut map = HashMap::new();
+    let Ok(contents) = std::fs::read_to_string(path) else {
+        return map;
+    };
+    for raw_line in contents.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let line = line.strip_prefix("export ").unwrap_or(line).trim_start();
+        let Some((k, v)) = line.split_once('=') else {
+            continue;
+        };
+        let key = k.trim();
+        if key.is_empty() {
+            continue;
+        }
+        let mut val = v.trim();
+        if (val.starts_with('"') && val.ends_with('"') && val.len() >= 2)
+            || (val.starts_with('\'') && val.ends_with('\'') && val.len() >= 2)
+        {
+            val = &val[1..val.len() - 1];
+        }
+        if !val.is_empty() {
+            map.insert(key.to_string(), val.to_string());
+        }
+    }
+    map
+}
+
+fn env_var(key: &str, file_env: &HashMap<String, String>) -> Option<String> {
+    std::env::var(key)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .or_else(|| file_env.get(key).cloned())
+}
 
 #[tokio::main]
 async fn main() {
-    let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "0.0.0.0:3000".to_string());
-    let db_path =
-        PathBuf::from(std::env::var("DATABASE_PATH").unwrap_or_else(|_| "data/app.db".to_string()));
-    let audio_dir =
-        PathBuf::from(std::env::var("AUDIO_DIR").unwrap_or_else(|_| "data/audio".to_string()));
-    let bible_path = std::env::var("BIBLE_DATA_PATH").ok().map(PathBuf::from);
-    let cookie_secure = matches!(
-        std::env::var("COOKIE_SECURE").as_deref(),
-        Ok("1") | Ok("true") | Ok("TRUE")
+    let file_env = load_env_file(Path::new(".env.prod"));
+    let bind_addr = env_var("BIND_ADDR", &file_env).unwrap_or_else(|| "0.0.0.0:3000".to_string());
+    let db_path = PathBuf::from(
+        env_var("DATABASE_PATH", &file_env).unwrap_or_else(|| "data/app.db".to_string()),
     );
-    let cors_origins: Vec<String> = std::env::var("CORS_ORIGIN")
+    let audio_dir =
+        PathBuf::from(env_var("AUDIO_DIR", &file_env).unwrap_or_else(|| "data/audio".to_string()));
+    let bible_path = env_var("BIBLE_DATA_PATH", &file_env).map(PathBuf::from);
+    let cookie_secure = matches!(
+        env_var("COOKIE_SECURE", &file_env).as_deref(),
+        Some("1") | Some("true") | Some("TRUE")
+    );
+    let cors_origins: Vec<String> = env_var("CORS_ORIGIN", &file_env)
         .unwrap_or_default()
         .split(',')
         .map(|s| s.trim().trim_end_matches('/').to_string())
@@ -66,9 +107,9 @@ async fn main() {
     };
     let password_cfg = PasswordConfig::production();
 
-    if let (Ok(admin_user_raw), Ok(admin_pass)) = (
-        std::env::var("ADMIN_USERNAME"),
-        std::env::var("ADMIN_PASSWORD"),
+    if let (Some(admin_user_raw), Some(admin_pass)) = (
+        env_var("ADMIN_USERNAME", &file_env),
+        env_var("ADMIN_PASSWORD", &file_env),
     ) {
         let admin_user = admin_user_raw.trim();
         assert!(

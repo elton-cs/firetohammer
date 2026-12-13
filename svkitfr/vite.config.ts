@@ -1,9 +1,21 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { svelteDevtools } from '@sveltejs/vite-devtools-svelte';
 import tailwindcss from '@tailwindcss/vite';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
+
+if (fs.existsSync(path.resolve(process.cwd(), '.env.prod'))) {
+	const prodEnv = loadEnv('prod', process.cwd(), 'VITE_');
+	for (const [key, value] of Object.entries(prodEnv)) {
+		if (value && !process.env[key]) {
+			process.env[key] = value;
+		}
+	}
+}
 
 export default defineConfig({
 	plugins: [
