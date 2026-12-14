@@ -1,6 +1,6 @@
-# Hammer to Fire — Frontend (`svkitfr`)
+# Fire to Hammer — Frontend (`svkitfr`)
 
-Static SvelteKit SPA for **Hammer to Fire**, an audio Bible recording and live listening platform (NLT).
+Static SvelteKit SPA for **Fire to Hammer**, an audio Bible recording and live listening platform (NLT).
 
 ## Pages
 

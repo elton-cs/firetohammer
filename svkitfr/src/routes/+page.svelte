@@ -4,13 +4,13 @@
 </script>
 
 <svelte:head>
-	<title>HAMMER TO FIRE</title>
+	<title>FIRE TO HAMMER</title>
 </svelte:head>
 
 <main
 	class="flex h-dvh flex-col items-center justify-center bg-[var(--bg)] px-6 text-center text-[var(--ink)]"
 >
-	<h1 class="text-5xl font-bold tracking-wide uppercase md:text-6xl">Hammer to Fire</h1>
+	<h1 class="text-5xl font-bold tracking-wide uppercase md:text-6xl">Fire to Hammer</h1>
 
 	<blockquote class="mt-8 max-w-2xl">
 		<p class="text-xl leading-relaxed text-[var(--ink-muted)]">

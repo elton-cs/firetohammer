@@ -51,7 +51,7 @@
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
-	<title>Hammer to Fire — Minimal Bible Audio</title>
+	<title>Fire to Hammer — Minimal Bible Audio</title>
 </svelte:head>
 
 {#if isLanding}
@@ -64,7 +64,7 @@
 			>
 				<div class="flex items-center gap-3 justify-self-start">
 					<a href={resolve('/')} class="text-base font-bold tracking-wide uppercase">
-						Hammer to Fire
+						Fire to Hammer
 					</a>
 				</div>
 

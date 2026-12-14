@@ -218,7 +218,7 @@
 	<title>
 		{current
 			? `${current.book.toUpperCase()} ${current.chapter}:${current.verse}`
-			: 'Hammer to Fire'}
+			: 'Fire to Hammer'}
 	</title>
 </svelte:head>
 
