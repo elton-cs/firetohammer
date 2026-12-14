@@ -1,56 +1,56 @@
-# sv
+# Hammer to Fire — Frontend (`svkitfr`)
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Static SvelteKit SPA for **Hammer to Fire**, an audio Bible recording and live listening platform (NLT).
 
-## Creating a project
+## Pages
 
-If you're seeing this, you've probably already done this step. Congrats!
+- **`/live`** — Synchronized live verse stream over SSE (`/api/verses/stream`) with live audio playback.
+- **`/record`** — Browser `.webm` audio recorder for Bible verses (with random unrecorded verse picker).
+- **`/read` & `/read/[book]/[chapter]`** — Bible reader by book and chapter with verse-level recording playback.
+- **`/feed`** — Community feed of accepted recordings with sorting, voting, and reporting.
+- **`/profile` & `/users/[id]`** — User profile, recording management, and listening stats.
+- **`/admin`** — Admin panel for moderating recordings, resolving reports, and setting the live **Listen Range**.
 
-```sh
-# create a new project
-npx sv create my-app
-```
+## Stack
 
-To recreate this project with the same configuration:
+- **Svelte 5** (runes mode) + **SvelteKit** (`ssr = false`, `@sveltejs/adapter-static`)
+- **Tailwind CSS v4**
+- **Bun** + **Vite**
 
-```sh
-# recreate this project
-bun x sv@1.9.0 create --template minimal --types ts --add prettier eslint vitest="usages:unit,component" playwright="demo:yes" tailwindcss="plugins:none" devtools="plugins:rolldown,vite,vitest" ai-tools="ide:gemini,opencode,pi+tools:mcp,svelte-code-writer,svelte-core-bestpractices,svelte-file-editor+mcpSetup:local+agentsMd:yes+optInSkills:none" --install bun svkitfr
-```
+## Local Development
 
-## Adding features
-
-Add features to your project with `sv add`:
-
-```sh
-npx sv add
-```
-
-For example, to add Tailwind CSS:
+Start the Rust backend on `127.0.0.1:3000`, then run:
 
 ```sh
-npx sv add tailwindcss
+bun install
+bun run dev
 ```
 
-## Developing
+In development, Vite proxies `/api/*` requests to `http://127.0.0.1:3000`.
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+## Environment & Production Build
+
+See [`.env.example`](./.env.example):
+
+- `VITE_API_BASE_URL` — Backend origin for production builds (e.g. `https://backend.mydomain.com`). Leave empty locally to use the Vite proxy.
+- If a `.env.prod` file exists in `svkitfr/`, `vite.config.ts` loads `VITE_*` variables from it automatically during builds.
+
+Build the static SPA (outputs to `build/`):
 
 ```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+bun run build
 ```
 
-## Building
-
-To create a production version of your app:
+Type-check and lint:
 
 ```sh
-npm run build
+bun run check
+bun run lint
 ```
 
-You can preview the production build with `npm run preview`.
+### Cloudflare Pages
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+- **Root directory**: `svkitfr`
+- **Build command**: `bun run build`
+- **Build output directory**: `build`
+- **Environment variable**: `VITE_API_BASE_URL=https://backend.mydomain.com`
