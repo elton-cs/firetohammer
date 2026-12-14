@@ -49,9 +49,26 @@ fn env_var(key: &str, file_env: &HashMap<String, String>) -> Option<String> {
         .or_else(|| file_env.get(key).cloned())
 }
 
+fn load_prod_env() -> HashMap<String, String> {
+    let mut candidates = vec![PathBuf::from(".env.prod")];
+    if let Ok(exe) = std::env::current_exe()
+        && let Some(dir) = exe.parent()
+    {
+        candidates.push(dir.join(".env.prod"));
+    }
+
+    for path in candidates {
+        if path.is_file() {
+            println!("Loaded environment from {}", path.display());
+            return load_env_file(&path);
+        }
+    }
+    HashMap::new()
+}
+
 #[tokio::main]
 async fn main() {
-    let file_env = load_env_file(Path::new(".env.prod"));
+    let file_env = load_prod_env();
     let bind_addr = env_var("BIND_ADDR", &file_env).unwrap_or_else(|| "0.0.0.0:3000".to_string());
     let db_path = PathBuf::from(
         env_var("DATABASE_PATH", &file_env).unwrap_or_else(|| "data/app.db".to_string()),
