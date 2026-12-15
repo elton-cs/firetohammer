@@ -126,7 +126,13 @@ impl TestApp {
                 Method::POST,
                 "/api/auth/register",
                 None,
-                Some(json!({ "username": username, "password": password })),
+                Some(json!({
+                    "username": username,
+                    "password": password,
+                    "name": username,
+                    "gender": "male",
+                    "country": "United States"
+                })),
             )
             .await;
         assert_eq!(status, StatusCode::CREATED);
@@ -191,16 +197,33 @@ async fn auth_and_profile_lifecycle() {
     let (st, _, _) = app.json_req(Method::GET, "/api/auth/me", None, None).await;
     assert_eq!(st, StatusCode::UNAUTHORIZED);
 
-    // Invalid register inputs -> 400
+    // Invalid register inputs -> 400 (empty/invalid values) or 422 (missing required fields)
+    for bad_payload in [
+        json!({ "username": "   ", "password": "pw", "name": "Alice", "gender": "female", "country": "United States" }),
+        json!({ "username": "alice", "password": "", "name": "Alice", "gender": "female", "country": "United States" }),
+        json!({ "username": "alice", "password": "pw", "name": "   ", "gender": "female", "country": "United States" }),
+        json!({ "username": "alice", "password": "pw", "name": "Alice", "gender": "", "country": "United States" }),
+        json!({ "username": "alice", "password": "pw", "name": "Alice", "gender": "female", "country": "   " }),
+    ] {
+        let (st, _, _) = app
+            .json_req(
+                Method::POST,
+                "/api/auth/register",
+                None,
+                Some(bad_payload),
+            )
+            .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
     let (st, _, _) = app
         .json_req(
             Method::POST,
             "/api/auth/register",
             None,
-            Some(json!({ "username": "   ", "password": "pw" })),
+            Some(json!({ "username": "alice", "password": "pw" })),
         )
         .await;
-    assert_eq!(st, StatusCode::BAD_REQUEST);
+    assert_eq!(st, StatusCode::UNPROCESSABLE_ENTITY);
 
     // Register & duplicate -> 409
     let (uid, cookie) = app.register("alice", "secret123").await;
@@ -209,7 +232,13 @@ async fn auth_and_profile_lifecycle() {
             Method::POST,
             "/api/auth/register",
             None,
-            Some(json!({ "username": "alice", "password": "other" })),
+            Some(json!({
+                "username": "alice",
+                "password": "other",
+                "name": "Alice",
+                "gender": "female",
+                "country": "Canada"
+            })),
         )
         .await;
     assert_eq!(st, StatusCode::CONFLICT);
@@ -225,14 +254,14 @@ async fn auth_and_profile_lifecycle() {
             "id": uid,
             "username": "alice",
             "role": "user",
-            "name": null,
-            "age": null,
-            "gender": null,
-            "country": null
+            "name": "alice",
+            "gender": "male",
+            "country": "United States"
         })
     );
+    assert!(me.get("age").is_none());
 
-    // PATCH /api/profile validates gender & age and merges partial fields
+    // PATCH /api/profile validates gender and merges partial fields
     let (st, _, _) = app
         .json_req(
             Method::PATCH,
@@ -248,12 +277,11 @@ async fn auth_and_profile_lifecycle() {
             Method::PATCH,
             "/api/profile",
             Some(&cookie),
-            Some(json!({ "name": "Alice", "age": 25, "gender": "female", "country": "US" })),
+            Some(json!({ "name": "Alice", "gender": "female", "country": "US" })),
         )
         .await;
     assert_eq!(st, StatusCode::OK);
     assert_eq!(patched["name"], "Alice");
-    assert_eq!(patched["age"], 25);
     assert_eq!(patched["gender"], "female");
     assert_eq!(patched["country"], "US");
 
@@ -263,12 +291,11 @@ async fn auth_and_profile_lifecycle() {
             Method::PATCH,
             "/api/profile",
             Some(&cookie),
-            Some(json!({ "age": 26, "country": null })),
+            Some(json!({ "name": "Alice B", "country": null })),
         )
         .await;
     assert_eq!(st, StatusCode::OK);
-    assert_eq!(patched2["name"], "Alice");
-    assert_eq!(patched2["age"], 26);
+    assert_eq!(patched2["name"], "Alice B");
     assert_eq!(patched2["gender"], "female");
     assert_eq!(patched2["country"], Value::Null);
 
@@ -279,7 +306,7 @@ async fn auth_and_profile_lifecycle() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(
         pub_prof,
-        json!({ "id": uid, "name": "Alice", "age": 26, "gender": "female", "country": null })
+        json!({ "id": uid, "name": "Alice B", "gender": "female", "country": null })
     );
     assert!(pub_prof.get("username").is_none());
     assert!(pub_prof.get("role").is_none());

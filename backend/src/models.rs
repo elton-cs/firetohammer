@@ -187,7 +187,6 @@ pub struct UserRecord {
     pub password_hash: String,
     pub role: Role,
     pub name: Option<String>,
-    pub age: Option<u32>,
     pub gender: Option<Gender>,
     pub country: Option<String>,
 }
@@ -199,7 +198,6 @@ impl UserRecord {
             username: self.username.clone(),
             role: self.role,
             name: self.name.clone(),
-            age: self.age,
             gender: self.gender,
             country: self.country.clone(),
         }
@@ -209,7 +207,6 @@ impl UserRecord {
         PublicUserProfile {
             id: self.id.clone(),
             name: self.name.clone(),
-            age: self.age,
             gender: self.gender,
             country: self.country.clone(),
         }
@@ -220,6 +217,15 @@ impl UserRecord {
 pub struct AuthRequest {
     pub username: String,
     pub password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RegisterRequest {
+    pub username: String,
+    pub password: String,
+    pub name: String,
+    pub gender: String,
+    pub country: String,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
@@ -235,7 +241,6 @@ pub struct UserProfileResponse {
     pub username: String,
     pub role: Role,
     pub name: Option<String>,
-    pub age: Option<u32>,
     pub gender: Option<Gender>,
     pub country: Option<String>,
 }
@@ -244,7 +249,6 @@ pub struct UserProfileResponse {
 pub struct PublicUserProfile {
     pub id: String,
     pub name: Option<String>,
-    pub age: Option<u32>,
     pub gender: Option<Gender>,
     pub country: Option<String>,
 }
@@ -254,8 +258,6 @@ pub struct UpdateProfileRequest {
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub name: PatchField<String>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
-    pub age: PatchField<i64>,
-    #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub gender: PatchField<String>,
     #[serde(default, deserialize_with = "deserialize_patch_field")]
     pub country: PatchField<String>,
@@ -264,7 +266,6 @@ pub struct UpdateProfileRequest {
 #[derive(Debug, Clone)]
 pub struct ProfilePatch {
     pub name: PatchField<String>,
-    pub age: PatchField<u32>,
     pub gender: PatchField<Gender>,
     pub country: PatchField<String>,
 }
@@ -279,16 +280,6 @@ impl UpdateProfileRequest {
                     return Err(AppError::BadRequest("name must be <= 100 chars".into()));
                 }
                 PatchField::Value(s)
-            }
-        };
-        let age = match self.age {
-            PatchField::Missing => PatchField::Missing,
-            PatchField::Null => PatchField::Null,
-            PatchField::Value(a) => {
-                if !(0..=150).contains(&a) {
-                    return Err(AppError::BadRequest("age must be between 0 and 150".into()));
-                }
-                PatchField::Value(a as u32)
             }
         };
         let gender = match self.gender {
@@ -308,7 +299,6 @@ impl UpdateProfileRequest {
         };
         Ok(ProfilePatch {
             name,
-            age,
             gender,
             country,
         })
@@ -633,11 +623,10 @@ mod tests {
     #[test]
     fn patch_field_distinguishes_missing_null_and_value() {
         let req: UpdateProfileRequest =
-            serde_json::from_str(r#"{"name":"Alice","age":null}"#).unwrap();
+            serde_json::from_str(r#"{"name":"Alice","country":null}"#).unwrap();
         assert_eq!(req.name, PatchField::Value("Alice".into()));
-        assert_eq!(req.age, PatchField::Null);
+        assert_eq!(req.country, PatchField::Null);
         assert_eq!(req.gender, PatchField::Missing);
-        assert_eq!(req.country, PatchField::Missing);
     }
 
     proptest! {
@@ -648,20 +637,6 @@ mod tests {
                 prop_assert_eq!(res.unwrap(), Gender::Male);
             } else if s == "female" {
                 prop_assert_eq!(res.unwrap(), Gender::Female);
-            } else {
-                prop_assert!(res.is_err());
-            }
-        }
-
-        #[test]
-        fn profile_age_validation(age in -100i64..300) {
-            let req = UpdateProfileRequest {
-                age: PatchField::Value(age),
-                ..Default::default()
-            };
-            let res = req.validate();
-            if (0..=150).contains(&age) {
-                prop_assert_eq!(res.unwrap().age, PatchField::Value(age as u32));
             } else {
                 prop_assert!(res.is_err());
             }

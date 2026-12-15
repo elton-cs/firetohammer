@@ -11,6 +11,14 @@ export interface AuthRequest {
 	password: string;
 }
 
+export interface RegisterRequest {
+	username: string;
+	password: string;
+	name: string;
+	gender: Gender;
+	country: string;
+}
+
 export interface AuthResponse {
 	id: string;
 	username: string;
@@ -22,7 +30,6 @@ export interface UserProfileResponse {
 	username: string;
 	role: Role;
 	name: string | null;
-	age: number | null;
 	gender: Gender | null;
 	country: string | null;
 }
@@ -30,14 +37,12 @@ export interface UserProfileResponse {
 export interface PublicUserProfile {
 	id: string;
 	name: string | null;
-	age: number | null;
 	gender: Gender | null;
 	country: string | null;
 }
 
 export interface UpdateProfileRequest {
 	name?: string | null;
-	age?: number | null;
 	gender?: Gender | null;
 	country?: string | null;
 }

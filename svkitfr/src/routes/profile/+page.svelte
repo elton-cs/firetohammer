@@ -30,7 +30,6 @@
 
 	// Profile form fields
 	let name = $state('');
-	let age = $state<string | number | null>('');
 	let gender = $state<'' | Gender>('');
 	let country = $state('');
 	let saving = $state(false);
@@ -53,7 +52,6 @@
 			return;
 		}
 		name = u.name ?? '';
-		age = u.age !== null ? String(u.age) : '';
 		gender = u.gender ?? '';
 		country = u.country ?? '';
 
@@ -92,18 +90,9 @@
 		saveMsg = null;
 		saveErr = null;
 
-		const ageStr = String(age ?? '').trim();
-		const parsedAge = ageStr === '' ? null : Number(ageStr);
-		if (parsedAge !== null && (!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 150)) {
-			saveErr = 'Age must be a whole number between 0 and 150.';
-			saving = false;
-			return;
-		}
-
 		try {
 			await authState.updateProfile({
 				name: name.trim() === '' ? null : name.trim(),
-				age: parsedAge,
 				gender: gender === '' ? null : gender,
 				country: country.trim() === '' ? null : country.trim()
 			});
@@ -184,9 +173,9 @@
 		<section class="space-y-8">
 			<form onsubmit={saveProfile} class="space-y-3 border-b border-[var(--border)] pb-8">
 				<div
-					class="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-[1.5fr_0.75fr_1fr_1fr_auto] md:items-end"
+					class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-[1.5fr_1fr_1fr_auto] md:items-end"
 				>
-					<div class="col-span-2 sm:col-span-2 md:col-span-1">
+					<div class="col-span-2 sm:col-span-3 md:col-span-1">
 						<Field id="prof-name" label="Public Name">
 							<input
 								id="prof-name"
@@ -198,17 +187,6 @@
 						</Field>
 					</div>
 
-					<Field id="prof-age" label="Age">
-						<input
-							id="prof-age"
-							type="number"
-							min={0}
-							max={150}
-							bind:value={age}
-							class="ui-input"
-						/>
-					</Field>
-
 					<Field id="prof-gender" label="Gender">
 						<select id="prof-gender" bind:value={gender} class="ui-input">
 							<option value="">Unset</option>
@@ -217,7 +195,7 @@
 						</select>
 					</Field>
 
-					<div class="col-span-2 sm:col-span-1">
+					<div class="col-span-1">
 						<Field id="prof-country" label="Country">
 							<select id="prof-country" bind:value={country} class="ui-input">
 								<option value="">Unset</option>
@@ -236,7 +214,7 @@
 						variant="primary"
 						size="md"
 						disabled={saving}
-						class="col-span-2 h-[38px] rounded-xl !px-5 !py-0 text-xs uppercase sm:col-span-4 md:col-span-1"
+						class="col-span-2 h-[38px] rounded-xl !px-5 !py-0 text-xs uppercase sm:col-span-1 md:col-span-1"
 					>
 						{saving ? 'Saving...' : 'Save'}
 					</Button>

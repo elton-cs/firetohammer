@@ -5,8 +5,8 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 ## Authentication (Username/Password + Session Cookie)
 
 - **`POST /api/auth/register`**
-  - **Description:** Register a new account, hash the password, and set an `HttpOnly` session cookie.
-  - **Request:** `{ "username": "...", "password": "..." }`
+  - **Description:** Register a new account with required profile details, hash the password, and set an `HttpOnly` session cookie.
+  - **Request:** `{ "username": "...", "password": "...", "name": "...", "gender": "male", "country": "United States" }` *(all fields required)*
   - **Response (`201 Created`):** `{ "id": "<user_id>", "username": "...", "role": "user" }`
 
 - **`POST /api/auth/login`**
@@ -16,7 +16,7 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 
 - **`GET /api/auth/me`** *(Auth required)*
   - **Description:** Returns the currently authenticated user's full profile and role, or `401 Unauthorized` if not logged in.
-  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "role": "user", "name": "...", "age": 25, "gender": "male", "country": "US" }`
+  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "role": "user", "name": "...", "gender": "male", "country": "US" }`
 
 - **`POST /api/auth/logout`**
   - **Description:** Clears the user's session cookie.
@@ -26,12 +26,12 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 
 - **`PATCH /api/profile`** *(Auth required)*
   - **Description:** Set or update the logged-in user's profile fields (`gender` accepts `"male"` or `"female"`).
-  - **Request:** `{ "name": "...", "age": 25, "gender": "male", "country": "US" }` *(all fields optional)*
-  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "role": "user", "name": "...", "age": 25, "gender": "male", "country": "US" }`
+  - **Request:** `{ "name": "...", "gender": "male", "country": "US" }` *(all fields optional)*
+  - **Response (`200 OK`):** `{ "id": "<user_id>", "username": "...", "role": "user", "name": "...", "gender": "male", "country": "US" }`
 
 - **`GET /api/users/{user_id}`**
   - **Description:** Retrieve a user's public profile (`username` is private and omitted).
-  - **Response (`200 OK`):** `{ "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" }`
+  - **Response (`200 OK`):** `{ "id": "<user_id>", "name": "...", "gender": "male", "country": "US" }`
 
 - **`GET /api/profile/recordings`** *(Auth required)*
   - **Description:** List recordings submitted by the logged-in user, including their review status (`pending`, `accepted`, `rejected`) and optional `rejection_reason`. Supports pagination (`?limit=20&offset=0`) and optional status filter (`?status=pending|accepted|rejected`).
@@ -44,7 +44,7 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Description:** Single shared broadcast live view that streams verses sequentially from Genesis 1:1 through Revelation, looping back to Genesis 1:1 indefinitely. The event payload is identical for all connected clients. Active connections are counted as online users. When a client is authenticated, each emitted verse increments that user's per-verse listen count on the server. Uses two-state timing:
     - **No accepted recordings:** Sends `"recording": null` and waits the backend's constant default duration (`1s`) before advancing.
     - **Has accepted recordings:** Selects one **accepted** recording at random, includes it in the payload, and waits for that recording's `duration_ms` before advancing.
-  - **Event payload:** `{ "book": "Genesis", "chapter": 1, "verse": 1, "text": "...", "elapsed_ms": 1200, "duration_ms": 4200, "recording": { "id": "<recording_id>", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 3, "dislikes": 0, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" } } }` *(for verses without a recording, `"recording": null, "duration_ms": 1000`, and `elapsed_ms` is still included)*
+  - **Event payload:** `{ "book": "Genesis", "chapter": 1, "verse": 1, "text": "...", "elapsed_ms": 1200, "duration_ms": 4200, "recording": { "id": "<recording_id>", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 3, "dislikes": 0, "reader": { "id": "<user_id>", "name": "...", "gender": "male", "country": "US" } } }` *(for verses without a recording, `"recording": null, "duration_ms": 1000`, and `elapsed_ms` is still included)*
 
 - **`GET /api/verses/books`**
   - **Description:** Retrieve the canonical list of NLT Bible books with their chapter counts and per-chapter verse counts for navigation.
@@ -72,11 +72,11 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
 
 - **`GET /api/verses/{book}/{chapter}/{verse}/recordings/random`**
   - **Description:** Retrieve a random **accepted** recording for the given verse (returns a different random pick across calls when multiple exist; `404` if none). Includes `user_vote` (`"like"`, `"dislike"`, or `null`) for the current user and `reader` attribution.
-  - **Response (`200 OK`):** `{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" } }`
+  - **Response (`200 OK`):** `{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "gender": "male", "country": "US" } }`
 
 - **`GET /api/recordings/feed`**
   - **Description:** Public feed view of `pending` and `accepted` recordings, so users can listen and like, dislike, or report them (`rejected` recordings are excluded). Supports pagination (`?limit=20&offset=0`) and sorting (`?sort=newest|most_liked`).
-  - **Response (`200 OK`):** `{ "items": [{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "text": "...", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "reports": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "age": 25, "gender": "male", "country": "US" }, "created_at": "..." }], "total": 1 }`
+  - **Response (`200 OK`):** `{ "items": [{ "id": "<recording_id>", "book": "...", "chapter": 1, "verse": 1, "text": "...", "audio_url": "/api/recordings/<recording_id>/audio", "duration_ms": 4200, "likes": 0, "dislikes": 0, "reports": 0, "user_vote": null, "reader": { "id": "<user_id>", "name": "...", "gender": "male", "country": "US" }, "created_at": "..." }], "total": 1 }`
 
 - **`GET /api/recordings/{recording_id}/audio`**
   - **Description:** Stream or download the raw audio file for a recording. Supports HTTP `Range` requests (`Accept-Ranges: bytes`, `206 Partial Content`) for seeking. `rejected` recordings are only accessible to the recording's owner or an admin (`403 Forbidden` otherwise).

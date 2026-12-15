@@ -4,7 +4,7 @@ use backend::{
     bible::BibleCatalog,
     build_router_with_cors,
     db::{Db, PersistedStreamRange},
-    models::Role,
+    models::{Gender, PatchField, ProfilePatch, Role},
     stream::{DEFAULT_VERSE_DURATION_MS, VerseStreamHub},
 };
 use std::collections::HashMap;
@@ -136,12 +136,38 @@ async fn main() {
         let existing = db
             .find_user_by_username(admin_user)
             .expect("failed to query bootstrap admin user");
-        if existing.is_none() {
-            let hash = password_cfg
-                .hash_password(&admin_pass)
-                .expect("failed to hash bootstrap admin password");
-            db.create_user(admin_user, &hash, Role::Admin)
-                .expect("failed to create bootstrap admin user");
+        let admin = match existing {
+            Some(user) => user,
+            None => {
+                let hash = password_cfg
+                    .hash_password(&admin_pass)
+                    .expect("failed to hash bootstrap admin password");
+                db.create_user(admin_user, &hash, Role::Admin)
+                    .expect("failed to create bootstrap admin user")
+            }
+        };
+        if admin.name.is_none() || admin.gender.is_none() || admin.country.is_none() {
+            db.update_profile(
+                &admin.id,
+                ProfilePatch {
+                    name: if admin.name.is_none() {
+                        PatchField::Value("HumbleAdmin".to_string())
+                    } else {
+                        PatchField::Missing
+                    },
+                    gender: if admin.gender.is_none() {
+                        PatchField::Value(Gender::Male)
+                    } else {
+                        PatchField::Missing
+                    },
+                    country: if admin.country.is_none() {
+                        PatchField::Value("United States".to_string())
+                    } else {
+                        PatchField::Missing
+                    },
+                },
+            )
+            .expect("failed to set bootstrap admin default profile");
         }
     }
 

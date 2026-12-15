@@ -46,10 +46,6 @@
 				<span>{profile.country ?? '—'}</span>
 			</div>
 			<div class="flex justify-between px-5 py-3.5 text-sm">
-				<span class="ui-label">Age</span>
-				<span>{profile.age ?? '—'}</span>
-			</div>
-			<div class="flex justify-between px-5 py-3.5 text-sm">
 				<span class="ui-label">Gender</span>
 				<span class="capitalize">{profile.gender ?? '—'}</span>
 			</div>

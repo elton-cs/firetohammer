@@ -148,7 +148,13 @@ impl SqliteTestHarness {
                 Method::POST,
                 "/api/auth/register",
                 None,
-                Some(json!({ "username": username, "password": password })),
+                Some(json!({
+                    "username": username,
+                    "password": password,
+                    "name": username,
+                    "gender": "male",
+                    "country": "United States"
+                })),
             )
             .await;
         assert_eq!(st, StatusCode::CREATED);
@@ -204,15 +210,22 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
     assert_eq!(app.count("SELECT COUNT(*) FROM sessions"), 0);
 
     // Invalid register leaves SQLite untouched
-    let (st, _, _) = app
-        .json_req(
-            Method::POST,
-            "/api/auth/register",
-            None,
-            Some(json!({ "username": "", "password": "pw" })),
-        )
-        .await;
-    assert_eq!(st, StatusCode::BAD_REQUEST);
+    for bad_payload in [
+        json!({ "username": "", "password": "pw", "name": "Alice", "gender": "female", "country": "United States" }),
+        json!({ "username": "alice", "password": "pw", "name": "", "gender": "female", "country": "United States" }),
+        json!({ "username": "alice", "password": "pw", "name": "Alice", "gender": "", "country": "United States" }),
+        json!({ "username": "alice", "password": "pw", "name": "Alice", "gender": "female", "country": "" }),
+    ] {
+        let (st, _, _) = app
+            .json_req(
+                Method::POST,
+                "/api/auth/register",
+                None,
+                Some(bad_payload),
+            )
+            .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
     assert_eq!(app.count("SELECT COUNT(*) FROM users"), 0);
     assert_eq!(app.count("SELECT COUNT(*) FROM sessions"), 0);
 
@@ -227,14 +240,13 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
             password_hash: String,
             role: String,
             name: Option<String>,
-            age: Option<i64>,
             gender: Option<String>,
             country: Option<String>,
         }
         let conn = app.sqlite();
         let row = conn
             .query_row(
-                "SELECT username, password_hash, role, name, age, gender, country
+                "SELECT username, password_hash, role, name, gender, country
                  FROM users WHERE id = ?1",
                 params![uid],
                 |r| {
@@ -243,9 +255,8 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
                         password_hash: r.get(1)?,
                         role: r.get(2)?,
                         name: r.get(3)?,
-                        age: r.get(4)?,
-                        gender: r.get(5)?,
-                        country: r.get(6)?,
+                        gender: r.get(4)?,
+                        country: r.get(5)?,
                     })
                 },
             )
@@ -255,8 +266,12 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
         assert_ne!(row.password_hash, "s3cr3t!");
         assert_eq!(row.role, "user");
         assert_eq!(
-            (row.name, row.age, row.gender, row.country),
-            (None, None, None, None)
+            (row.name, row.gender, row.country),
+            (
+                Some("alice".into()),
+                Some("male".into()),
+                Some("United States".into())
+            )
         );
 
         let raw_match: Option<String> = conn
@@ -288,7 +303,13 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
             Method::POST,
             "/api/auth/register",
             None,
-            Some(json!({ "username": "alice", "password": "other" })),
+            Some(json!({
+                "username": "alice",
+                "password": "other",
+                "name": "Alice",
+                "gender": "female",
+                "country": "Canada"
+            })),
         )
         .await;
     assert_eq!(st, StatusCode::CONFLICT);
@@ -322,13 +343,13 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
     assert_ne!(token1, token2);
     assert_eq!(app.count("SELECT COUNT(*) FROM sessions"), 2);
 
-    // PATCH /api/profile updates exact SQLite columns and rejects invalid gender/age without mutating DB
+    // PATCH /api/profile updates exact SQLite columns and rejects invalid gender without mutating DB
     let (st, _, _) = app
         .json_req(
             Method::PATCH,
             "/api/profile",
             Some(&cookie1),
-            Some(json!({ "name": "Alice", "age": 29, "gender": "female", "country": "US" })),
+            Some(json!({ "name": "Alice", "gender": "female", "country": "US" })),
         )
         .await;
     assert_eq!(st, StatusCode::OK);
@@ -348,23 +369,23 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
             Method::PATCH,
             "/api/profile",
             Some(&cookie1),
-            Some(json!({ "age": 30, "country": null })),
+            Some(json!({ "name": "Alice B", "country": null })),
         )
         .await;
     assert_eq!(st, StatusCode::OK);
 
     {
         let conn = app.sqlite();
-        let row: (Option<String>, Option<i64>, Option<String>, Option<String>) = conn
+        let row: (Option<String>, Option<String>, Option<String>) = conn
             .query_row(
-                "SELECT name, age, gender, country FROM users WHERE id = ?1",
+                "SELECT name, gender, country FROM users WHERE id = ?1",
                 params![uid],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )
             .unwrap();
         assert_eq!(
             row,
-            (Some("Alice".into()), Some(30), Some("female".into()), None)
+            (Some("Alice B".into()), Some("female".into()), None)
         );
     }
 
@@ -373,8 +394,8 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
         .json_req(Method::GET, "/api/auth/me", Some(&cookie1), None)
         .await;
     assert_eq!(st, StatusCode::OK);
-    assert_eq!(me["name"], "Alice");
-    assert_eq!(me["age"], 30);
+    assert_eq!(me["name"], "Alice B");
+    assert!(me.get("age").is_none());
     assert_eq!(me["gender"], "female");
     assert_eq!(me["country"], Value::Null);
     assert_eq!(me["username"], "alice");
@@ -385,7 +406,7 @@ async fn auth_and_profile_endpoints_verify_sqlite_rows() {
     assert_eq!(st, StatusCode::OK);
     assert_eq!(
         pub_user,
-        json!({ "id": uid, "name": "Alice", "age": 30, "gender": "female", "country": null })
+        json!({ "id": uid, "name": "Alice B", "gender": "female", "country": null })
     );
 
     // POST /api/auth/logout removes ONLY token1 from SQLite sessions; token2 remains active

@@ -5,6 +5,7 @@ import {
 	register as apiRegister,
 	updateProfile as apiUpdateProfile,
 	type AuthRequest,
+	type RegisterRequest,
 	type UpdateProfileRequest,
 	type UserProfileResponse
 } from '#lib/api/index.ts';
@@ -41,19 +42,9 @@ class AuthState {
 		this.modalOpen = false;
 	}
 
-	async register(req: AuthRequest, profile?: UpdateProfileRequest) {
+	async register(req: RegisterRequest) {
 		await apiRegister(req);
-		const hasProfileFields =
-			profile &&
-			(profile.name != null ||
-				profile.age != null ||
-				profile.gender != null ||
-				profile.country != null);
-		if (hasProfileFields) {
-			this.user = await apiUpdateProfile(profile);
-		} else {
-			this.user = await getMe();
-		}
+		this.user = await getMe();
 		this.modalOpen = false;
 	}
 

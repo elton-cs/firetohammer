@@ -28,12 +28,12 @@ use crate::models::{
     AcceptRecordingResponse, AdminRecordingItem, AdminRecordingSort, AdminRecordingsQuery,
     AdminReportItem, AuthRequest, AuthResponse, ChapterRef, ChapterResponse, ChapterVerseItem,
     CreateRecordingResponse, DismissReportsResponse, FeedQuery, FeedRecordingItem, FeedSort,
-    GlobalStatsResponse, Paginated, PaginationQuery, ProfileRecordingItem, ProfileRecordingsQuery,
-    ProfileStatsResponse, ProfileVerseStatsResponse, PublicUserProfile, RandomRecordingResponse,
-    ReasonRequest, RecordingStatus, RejectRecordingResponse, ReportResponse, Role,
-    StreamRangeMode, StreamRangeResponse, UnrecordedVerseResponse, UpdateProfileRequest,
-    UpdateStreamRangeRequest, UserProfileResponse, VerseResponse, VoteKind, VoteResponse,
-    normalize_pagination,
+    GlobalStatsResponse, Gender, Paginated, PaginationQuery, ProfileRecordingItem,
+    ProfileRecordingsQuery, ProfileStatsResponse, ProfileVerseStatsResponse, PublicUserProfile,
+    RandomRecordingResponse, ReasonRequest, RecordingStatus, RegisterRequest,
+    RejectRecordingResponse, ReportResponse, Role, StreamRangeMode, StreamRangeResponse,
+    UnrecordedVerseResponse, UpdateProfileRequest, UpdateStreamRangeRequest, UserProfileResponse,
+    VerseResponse, VoteKind, VoteResponse, normalize_pagination,
 };
 use crate::range::{RangeError, parse_byte_range};
 use crate::webm::{MAX_AUDIO_BYTES, is_valid_webm_content_type, validate_and_extract_duration_ms};
@@ -81,7 +81,7 @@ fn file_range_stream(
 
 pub async fn register(
     State(state): State<AppState>,
-    AppJson(req): AppJson<AuthRequest>,
+    AppJson(req): AppJson<RegisterRequest>,
 ) -> Result<Response, AppError> {
     let username = req.username.trim().to_string();
     let username_chars = username.chars().count();
@@ -95,6 +95,21 @@ pub async fn register(
             "password must be between 1 and 256 characters".into(),
         ));
     }
+    let name = req.name.trim().to_string();
+    let name_chars = name.chars().count();
+    if name_chars == 0 || name_chars > 100 {
+        return Err(AppError::BadRequest(
+            "name must be between 1 and 100 characters".into(),
+        ));
+    }
+    let gender = Gender::parse(req.gender.trim())?;
+    let country = req.country.trim().to_string();
+    let country_chars = country.chars().count();
+    if country_chars == 0 || country_chars > 100 {
+        return Err(AppError::BadRequest(
+            "country must be between 1 and 100 characters".into(),
+        ));
+    }
 
     let password_cfg = state.password_cfg.clone();
     let password = req.password;
@@ -103,7 +118,15 @@ pub async fn register(
     let token_clone = token.clone();
     let user = run_blocking(move || {
         let hash = password_cfg.hash_password(&password)?;
-        db.create_user_with_session(&username, &hash, Role::User, &token_clone)
+        db.create_user_with_session(
+            &username,
+            &hash,
+            Role::User,
+            &name,
+            gender,
+            &country,
+            &token_clone,
+        )
     })
     .await?;
 

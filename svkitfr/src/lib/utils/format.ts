@@ -11,7 +11,6 @@ export function formatReaderLabel(reader: PublicUserProfile): string {
 	const parts: string[] = [];
 	parts.push(reader.name?.trim() || `Reader ${reader.id.slice(0, 6)}`);
 	if (reader.country) parts.push(reader.country);
-	if (reader.age !== null && reader.age !== undefined) parts.push(`${reader.age}`);
 	if (reader.gender) parts.push(reader.gender);
 	return parts.join(' · ');
 }

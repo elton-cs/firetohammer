@@ -7,7 +7,6 @@
 	let username = $state('');
 	let password = $state('');
 	let name = $state('');
-	let age = $state('');
 	let gender = $state<Gender | ''>('');
 	let country = $state('');
 	let busy = $state(false);
@@ -22,35 +21,40 @@
 	async function submit(e: SubmitEvent) {
 		e.preventDefault();
 		if (busy) return;
-		busy = true;
 		errorMsg = null;
+		if (authState.modalMode === 'login') {
+			if (username.trim() === '' || password === '') {
+				errorMsg = 'Username and password are required.';
+				return;
+			}
+		} else {
+			if (
+				username.trim() === '' ||
+				password === '' ||
+				name.trim() === '' ||
+				gender === '' ||
+				country.trim() === ''
+			) {
+				errorMsg = 'Username, password, public name, gender, and country are all required.';
+				return;
+			}
+		}
+		busy = true;
 		try {
 			if (authState.modalMode === 'login') {
-				await authState.login({ username, password });
+				await authState.login({ username: username.trim(), password });
 			} else {
-				const ageStr = String(age ?? '').trim();
-				const parsedAge = ageStr === '' ? null : Number(ageStr);
-				if (
-					parsedAge !== null &&
-					(!Number.isInteger(parsedAge) || parsedAge < 0 || parsedAge > 150)
-				) {
-					errorMsg = 'Age must be a whole number between 0 and 150.';
-					return;
-				}
-				await authState.register(
-					{ username, password },
-					{
-						name: name.trim() === '' ? null : name.trim(),
-						age: parsedAge,
-						gender: gender === '' ? null : gender,
-						country: country.trim() === '' ? null : country.trim()
-					}
-				);
+				await authState.register({
+					username: username.trim(),
+					password,
+					name: name.trim(),
+					gender: gender as Gender,
+					country: country.trim()
+				});
 			}
 			username = '';
 			password = '';
 			name = '';
-			age = '';
 			gender = '';
 			country = '';
 		} catch (err) {
@@ -111,28 +115,23 @@
 					id="auth-name"
 					type="text"
 					bind:value={name}
+					required
 					maxlength={100}
 					autocomplete="name"
 					class="ui-input"
 				/>
 			</Field>
 
-			<div class="grid grid-cols-2 gap-3">
-				<Field id="auth-age" label="Age">
-					<input id="auth-age" type="number" min={0} max={150} bind:value={age} class="ui-input" />
-				</Field>
-
-				<Field id="auth-gender" label="Gender">
-					<select id="auth-gender" bind:value={gender} class="ui-input">
-						<option value="">-</option>
-						<option value="male">Male</option>
-						<option value="female">Female</option>
-					</select>
-				</Field>
-			</div>
+			<Field id="auth-gender" label="Gender">
+				<select id="auth-gender" bind:value={gender} required class="ui-input">
+					<option value="">-</option>
+					<option value="male">Male</option>
+					<option value="female">Female</option>
+				</select>
+			</Field>
 
 			<Field id="auth-country" label="Country">
-				<select id="auth-country" bind:value={country} class="ui-input">
+				<select id="auth-country" bind:value={country} required class="ui-input">
 					<option value="">-</option>
 					{#each COUNTRIES as item (item)}
 						<option value={item}>{item}</option>

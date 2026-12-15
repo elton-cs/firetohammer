@@ -1,7 +1,7 @@
 import { apiFetch } from './client';
-import type { AuthRequest, AuthResponse, UserProfileResponse } from './types';
+import type { AuthRequest, AuthResponse, RegisterRequest, UserProfileResponse } from './types';
 
-export function register(body: AuthRequest): Promise<AuthResponse> {
+export function register(body: RegisterRequest): Promise<AuthResponse> {
 	return apiFetch<AuthResponse>('/api/auth/register', {
 		method: 'POST',
 		body: JSON.stringify(body)

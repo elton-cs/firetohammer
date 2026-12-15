@@ -86,7 +86,6 @@ impl Db {
                  password_hash TEXT NOT NULL,
                  role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
                  name TEXT,
-                 age INTEGER,
                  gender TEXT CHECK (gender IS NULL OR gender IN ('male', 'female')),
                  country TEXT,
                  created_at TEXT NOT NULL
@@ -198,7 +197,6 @@ impl Db {
                 password_hash: password_hash.to_string(),
                 role,
                 name: None,
-                age: None,
                 gender: None,
                 country: None,
             }),
@@ -214,7 +212,7 @@ impl Db {
     pub fn find_user_by_username(&self, username: &str) -> Result<Option<UserRecord>, AppError> {
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT id, username, password_hash, role, name, age, gender, country
+            "SELECT id, username, password_hash, role, name, gender, country
              FROM users WHERE username = ?1",
             params![username],
             row_to_user,
@@ -226,7 +224,7 @@ impl Db {
     pub fn find_user_by_id(&self, user_id: &str) -> Result<Option<UserRecord>, AppError> {
         let conn = self.lock()?;
         conn.query_row(
-            "SELECT id, username, password_hash, role, name, age, gender, country
+            "SELECT id, username, password_hash, role, name, gender, country
              FROM users WHERE id = ?1",
             params![user_id],
             row_to_user,
@@ -246,11 +244,15 @@ impl Db {
         Ok(n > 0)
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn create_user_with_session(
         &self,
         username: &str,
         password_hash: &str,
         role: Role,
+        name: &str,
+        gender: Gender,
+        country: &str,
         token: &str,
     ) -> Result<UserRecord, AppError> {
         let id = Uuid::new_v4().to_string();
@@ -261,9 +263,18 @@ impl Db {
             .transaction()
             .map_err(|e| AppError::Internal(format!("begin register tx: {e}")))?;
         let res = tx.execute(
-            "INSERT INTO users (id, username, password_hash, role, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![id, username, password_hash, role.as_str(), now],
+            "INSERT INTO users (id, username, password_hash, role, name, gender, country, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                id,
+                username,
+                password_hash,
+                role.as_str(),
+                name,
+                gender.as_str(),
+                country,
+                now
+            ],
         );
         match res {
             Ok(_) => {}
@@ -286,10 +297,9 @@ impl Db {
             username: username.to_string(),
             password_hash: password_hash.to_string(),
             role,
-            name: None,
-            age: None,
-            gender: None,
-            country: None,
+            name: Some(name.to_string()),
+            gender: Some(gender),
+            country: Some(country.to_string()),
         })
     }
 
@@ -310,12 +320,12 @@ impl Db {
         let conn = self.lock()?;
         let row = conn
             .query_row(
-                "SELECT u.id, u.username, u.password_hash, u.role, u.name, u.age, u.gender, u.country, s.created_at
+                "SELECT u.id, u.username, u.password_hash, u.role, u.name, u.gender, u.country, s.created_at
                  FROM sessions s
                  JOIN users u ON u.id = s.user_id
                  WHERE s.token = ?1",
                 params![token_hash],
-                |r| Ok((row_to_user(r)?, r.get::<_, String>(8)?)),
+                |r| Ok((row_to_user(r)?, r.get::<_, String>(7)?)),
             )
             .optional()
             .map_err(|e| AppError::Internal(format!("find session: {e}")))?;
@@ -354,7 +364,7 @@ impl Db {
         let conn = self.lock()?;
         let mut user = conn
             .query_row(
-                "SELECT id, username, password_hash, role, name, age, gender, country
+                "SELECT id, username, password_hash, role, name, gender, country
                  FROM users WHERE id = ?1",
                 params![user_id],
                 row_to_user,
@@ -368,11 +378,6 @@ impl Db {
             PatchField::Null => user.name = None,
             PatchField::Value(v) => user.name = Some(v),
         }
-        match patch.age {
-            PatchField::Missing => {}
-            PatchField::Null => user.age = None,
-            PatchField::Value(v) => user.age = Some(v),
-        }
         match patch.gender {
             PatchField::Missing => {}
             PatchField::Null => user.gender = None,
@@ -385,10 +390,9 @@ impl Db {
         }
 
         conn.execute(
-            "UPDATE users SET name = ?1, age = ?2, gender = ?3, country = ?4 WHERE id = ?5",
+            "UPDATE users SET name = ?1, gender = ?2, country = ?3 WHERE id = ?4",
             params![
                 user.name,
-                user.age.map(i64::from),
                 user.gender.map(Gender::as_str),
                 user.country,
                 user.id
@@ -595,7 +599,7 @@ impl Db {
                  COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'like'), 0) AS likes,
                  COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'dislike'), 0) AS dislikes,
                  (SELECT v.vote FROM votes v WHERE v.recording_id = r.id AND v.user_id = ?4) AS user_vote,
-                 u.id, u.name, u.age, u.gender, u.country
+                 u.id, u.name, u.gender, u.country
              FROM recordings r
              JOIN users u ON u.id = r.user_id
              WHERE r.book = ?1 AND r.chapter = ?2 AND r.verse = ?3 AND r.status = 'accepted'
@@ -604,7 +608,7 @@ impl Db {
             |row| {
                 let id: String = row.get(0)?;
                 let user_vote: Option<String> = row.get(7)?;
-                let gender: Option<String> = row.get(11)?;
+                let gender: Option<String> = row.get(10)?;
                 Ok(RandomRecordingResponse {
                     audio_url: audio_url(&id),
                     id,
@@ -618,9 +622,8 @@ impl Db {
                     reader: PublicUserProfile {
                         id: row.get(8)?,
                         name: row.get(9)?,
-                        age: row.get::<_, Option<i64>>(10)?.map(|v| v as u32),
                         gender: gender.as_deref().and_then(|g| Gender::parse(g).ok()),
-                        country: row.get(12)?,
+                        country: row.get(11)?,
                     },
                 })
             },
@@ -751,7 +754,7 @@ impl Db {
                  COALESCE((SELECT COUNT(*) FROM votes v WHERE v.recording_id = r.id AND v.vote = 'dislike'), 0) AS dislikes,
                  COALESCE((SELECT COUNT(*) FROM reports rp WHERE rp.recording_id = r.id AND rp.dismissed = 0), 0) AS reports,
                  (SELECT v.vote FROM votes v WHERE v.recording_id = r.id AND v.user_id = ?1) AS user_vote,
-                 u.id, u.name, u.age, u.gender, u.country,
+                 u.id, u.name, u.gender, u.country,
                  r.created_at
              FROM recordings r
              JOIN users u ON u.id = r.user_id
@@ -771,7 +774,7 @@ impl Db {
                     let chapter: u32 = row.get(2)?;
                     let verse: u32 = row.get(3)?;
                     let user_vote: Option<String> = row.get(8)?;
-                    let gender: Option<String> = row.get(12)?;
+                    let gender: Option<String> = row.get(11)?;
                     let text = bible
                         .get_verse(&book, chapter, verse)
                         .map(|v| v.text.clone())
@@ -791,11 +794,10 @@ impl Db {
                         reader: PublicUserProfile {
                             id: row.get(9)?,
                             name: row.get(10)?,
-                            age: row.get::<_, Option<i64>>(11)?.map(|v| v as u32),
                             gender: gender.as_deref().and_then(|g| Gender::parse(g).ok()),
-                            country: row.get(13)?,
+                            country: row.get(12)?,
                         },
-                        created_at: row.get(14)?,
+                        created_at: row.get(13)?,
                     })
                 },
             )
@@ -1448,11 +1450,11 @@ fn row_to_user(row: &rusqlite::Row<'_>) -> rusqlite::Result<UserRecord> {
             format!("invalid user role: {role_str}").into(),
         )
     })?;
-    let gender_str: Option<String> = row.get(6)?;
+    let gender_str: Option<String> = row.get(5)?;
     let gender = match gender_str.as_deref() {
         Some(g) => Some(Gender::parse(g).map_err(|_| {
             rusqlite::Error::FromSqlConversionFailure(
-                6,
+                5,
                 rusqlite::types::Type::Text,
                 format!("invalid gender: {g}").into(),
             )
@@ -1465,9 +1467,8 @@ fn row_to_user(row: &rusqlite::Row<'_>) -> rusqlite::Result<UserRecord> {
         password_hash: row.get(2)?,
         role,
         name: row.get(4)?,
-        age: row.get::<_, Option<i64>>(5)?.map(|v| v as u32),
         gender,
-        country: row.get(7)?,
+        country: row.get(6)?,
     })
 }
 
@@ -1805,7 +1806,6 @@ mod tests {
             ops in proptest::collection::vec(
                 (
                     prop_oneof![Just(PatchField::Missing), Just(PatchField::Null), "[A-Za-z]{1,12}".prop_map(PatchField::Value)],
-                    prop_oneof![Just(PatchField::Missing), Just(PatchField::Null), (0u32..=150).prop_map(PatchField::Value)],
                     prop_oneof![Just(PatchField::Missing), Just(PatchField::Null), Just(PatchField::Value(Gender::Male)), Just(PatchField::Value(Gender::Female))],
                     prop_oneof![Just(PatchField::Missing), Just(PatchField::Null), "[A-Z]{2}".prop_map(PatchField::Value)],
                 ),
@@ -1815,23 +1815,19 @@ mod tests {
             let db = Db::open_in_memory().unwrap();
             let user = db.create_user("patcher", "h", Role::User).unwrap();
             let mut exp_name: Option<String> = None;
-            let mut exp_age: Option<u32> = None;
             let mut exp_gender: Option<Gender> = None;
             let mut exp_country: Option<String> = None;
 
-            for (name, age, gender, country) in ops {
+            for (name, gender, country) in ops {
                 if let PatchField::Null = &name { exp_name = None; }
                 else if let PatchField::Value(v) = &name { exp_name = Some(v.clone()); }
-                if let PatchField::Null = &age { exp_age = None; }
-                else if let PatchField::Value(v) = &age { exp_age = Some(*v); }
                 if let PatchField::Null = &gender { exp_gender = None; }
                 else if let PatchField::Value(v) = &gender { exp_gender = Some(*v); }
                 if let PatchField::Null = &country { exp_country = None; }
                 else if let PatchField::Value(v) = &country { exp_country = Some(v.clone()); }
 
-                let updated = db.update_profile(&user.id, ProfilePatch { name, age, gender, country }).unwrap();
+                let updated = db.update_profile(&user.id, ProfilePatch { name, gender, country }).unwrap();
                 prop_assert_eq!(updated.name, exp_name.clone());
-                prop_assert_eq!(updated.age, exp_age);
                 prop_assert_eq!(updated.gender, exp_gender);
                 prop_assert_eq!(updated.country, exp_country.clone());
             }
