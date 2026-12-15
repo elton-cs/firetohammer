@@ -1422,6 +1422,7 @@ impl Db {
             unique_recordings: unique_recordings as u64,
             total_listens: total_listens as u64,
             unique_listens: unique_listens as u64,
+            total_verses: 0,
         })
     }
 

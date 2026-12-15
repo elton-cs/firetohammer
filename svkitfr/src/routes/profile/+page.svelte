@@ -28,6 +28,21 @@
 
 	let stats = $state<ProfileStatsResponse | null>(null);
 
+	function calcPct(count: number, totalVerses: number): number {
+		if (totalVerses <= 0) return 0;
+		return Math.min(100, Math.max(0, (count / totalVerses) * 100));
+	}
+
+	function formatPct(pct: number): string {
+		if (pct === 0) return '0%';
+		if (pct < 0.01) return `${pct.toFixed(4)}%`;
+		if (pct < 1) return `${pct.toFixed(2)}%`;
+		return `${pct.toFixed(1)}%`;
+	}
+
+	const firePct = $derived(stats ? calcPct(stats.unique_recordings, stats.total_verses) : 0);
+	const listenPct = $derived(stats ? calcPct(stats.unique_listens, stats.total_verses) : 0);
+
 	// Profile form fields
 	let name = $state('');
 	let gender = $state<'' | Gender>('');
@@ -170,6 +185,51 @@
 				</svg>
 			</Button>
 		</header>
+
+		{#if stats}
+			<section class="space-y-4 border-b border-[var(--border)] pb-6">
+				<div class="space-y-1.5">
+					<div class="flex items-center justify-between text-xs">
+						<span class="ui-label">Fires</span>
+						<span class="text-[var(--ink-secondary)]">
+							{stats.unique_recordings.toLocaleString()} / {stats.total_verses.toLocaleString()} verses
+							({formatPct(firePct)})
+						</span>
+					</div>
+					<div
+						class="ui-progress-track !h-3 !rounded-full"
+						role="progressbar"
+						aria-label="Fires"
+						aria-valuemin={0}
+						aria-valuemax={100}
+						aria-valuenow={Math.round(firePct)}
+					>
+						<div class="ui-progress-fill" style:width="{firePct}%"></div>
+					</div>
+				</div>
+
+				<div class="space-y-1.5">
+					<div class="flex items-center justify-between text-xs">
+						<span class="ui-label">Listens</span>
+						<span class="text-[var(--ink-secondary)]">
+							{stats.unique_listens.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({formatPct(
+								listenPct
+							)})
+						</span>
+					</div>
+					<div
+						class="ui-progress-track !h-3 !rounded-full"
+						role="progressbar"
+						aria-label="Listens"
+						aria-valuemin={0}
+						aria-valuemax={100}
+						aria-valuenow={Math.round(listenPct)}
+					>
+						<div class="ui-progress-fill" style:width="{listenPct}%"></div>
+					</div>
+				</div>
+			</section>
+		{/if}
 
 		<section class="space-y-8">
 			<form onsubmit={saveProfile} class="space-y-3 border-b border-[var(--border)] pb-8">

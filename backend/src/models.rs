@@ -645,6 +645,7 @@ pub struct ProfileStatsResponse {
     pub unique_recordings: u64,
     pub total_listens: u64,
     pub unique_listens: u64,
+    pub total_verses: u64,
 }
 
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]

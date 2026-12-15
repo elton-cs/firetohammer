@@ -233,6 +233,7 @@ export interface ProfileStatsResponse {
 	unique_recordings: number;
 	total_listens: number;
 	unique_listens: number;
+	total_verses: number;
 }
 
 export interface ProfileVerseStatsResponse {

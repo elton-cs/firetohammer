@@ -912,7 +912,8 @@ pub async fn get_profile_stats(
 ) -> Result<Json<ProfileStatsResponse>, AppError> {
     let db = state.db.clone();
     let user_id = user.id;
-    let stats = run_blocking(move || db.profile_stats(&user_id)).await?;
+    let mut stats = run_blocking(move || db.profile_stats(&user_id)).await?;
+    stats.total_verses = state.bible.total_verses() as u64;
     Ok(Json(stats))
 }
 
