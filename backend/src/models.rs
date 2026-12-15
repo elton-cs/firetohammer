@@ -377,6 +377,8 @@ pub struct StreamVersePayload {
     pub text: String,
     pub elapsed_ms: u64,
     pub duration_ms: u64,
+    #[serde(default)]
+    pub timing_mode: StreamTimingMode,
     pub recording: Option<StreamRecordingPayload>,
 }
 
@@ -555,6 +557,79 @@ pub struct StreamRangeResponse {
     pub verse_count: usize,
 }
 
+pub const DEFAULT_STREAM_WPM: u32 = 120;
+pub const DEFAULT_STREAM_FIXED_SECONDS: u32 = 1;
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StreamTimingMode {
+    #[default]
+    Wpm,
+    FixedSeconds,
+}
+
+impl StreamTimingMode {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Wpm => "wpm",
+            Self::FixedSeconds => "fixed_seconds",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self, AppError> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "wpm" => Ok(Self::Wpm),
+            "fixed_seconds" => Ok(Self::FixedSeconds),
+            _ => Err(AppError::BadRequest("invalid stream timing mode".into())),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StreamTimingConfig {
+    pub mode: StreamTimingMode,
+    pub fixed_seconds: u32,
+    pub wpm: u32,
+}
+
+impl Default for StreamTimingConfig {
+    fn default() -> Self {
+        Self {
+            mode: StreamTimingMode::Wpm,
+            fixed_seconds: DEFAULT_STREAM_FIXED_SECONDS,
+            wpm: DEFAULT_STREAM_WPM,
+        }
+    }
+}
+
+impl StreamTimingConfig {
+    pub fn validate(self) -> Result<Self, AppError> {
+        if !(1..=300).contains(&self.fixed_seconds) {
+            return Err(AppError::BadRequest(
+                "fixed_seconds must be between 1 and 300".into(),
+            ));
+        }
+        if !(1..=1000).contains(&self.wpm) {
+            return Err(AppError::BadRequest(
+                "wpm must be between 1 and 1000".into(),
+            ));
+        }
+        Ok(self)
+    }
+
+    pub fn duration_ms_for_text(self, text: &str) -> u64 {
+        match self.mode {
+            StreamTimingMode::FixedSeconds => u64::from(self.fixed_seconds.max(1)) * 1000,
+            StreamTimingMode::Wpm => {
+                let words = text.split_whitespace().count().max(1) as u64;
+                let wpm = u64::from(self.wpm.max(1));
+                ((words * 60_000) + (wpm / 2)) / wpm
+            }
+        }
+        .max(1)
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct GlobalStatsResponse {
     pub total_recordings: u64,
@@ -627,6 +702,47 @@ mod tests {
         assert_eq!(req.name, PatchField::Value("Alice".into()));
         assert_eq!(req.country, PatchField::Null);
         assert_eq!(req.gender, PatchField::Missing);
+    }
+
+    #[test]
+    fn stream_timing_config_defaults_validation_and_durations() {
+        let def = StreamTimingConfig::default();
+        assert_eq!(def.mode, StreamTimingMode::Wpm);
+        assert_eq!(def.fixed_seconds, 1);
+        assert_eq!(def.wpm, 120);
+        // 10 words at 120 wpm = 5000ms
+        assert_eq!(
+            def.duration_ms_for_text("one two three four five six seven eight nine ten"),
+            5000
+        );
+        // Empty text still yields >= 1 word -> 500ms at 120 wpm
+        assert_eq!(def.duration_ms_for_text(""), 500);
+
+        let fixed = StreamTimingConfig {
+            mode: StreamTimingMode::FixedSeconds,
+            fixed_seconds: 3,
+            wpm: 150,
+        };
+        assert_eq!(fixed.duration_ms_for_text("one two"), 3000);
+
+        assert!(
+            StreamTimingConfig {
+                mode: StreamTimingMode::Wpm,
+                fixed_seconds: 0,
+                wpm: 120,
+            }
+            .validate()
+            .is_err()
+        );
+        assert!(
+            StreamTimingConfig {
+                mode: StreamTimingMode::Wpm,
+                fixed_seconds: 1,
+                wpm: 0,
+            }
+            .validate()
+            .is_err()
+        );
     }
 
     proptest! {

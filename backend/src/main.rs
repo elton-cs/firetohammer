@@ -5,7 +5,7 @@ use backend::{
     build_router_with_cors,
     db::{Db, PersistedStreamRange},
     models::{Gender, PatchField, ProfilePatch, Role},
-    stream::{DEFAULT_VERSE_DURATION_MS, VerseStreamHub},
+    stream::VerseStreamHub,
 };
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -171,11 +171,15 @@ async fn main() {
         }
     }
 
-    let stream = VerseStreamHub::start_with_range(
+    let stream_timing = db
+        .get_stream_timing()
+        .expect("failed to load persisted stream timing config");
+
+    let stream = VerseStreamHub::start_with_config(
         db.clone(),
         Arc::clone(&bible),
-        DEFAULT_VERSE_DURATION_MS,
         stream_range,
+        stream_timing,
     );
     let state = AppState {
         db,

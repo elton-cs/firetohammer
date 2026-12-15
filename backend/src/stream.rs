@@ -11,9 +11,31 @@ use tokio::time::Instant;
 
 use crate::bible::BibleCatalog;
 use crate::db::Db;
-use crate::models::StreamVersePayload;
+use crate::models::{StreamTimingConfig, StreamTimingMode, StreamVersePayload};
 
 pub const DEFAULT_VERSE_DURATION_MS: u64 = 1000;
+
+#[derive(Clone, Copy)]
+enum TimingSource {
+    FixedMs(u64),
+    Config(StreamTimingConfig),
+}
+
+impl TimingSource {
+    fn mode(self) -> StreamTimingMode {
+        match self {
+            Self::FixedMs(_) => StreamTimingMode::FixedSeconds,
+            Self::Config(cfg) => cfg.mode,
+        }
+    }
+
+    fn unrecorded_duration_ms(self, text: &str) -> u64 {
+        match self {
+            Self::FixedMs(ms) => ms.max(1),
+            Self::Config(cfg) => cfg.duration_ms_for_text(text),
+        }
+    }
+}
 
 #[derive(Clone)]
 struct CurrentSlot {
@@ -59,6 +81,8 @@ pub struct VerseStreamHub {
     tx: broadcast::Sender<BroadcastMessage>,
     listen_tx: mpsc::UnboundedSender<ListenItem>,
     range_tx: watch::Sender<Option<(usize, usize)>>,
+    timing_tx: watch::Sender<TimingSource>,
+    timing_config: Arc<RwLock<StreamTimingConfig>>,
     online_users: Arc<AtomicUsize>,
     _shutdown: Arc<ShutdownHandle>,
 }
@@ -84,10 +108,34 @@ impl VerseStreamHub {
         default_duration_ms: u64,
         range: Option<(usize, usize)>,
     ) -> Self {
-        let default_duration_ms = default_duration_ms.max(1);
+        Self::start_inner(
+            db,
+            bible,
+            range,
+            TimingSource::FixedMs(default_duration_ms.max(1)),
+            StreamTimingConfig::default(),
+        )
+    }
+
+    pub fn start_with_config(
+        db: Db,
+        bible: Arc<BibleCatalog>,
+        range: Option<(usize, usize)>,
+        timing: StreamTimingConfig,
+    ) -> Self {
+        Self::start_inner(db, bible, range, TimingSource::Config(timing), timing)
+    }
+
+    fn start_inner(
+        db: Db,
+        bible: Arc<BibleCatalog>,
+        range: Option<(usize, usize)>,
+        initial_timing_source: TimingSource,
+        initial_timing_config: StreamTimingConfig,
+    ) -> Self {
         let loop_range = range.filter(|(s, e)| s < e);
         let initial_idx = loop_range.map_or(0, |(s, _)| s);
-        let initial_payload = build_slot_payload(&db, &bible, initial_idx, default_duration_ms);
+        let initial_payload = build_slot_payload(&db, &bible, initial_idx, initial_timing_source);
         let current = Arc::new(RwLock::new(CurrentSlot {
             seq: 1,
             payload: initial_payload.clone(),
@@ -96,6 +144,8 @@ impl VerseStreamHub {
         let (tx, _) = broadcast::channel(64);
         let (listen_tx, mut listen_rx) = mpsc::unbounded_channel::<ListenItem>();
         let (range_tx, mut range_rx) = watch::channel(loop_range);
+        let (timing_tx, timing_rx) = watch::channel(initial_timing_source);
+        let timing_config = Arc::new(RwLock::new(initial_timing_config));
         let online_users = Arc::new(AtomicUsize::new(0));
         let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
 
@@ -171,8 +221,9 @@ impl VerseStreamHub {
                 seq += 1;
                 let db_ref = db.clone();
                 let bible_ref = Arc::clone(&bible);
+                let active_timing = *timing_rx.borrow();
                 let payload = match tokio::task::spawn_blocking(move || {
-                    build_slot_payload(&db_ref, &bible_ref, verse_idx, default_duration_ms)
+                    build_slot_payload(&db_ref, &bible_ref, verse_idx, active_timing)
                 })
                 .await
                 {
@@ -201,6 +252,8 @@ impl VerseStreamHub {
             tx,
             listen_tx,
             range_tx,
+            timing_tx,
+            timing_config,
             online_users,
             _shutdown: Arc::new(ShutdownHandle { tx: shutdown_tx }),
         }
@@ -215,6 +268,18 @@ impl VerseStreamHub {
         if *self.range_tx.borrow() != normalized {
             let _ = self.range_tx.send(normalized);
         }
+    }
+
+    pub fn current_timing(&self) -> StreamTimingConfig {
+        *self.timing_config.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    pub fn set_timing(&self, config: StreamTimingConfig) {
+        {
+            let mut guard = self.timing_config.write().unwrap_or_else(|e| e.into_inner());
+            *guard = config;
+        }
+        let _ = self.timing_tx.send(TimingSource::Config(config));
     }
 
     pub fn online_users(&self) -> u64 {
@@ -332,7 +397,7 @@ fn build_slot_payload(
     db: &Db,
     bible: &BibleCatalog,
     index: usize,
-    default_duration_ms: u64,
+    timing: TimingSource,
 ) -> StreamVersePayload {
     let verse = bible
         .at_index(index)
@@ -341,9 +406,10 @@ fn build_slot_payload(
         .random_accepted_stream_recording(&verse.book, verse.chapter, verse.verse)
         .ok()
         .flatten();
-    let duration_ms = recording
-        .as_ref()
-        .map_or(default_duration_ms, |r| r.duration_ms.max(1));
+    let duration_ms = recording.as_ref().map_or_else(
+        || timing.unrecorded_duration_ms(&verse.text),
+        |r| r.duration_ms.max(1),
+    );
 
     StreamVersePayload {
         book: verse.book.clone(),
@@ -352,6 +418,7 @@ fn build_slot_payload(
         text: verse.text.clone(),
         elapsed_ms: 0,
         duration_ms,
+        timing_mode: timing.mode(),
         recording,
     }
 }

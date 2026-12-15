@@ -130,6 +130,11 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Description:** Dismiss active reports on a recording while keeping it in its current status.
   - **Response (`200 OK`):** `{ "id": "<recording_id>", "reports_dismissed": true }`
 
+- **`GET /api/admin/stream-timing`** & **`PUT /api/admin/stream-timing`**
+  - **Description:** Get or update unrecorded verse pacing for the live stream (`mode`: `"wpm"` or `"fixed_seconds"`, `wpm`: `1..1000` defaulting to `120`, `fixed_seconds`: `1..300` defaulting to `1`).
+  - **Request (`PUT`):** `{ "mode": "wpm", "fixed_seconds": 1, "wpm": 120 }`
+  - **Response (`200 OK`):** `{ "mode": "wpm", "fixed_seconds": 1, "wpm": 120 }`
+
 ## Stats
 
 - **`GET /api/stats`**

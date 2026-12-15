@@ -1425,3 +1425,91 @@ async fn cors_allows_configured_origin_with_credentials() {
             .is_none()
     );
 }
+
+#[tokio::test]
+async fn admin_stream_timing_rbac_validation_and_persistence() {
+    let app = TestApp::tiny(1000);
+
+    // Unauthenticated & non-admin -> 401 / 403
+    let (st, _, _) = app
+        .json_req(Method::GET, "/api/admin/stream-timing", None, None)
+        .await;
+    assert_eq!(st, StatusCode::UNAUTHORIZED);
+
+    let (_, user_cookie) = app.register("regular", "pw123").await;
+    let (st, _, _) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-timing",
+            Some(&user_cookie),
+            Some(json!({ "mode": "fixed_seconds", "fixed_seconds": 2, "wpm": 120 })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::FORBIDDEN);
+
+    let (_, admin_cookie) = app.register_admin("boss", "admin123").await;
+
+    // Default timing: wpm=120, fixed_seconds=1, mode="wpm"
+    let (st, _, initial) = app
+        .json_req(
+            Method::GET,
+            "/api/admin/stream-timing",
+            Some(&admin_cookie),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(
+        initial,
+        json!({ "mode": "wpm", "fixed_seconds": 1, "wpm": 120 })
+    );
+
+    // Validation rejects 0 or out-of-range values
+    for bad in [
+        json!({ "mode": "wpm", "fixed_seconds": 0, "wpm": 120 }),
+        json!({ "mode": "wpm", "fixed_seconds": 1, "wpm": 0 }),
+        json!({ "mode": "wpm", "fixed_seconds": 301, "wpm": 120 }),
+        json!({ "mode": "wpm", "fixed_seconds": 1, "wpm": 1001 }),
+    ] {
+        let (st, _, _) = app
+            .json_req(
+                Method::PUT,
+                "/api/admin/stream-timing",
+                Some(&admin_cookie),
+                Some(bad),
+            )
+            .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+
+    // Update to fixed_seconds = 3, wpm = 140
+    let (st, _, updated) = app
+        .json_req(
+            Method::PUT,
+            "/api/admin/stream-timing",
+            Some(&admin_cookie),
+            Some(json!({ "mode": "fixed_seconds", "fixed_seconds": 3, "wpm": 140 })),
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(
+        updated,
+        json!({ "mode": "fixed_seconds", "fixed_seconds": 3, "wpm": 140 })
+    );
+
+    // Persisted in SQLite and returned on GET
+    let persisted = app.state.db.get_stream_timing().unwrap();
+    assert_eq!(persisted.fixed_seconds, 3);
+    assert_eq!(persisted.wpm, 140);
+
+    let (st, _, fetched) = app
+        .json_req(
+            Method::GET,
+            "/api/admin/stream-timing",
+            Some(&admin_cookie),
+            None,
+        )
+        .await;
+    assert_eq!(st, StatusCode::OK);
+    assert_eq!(fetched, updated);
+}

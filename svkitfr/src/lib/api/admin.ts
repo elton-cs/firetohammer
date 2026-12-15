@@ -9,6 +9,7 @@ import type {
 	RecordingStatus,
 	RejectRecordingResponse,
 	StreamRangeResponse,
+	StreamTimingConfig,
 	UpdateStreamRangeRequest
 } from './types';
 
@@ -79,6 +80,17 @@ export function updateAdminStreamRange(
 	payload: UpdateStreamRangeRequest
 ): Promise<StreamRangeResponse> {
 	return apiFetch<StreamRangeResponse>('/api/admin/stream-range', {
+		method: 'PUT',
+		body: JSON.stringify(payload)
+	});
+}
+
+export function getAdminStreamTiming(): Promise<StreamTimingConfig> {
+	return apiFetch<StreamTimingConfig>('/api/admin/stream-timing');
+}
+
+export function updateAdminStreamTiming(payload: StreamTimingConfig): Promise<StreamTimingConfig> {
+	return apiFetch<StreamTimingConfig>('/api/admin/stream-timing', {
 		method: 'PUT',
 		body: JSON.stringify(payload)
 	});

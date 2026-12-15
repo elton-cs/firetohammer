@@ -14,7 +14,7 @@ use crate::models::{
     CreateRecordingResponse, FeedRecordingItem, FeedSort, Gender, Paginated, PatchField,
     ProfilePatch, ProfileRecordingItem, ProfileStatsResponse, PublicUserProfile,
     RandomRecordingResponse, RecordingStatus, Role, StreamRangeMode, StreamRecordingPayload,
-    UserRecord, VoteKind, VoteResponse, audio_url,
+    StreamTimingConfig, StreamTimingMode, UserRecord, VoteKind, VoteResponse, audio_url,
 };
 
 #[derive(Clone)]
@@ -163,6 +163,14 @@ impl Db {
                  start_chapter INTEGER,
                  end_book TEXT,
                  end_chapter INTEGER,
+                 updated_at TEXT NOT NULL
+             );
+
+             CREATE TABLE IF NOT EXISTS stream_timing_config (
+                 id INTEGER PRIMARY KEY CHECK (id = 1),
+                 mode TEXT NOT NULL CHECK (mode IN ('wpm', 'fixed_seconds')),
+                 fixed_seconds INTEGER NOT NULL CHECK (fixed_seconds >= 1),
+                 wpm INTEGER NOT NULL CHECK (wpm >= 1),
                  updated_at TEXT NOT NULL
              );",
         )
@@ -1230,6 +1238,52 @@ impl Db {
         Ok(())
     }
 
+    pub fn get_stream_timing(&self) -> Result<StreamTimingConfig, AppError> {
+        let conn = self.lock()?;
+        let row = conn
+            .query_row(
+                "SELECT mode, fixed_seconds, wpm
+                 FROM stream_timing_config WHERE id = 1",
+                [],
+                |r| {
+                    Ok((
+                        r.get::<_, String>(0)?,
+                        r.get::<_, u32>(1)?,
+                        r.get::<_, u32>(2)?,
+                    ))
+                },
+            )
+            .optional()
+            .map_err(|e| AppError::Internal(format!("get stream timing config: {e}")))?;
+
+        let Some((mode, fixed_seconds, wpm)) = row else {
+            return Ok(StreamTimingConfig::default());
+        };
+
+        Ok(StreamTimingConfig {
+            mode: StreamTimingMode::parse(&mode)?,
+            fixed_seconds,
+            wpm,
+        })
+    }
+
+    pub fn set_stream_timing(&self, config: &StreamTimingConfig) -> Result<(), AppError> {
+        let conn = self.lock()?;
+        let now = Utc::now().to_rfc3339();
+        conn.execute(
+            "INSERT INTO stream_timing_config (id, mode, fixed_seconds, wpm, updated_at)
+             VALUES (1, ?1, ?2, ?3, ?4)
+             ON CONFLICT(id) DO UPDATE SET
+                mode = excluded.mode,
+                fixed_seconds = excluded.fixed_seconds,
+                wpm = excluded.wpm,
+                updated_at = excluded.updated_at",
+            params![config.mode.as_str(), config.fixed_seconds, config.wpm, now],
+        )
+        .map_err(|e| AppError::Internal(format!("set stream timing config: {e}")))?;
+        Ok(())
+    }
+
     pub fn count_listens_for_verse(
         &self,
         book: &str,
@@ -1854,5 +1908,27 @@ mod tests {
 
         db.set_stream_range(&PersistedStreamRange::Full).unwrap();
         assert_eq!(db.get_stream_range().unwrap(), Some(PersistedStreamRange::Full));
+    }
+
+    #[test]
+    fn stream_timing_persistence_roundtrip() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(db.get_stream_timing().unwrap(), StreamTimingConfig::default());
+
+        let custom = StreamTimingConfig {
+            mode: StreamTimingMode::FixedSeconds,
+            fixed_seconds: 3,
+            wpm: 150,
+        };
+        db.set_stream_timing(&custom).unwrap();
+        assert_eq!(db.get_stream_timing().unwrap(), custom);
+
+        let wpm_cfg = StreamTimingConfig {
+            mode: StreamTimingMode::Wpm,
+            fixed_seconds: 2,
+            wpm: 90,
+        };
+        db.set_stream_timing(&wpm_cfg).unwrap();
+        assert_eq!(db.get_stream_timing().unwrap(), wpm_cfg);
     }
 }

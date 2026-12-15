@@ -119,6 +119,10 @@ pub fn build_router_with_cors(state: AppState, cors_origins: &[String]) -> Route
             "/api/admin/stream-range",
             get(routes::admin_get_stream_range).put(routes::admin_set_stream_range),
         )
+        .route(
+            "/api/admin/stream-timing",
+            get(routes::admin_get_stream_timing).put(routes::admin_set_stream_timing),
+        )
         .route("/api/stats", get(routes::get_stats))
         .route("/api/profile/stats", get(routes::get_profile_stats))
         .route(

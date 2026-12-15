@@ -32,8 +32,8 @@ use crate::models::{
     ProfileRecordingsQuery, ProfileStatsResponse, ProfileVerseStatsResponse, PublicUserProfile,
     RandomRecordingResponse, ReasonRequest, RecordingStatus, RegisterRequest,
     RejectRecordingResponse, ReportResponse, Role, StreamRangeMode, StreamRangeResponse,
-    UnrecordedVerseResponse, UpdateProfileRequest, UpdateStreamRangeRequest, UserProfileResponse,
-    VerseResponse, VoteKind, VoteResponse, normalize_pagination,
+    StreamTimingConfig, UnrecordedVerseResponse, UpdateProfileRequest, UpdateStreamRangeRequest,
+    UserProfileResponse, VerseResponse, VoteKind, VoteResponse, normalize_pagination,
 };
 use crate::range::{RangeError, parse_byte_range};
 use crate::webm::{MAX_AUDIO_BYTES, is_valid_webm_content_type, validate_and_extract_duration_ms};
@@ -864,6 +864,25 @@ pub async fn admin_set_stream_range(
         &state.bible,
         bounds,
     )))
+}
+
+pub async fn admin_get_stream_timing(
+    State(state): State<AppState>,
+    AdminUser(_): AdminUser,
+) -> Result<Json<StreamTimingConfig>, AppError> {
+    Ok(Json(state.stream.current_timing()))
+}
+
+pub async fn admin_set_stream_timing(
+    State(state): State<AppState>,
+    AdminUser(_): AdminUser,
+    AppJson(body): AppJson<StreamTimingConfig>,
+) -> Result<Json<StreamTimingConfig>, AppError> {
+    let config = body.validate()?;
+    let db = state.db.clone();
+    run_blocking(move || db.set_stream_timing(&config)).await?;
+    state.stream.set_timing(config);
+    Ok(Json(config))
 }
 
 // Stats

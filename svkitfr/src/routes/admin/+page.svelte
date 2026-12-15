@@ -5,18 +5,22 @@
 		deleteRecording,
 		dismissRecordingReports,
 		getAdminStreamRange,
+		getAdminStreamTiming,
 		getBooks,
 		listAdminRecordings,
 		listAdminReports,
 		rejectRecording,
 		updateAdminStreamRange,
+		updateAdminStreamTiming,
 		type AdminRecordingItem,
 		type AdminRecordingSort,
 		type AdminReportItem,
 		type BookEntry,
 		type RecordingStatus,
 		type StreamRangeMode,
-		type StreamRangeResponse
+		type StreamRangeResponse,
+		type StreamTimingConfig,
+		type StreamTimingMode
 	} from '#lib/api/index.ts';
 	import AudioPlayer from '#lib/components/AudioPlayer.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
@@ -74,6 +78,14 @@
 	let startChapter = $state(1);
 	let endBook = $state('Genesis');
 	let endChapter = $state(1);
+
+	let streamTiming = $state<StreamTimingConfig | null>(null);
+	let draftTimingMode = $state<StreamTimingMode>('wpm');
+	let draftWpm = $state(120);
+	let draftFixedSeconds = $state(1);
+	let timingSaving = $state(false);
+	let timingError = $state<string | null>(null);
+	let timingSuccess = $state<string | null>(null);
 
 	const startBookEntry = $derived(catalog.find((b) => b.book === startBook) ?? catalog[0]);
 	const startChapterOptions = $derived(
@@ -176,13 +188,18 @@
 		liveLoading = true;
 		liveError = null;
 		try {
-			const [books, current] = await Promise.all([
+			const [books, current, timing] = await Promise.all([
 				catalog.length > 0 ? Promise.resolve(catalog) : getBooks(),
-				getAdminStreamRange()
+				getAdminStreamRange(),
+				getAdminStreamTiming()
 			]);
 			catalog = books;
 			streamRange = current;
 			draftMode = current.mode;
+			streamTiming = timing;
+			draftTimingMode = timing.mode;
+			draftWpm = timing.wpm;
+			draftFixedSeconds = timing.fixed_seconds;
 			if (current.start) {
 				startBook = current.start.book;
 				startChapter = current.start.chapter;
@@ -254,6 +271,45 @@
 			liveError = err instanceof Error ? err.message : 'Failed to update live feed';
 		} finally {
 			liveSaving = false;
+		}
+	}
+
+	async function handleSaveTiming(e: SubmitEvent) {
+		e.preventDefault();
+		if (timingSaving) return;
+		timingError = null;
+		timingSuccess = null;
+
+		const parsedWpm = Number(draftWpm);
+		const parsedSeconds = Number(draftFixedSeconds);
+		if (!Number.isInteger(parsedWpm) || parsedWpm < 1 || parsedWpm > 1000) {
+			timingError = 'Words per minute must be a whole number between 1 and 1000.';
+			return;
+		}
+		if (!Number.isInteger(parsedSeconds) || parsedSeconds < 1 || parsedSeconds > 300) {
+			timingError = 'Fixed seconds must be a whole number between 1 and 300.';
+			return;
+		}
+
+		timingSaving = true;
+		try {
+			const updated = await updateAdminStreamTiming({
+				mode: draftTimingMode,
+				fixed_seconds: parsedSeconds,
+				wpm: parsedWpm
+			});
+			streamTiming = updated;
+			draftTimingMode = updated.mode;
+			draftWpm = updated.wpm;
+			draftFixedSeconds = updated.fixed_seconds;
+			timingSuccess =
+				updated.mode === 'wpm'
+					? `Verse pacing set to ${updated.wpm} words per minute (fixed fallback saved as ${updated.fixed_seconds}s).`
+					: `Verse pacing set to ${updated.fixed_seconds} ${updated.fixed_seconds === 1 ? 'second' : 'seconds'} per verse (WPM saved as ${updated.wpm}).`;
+		} catch (err) {
+			timingError = err instanceof Error ? err.message : 'Failed to update verse pacing';
+		} finally {
+			timingSaving = false;
 		}
 	}
 
@@ -787,6 +843,95 @@
 						<div class="flex justify-end border-t border-[var(--border)] pt-4">
 							<Button type="submit" variant="primary" disabled={liveSaving || draftRangeInvalid}>
 								{liveSaving ? 'Updating...' : 'Apply Live Feed'}
+							</Button>
+						</div>
+					</form>
+				</Card>
+
+				<Card padding="lg" class="space-y-5">
+					<form onsubmit={handleSaveTiming} class="space-y-5">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div class="space-y-1">
+								<p class="ui-label text-[11px] font-bold tracking-[0.12em] uppercase">
+									Unrecorded Verse Pacing
+								</p>
+								<p class="text-xs text-[var(--ink-secondary)]">
+									Controls how long verses without an accepted recording stay on screen in the
+									Listen tab.
+								</p>
+							</div>
+							{#if streamTiming}
+								<Badge variant="outline">
+									{streamTiming.mode === 'wpm'
+										? `${streamTiming.wpm} WPM`
+										: `${streamTiming.fixed_seconds}s fixed`}
+								</Badge>
+							{/if}
+						</div>
+
+						<div class="flex flex-wrap gap-2">
+							<Button
+								type="button"
+								variant={draftTimingMode === 'wpm' ? 'primary' : 'outline'}
+								size="sm"
+								onclick={() => {
+									draftTimingMode = 'wpm';
+									timingSuccess = null;
+								}}
+							>
+								Words Per Minute (WPM)
+							</Button>
+							<Button
+								type="button"
+								variant={draftTimingMode === 'fixed_seconds' ? 'primary' : 'outline'}
+								size="sm"
+								onclick={() => {
+									draftTimingMode = 'fixed_seconds';
+									timingSuccess = null;
+								}}
+							>
+								Fixed Seconds
+							</Button>
+						</div>
+
+						<div class="grid gap-4 sm:grid-cols-2">
+							<Field id="timing-wpm" label="Words Per Minute (WPM)">
+								<input
+									id="timing-wpm"
+									type="number"
+									min={1}
+									max={1000}
+									step={1}
+									bind:value={draftWpm}
+									oninput={() => (timingSuccess = null)}
+									class="ui-input"
+								/>
+							</Field>
+
+							<Field id="timing-fixed-seconds" label="Fixed Seconds (1s increments)">
+								<input
+									id="timing-fixed-seconds"
+									type="number"
+									min={1}
+									max={300}
+									step={1}
+									bind:value={draftFixedSeconds}
+									oninput={() => (timingSuccess = null)}
+									class="ui-input"
+								/>
+							</Field>
+						</div>
+
+						{#if timingError}
+							<p class="text-xs font-medium text-[var(--accent-rec)]">{timingError}</p>
+						{/if}
+						{#if timingSuccess}
+							<p class="text-xs font-medium text-[var(--ink)]">{timingSuccess}</p>
+						{/if}
+
+						<div class="flex justify-end border-t border-[var(--border)] pt-4">
+							<Button type="submit" variant="primary" disabled={timingSaving}>
+								{timingSaving ? 'Updating...' : 'Apply Pacing'}
 							</Button>
 						</div>
 					</form>

@@ -24,6 +24,9 @@
 	let streamReceivedAt = 0;
 	let playAbort: AbortController | null = null;
 	let rafId: number | null = null;
+	let activeWordIndex = $state<number | null>(null);
+
+	const verseWords = $derived(current ? current.text.trim().split(/\s+/).filter(Boolean) : []);
 
 	function stopProgressLoop() {
 		if (rafId !== null) {
@@ -88,6 +91,34 @@
 			.catch(() => {
 				// Keep previous or fallback value if lookup fails.
 			});
+	});
+
+	$effect(() => {
+		const verse = current;
+		const words = verseWords;
+		if (!verse || verse.recording || verse.timing_mode !== 'wpm' || words.length === 0) {
+			activeWordIndex = null;
+			return;
+		}
+
+		let wordRaf: number | null = null;
+		const updateWord = () => {
+			const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
+			const elapsedMs = Math.max(0, Math.min(verse.duration_ms - 1, verse.elapsed_ms + driftMs));
+			const idx = Math.min(
+				words.length - 1,
+				Math.floor((elapsedMs / Math.max(1, verse.duration_ms)) * words.length)
+			);
+			activeWordIndex = idx;
+			wordRaf = requestAnimationFrame(updateWord);
+		};
+		updateWord();
+
+		return () => {
+			if (wordRaf !== null) {
+				cancelAnimationFrame(wordRaf);
+			}
+		};
 	});
 
 	onMount(() => {
@@ -250,7 +281,23 @@
 	<div class="flex flex-1 items-center justify-center">
 		<div class="max-w-3xl text-center">
 			<p class="text-2xl leading-relaxed font-medium md:text-3xl">
-				{current ? current.text : 'Loading…'}
+				{#if current}
+					{#if activeWordIndex !== null}
+						{#each verseWords as word, idx (idx)}
+							<span
+								class={idx === activeWordIndex
+									? 'underline decoration-2 underline-offset-4'
+									: undefined}
+							>
+								{word}
+							</span>
+						{/each}
+					{:else}
+						{current.text}
+					{/if}
+				{:else}
+					Loading…
+				{/if}
 			</p>
 			{#if current}
 				<p class="mt-6 text-sm text-[var(--ink-muted)] uppercase">

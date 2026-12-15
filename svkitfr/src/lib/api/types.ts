@@ -116,6 +116,7 @@ export interface StreamVersePayload {
 	text: string;
 	elapsed_ms: number;
 	duration_ms: number;
+	timing_mode?: StreamTimingMode;
 	recording: StreamRecordingPayload | null;
 }
 
@@ -260,4 +261,12 @@ export interface UpdateStreamRangeRequest {
 	mode: StreamRangeMode;
 	start?: ChapterRef | null;
 	end?: ChapterRef | null;
+}
+
+export type StreamTimingMode = 'wpm' | 'fixed_seconds';
+
+export interface StreamTimingConfig {
+	mode: StreamTimingMode;
+	fixed_seconds: number;
+	wpm: number;
 }
