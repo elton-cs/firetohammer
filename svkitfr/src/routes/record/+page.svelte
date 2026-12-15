@@ -14,7 +14,7 @@
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
-	import { Badge, Button, Card, Modal, StatBadge } from '#lib/ui/index.ts';
+	import { Button, Card, Modal, StatBadge } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	const MAX_DURATION_MS = 60_000;
@@ -537,37 +537,6 @@
 <svelte:window onkeydown={onPickerKeydown} />
 
 <div class="flex flex-1 flex-col gap-5">
-	<!-- Top Mission Bar -->
-	<div class="flex flex-wrap items-center justify-between gap-2">
-		<div class="flex flex-wrap items-center gap-2">
-			<Badge variant="sky">🎙️ Speak Mission</Badge>
-			{#if recordingsCount === 0}
-				<Badge variant="fire">🔥 First Fire (+35 XP)</Badge>
-			{:else if recordingsCount !== null}
-				<Badge variant="brand">✨ {recordingsCount} recorded (+25 XP)</Badge>
-			{/if}
-		</div>
-
-		<div class="flex items-center gap-2">
-			<Button
-				variant="outline"
-				size="xs"
-				onclick={openVersePicker}
-				disabled={!ready || recState === 'recording'}
-			>
-				📖 Pick Verse
-			</Button>
-			<Button
-				variant="fire"
-				size="xs"
-				onclick={jumpToRandomUnrecorded}
-				disabled={!ready || randomizing || recState === 'recording' || submitting}
-			>
-				{randomizing ? 'Finding…' : '🎲 Unrecorded'}
-			</Button>
-		</div>
-	</div>
-
 	{#if justSubmitted}
 		<div
 			class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-extrabold text-[var(--brand-lip)] dark:text-[var(--brand)]"
@@ -591,15 +560,12 @@
 				title="Change verse"
 			>
 				<span
-					class="mb-4 inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase"
+					class="mb-4 inline-flex items-center rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase"
 				>
-					📖 {displayedBookName}
+					{displayedBookName}
 					{displayedChapter}:{displayedVerseNumber}
 				</span>
 				<span class="ui-verse block">{verseText}</span>
-				<span class="mt-4 block text-xs font-bold text-[var(--ink-muted)]">
-					Tap verse to switch • Read clearly in under 60s
-				</span>
 			</button>
 		</Card>
 	</div>
@@ -613,29 +579,33 @@
 			<div
 				role="dialog"
 				aria-label="Choose verse"
-				class="relative mx-auto mb-5 w-full max-w-md rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-6"
+				class="ui-card-modal relative mx-auto mb-5 w-full max-w-md p-6"
 			>
-				<button
-					type="button"
-					onclick={cancelVersePicker}
-					class="absolute top-3 right-3 grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--border-ink)]"
-					aria-label="Cancel"
-					title="Cancel"
-				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.5"
-						stroke-linecap="round"
-						aria-hidden="true"
+				<div class="mb-4 flex items-center justify-between border-b-2 border-[var(--border)] pb-3">
+					<h2 class="text-sm font-extrabold tracking-wide uppercase">Choose Verse</h2>
+					<Button
+						variant="subtle"
+						size="xs"
+						onclick={cancelVersePicker}
+						ariaLabel="Cancel"
+						title="Cancel"
+						class="h-8 w-8 !p-0"
 					>
-						<path d="M6 6l12 12M18 6 6 18" />
-					</svg>
-				</button>
+						<svg
+							class="h-4 w-4"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2.5"
+							stroke-linecap="round"
+							aria-hidden="true"
+						>
+							<path d="M6 6l12 12M18 6 6 18" />
+						</svg>
+					</Button>
+				</div>
 
-				<div class="mt-4 flex flex-col gap-4">
+				<div class="flex flex-col gap-4">
 					<label class="flex flex-col gap-1.5">
 						<span class="ui-label">Book</span>
 						<span class="relative block w-full">
@@ -723,36 +693,38 @@
 						</label>
 					</div>
 
-					<div class="flex gap-3 pt-1">
-						<button
-							type="button"
+					<div class="flex gap-3 pt-2">
+						<Button
+							variant="fire"
+							size="md"
 							onclick={randomizeDraft}
 							disabled={randomizing || recState === 'recording'}
-							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-4 text-xs font-bold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--border-ink)] disabled:cursor-not-allowed disabled:opacity-40"
-							aria-label="Randomize verse"
+							ariaLabel="Randomize verse"
+							class="flex-1 text-xs uppercase"
 						>
 							{randomizing ? 'Randomizing…' : 'Randomize'}
-						</button>
-						<button
-							type="button"
+						</Button>
+						<Button
+							variant="primary"
+							size="md"
 							onclick={confirmVersePicker}
-							class="inline-flex h-11 flex-1 cursor-pointer items-center justify-center rounded-lg bg-[var(--inv-bg)] px-4 text-[var(--inv-ink)] transition-colors hover:bg-[var(--inv-hover)] disabled:cursor-not-allowed disabled:opacity-40"
-							aria-label="Confirm verse"
+							ariaLabel="Confirm verse"
 							title="Confirm"
+							class="flex-1"
 						>
 							<svg
 								class="h-5 w-5"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
-								stroke-width="2.5"
+								stroke-width="2.75"
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								aria-hidden="true"
 							>
 								<path d="M20 6 9 17l-5-5" />
 							</svg>
-						</button>
+						</Button>
 					</div>
 				</div>
 			</div>

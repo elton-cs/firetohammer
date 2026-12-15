@@ -84,7 +84,7 @@
 				d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"
 			/>
 		</svg>
-	{:else if icon === 'my-flames'}
+	{:else if icon === 'my-flames' || icon === 'our-fires'}
 		<svg
 			class="h-4 w-4 shrink-0 text-[var(--fire)]"
 			viewBox="0 0 24 24"
@@ -92,25 +92,8 @@
 			aria-hidden="true"
 		>
 			<path
-				d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+				d="M12 2c.7 3.2 3.2 5.3 4.8 7.5 1.3 1.8 2.2 3.6 2.2 5.5a7 7 0 1 1-14 0c0-2.1.9-3.9 2.1-5.5.4 1.5 1.4 2.4 2.6 2.4 0-3.4 1.3-6.6 2.3-9.9Z"
 			/>
-		</svg>
-	{:else if icon === 'our-fires'}
-		<svg
-			class="h-4 w-4 shrink-0 text-[var(--fire)]"
-			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2.25"
-			stroke-linecap="round"
-			stroke-linejoin="round"
-			aria-hidden="true"
-		>
-			<path
-				d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"
-			/>
-			<path d="m4 21 16-3" />
-			<path d="m4 18 16 3" />
 		</svg>
 	{:else}
 		<svg

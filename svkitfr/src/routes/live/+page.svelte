@@ -10,7 +10,7 @@
 	} from '#lib/api/index.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
-	import { Badge, Button, Card, StatBadge } from '#lib/ui/index.ts';
+	import { Button, Card, StatBadge } from '#lib/ui/index.ts';
 
 	let current = $state<StreamVersePayload | null>(null);
 	let streamError = $state<string | null>(null);
@@ -322,44 +322,23 @@
 ></audio>
 
 <div class="flex flex-1 flex-col gap-5">
-	<!-- Top Live HUD -->
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div class="flex items-center gap-2">
-			<Badge variant="sky" dot>Live Global Stream</Badge>
-			{#if listenersCount !== null}
-				<span class="text-xs font-extrabold text-[var(--ink-muted)] tabular-nums">
-					{listenersCount} online
-				</span>
-			{/if}
-		</div>
-
-		<div class="flex items-center gap-2">
-			<div
-				class="hidden items-center gap-2 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-extrabold sm:flex"
-				title="Today's listening & speaking XP"
-			>
-				<span class="text-[var(--gold-lip)] dark:text-[var(--gold)]">⚡</span>
-				<span class="tabular-nums">
-					{gamificationState.dailyXp}/{gamificationState.dailyGoal} XP
-				</span>
-			</div>
-
-			<Button
-				variant={audioEnabled ? 'outline' : 'subtle'}
-				size="xs"
-				onclick={toggleAudio}
-				ariaLabel={audioEnabled ? 'Mute live audio' : 'Unmute live audio'}
-			>
-				{audioEnabled ? '🔊 Sound On' : '🔇 Muted'}
-			</Button>
-		</div>
+	<!-- Sound Toggle -->
+	<div class="flex items-center justify-end">
+		<Button
+			variant={audioEnabled ? 'outline' : 'subtle'}
+			size="xs"
+			onclick={toggleAudio}
+			ariaLabel={audioEnabled ? 'Mute live audio' : 'Unmute live audio'}
+		>
+			{audioEnabled ? '🔊 Sound On' : '🔇 Muted'}
+		</Button>
 	</div>
 
 	<!-- Center Stage -->
 	<div class="flex flex-1 items-center justify-center py-2">
 		<Card elevated padding="lg" class="w-full max-w-3xl text-center">
 			{#if current}
-				<div class="mb-5 flex flex-wrap items-center justify-center gap-2">
+				<div class="mb-5 flex justify-center">
 					<a
 						href={resolve('/read/[book]/[chapter]', {
 							book: current.book,
@@ -367,15 +346,9 @@
 						})}
 						class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--sky)] hover:text-[var(--sky)]"
 					>
-						📖 {current.book}
+						{current.book}
 						{current.chapter}:{current.verse}
 					</a>
-
-					{#if current.recording}
-						<Badge variant="brand">🔥 Voice Playing</Badge>
-					{:else}
-						<Badge variant="fire">✨ Needs a Voice</Badge>
-					{/if}
 				</div>
 			{/if}
 
@@ -409,31 +382,25 @@
 				</div>
 			{/if}
 
-			{#if current}
-				<div class="mt-6 flex flex-col items-center gap-2">
-					{#if current.recording && readerSubtitle}
-						<a
-							href={resolve('/users/[id]', { id: current.recording.reader.id })}
-							class="inline-flex items-center gap-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--ink-secondary)] transition-colors hover:border-[var(--sky)] hover:text-[var(--ink)]"
+			{#if current && current.recording && readerSubtitle}
+				<div class="mt-6 flex justify-center">
+					<a
+						href={resolve('/users/[id]', { id: current.recording.reader.id })}
+						class="inline-flex items-center gap-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--ink-secondary)] transition-colors hover:border-[var(--sky)] hover:text-[var(--ink)]"
+					>
+						<span class="flex h-4 items-end gap-0.5" aria-hidden="true">
+							<span class="animate-eq-1 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+							<span class="animate-eq-2 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+							<span class="animate-eq-3 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+							<span class="animate-eq-4 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+						</span>
+						<span
+							class="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--sky)] text-[11px] font-extrabold text-white"
 						>
-							<span class="flex h-4 items-end gap-0.5" aria-hidden="true">
-								<span class="animate-eq-1 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-								<span class="animate-eq-2 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-								<span class="animate-eq-3 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-								<span class="animate-eq-4 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-							</span>
-							<span
-								class="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--sky)] text-[11px] font-extrabold text-white"
-							>
-								{readerInitial}
-							</span>
-							<span>Read by <strong class="text-[var(--ink)]">{readerSubtitle}</strong></span>
-						</a>
-					{:else}
-						<p class="text-xs font-bold text-[var(--ink-muted)]">
-							No recording yet for this verse — be the first voice the world hears!
-						</p>
-					{/if}
+							{readerInitial}
+						</span>
+						<span>Read by <strong class="text-[var(--ink)]">{readerSubtitle}</strong></span>
+					</a>
 				</div>
 			{/if}
 		</Card>

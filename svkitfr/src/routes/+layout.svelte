@@ -85,30 +85,6 @@
 				</div>
 
 				<div class="flex items-center gap-2 justify-self-end md:order-3">
-					<a
-						href={resolve('/profile')}
-						title="Daily Goal: {gamificationState.dailyXp}/{gamificationState.dailyGoal} XP • {gamificationState.streak} day streak"
-						class="hidden items-center gap-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-extrabold transition-colors hover:border-[var(--fire)] sm:inline-flex"
-					>
-						<span class="text-[var(--fire)]" aria-hidden="true">🔥</span>
-						<span class="tabular-nums">{gamificationState.streak}</span>
-						<span class="text-[var(--ink-muted)]">•</span>
-						<span class="text-[var(--gold-lip)] tabular-nums dark:text-[var(--gold)]">
-							{gamificationState.dailyXp} XP
-						</span>
-					</a>
-
-					{#if statsState.stats}
-						<a
-							href={resolve('/live')}
-							title="{statsState.stats.online_users} listening live right now"
-							class="hidden items-center gap-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-extrabold transition-colors hover:border-[var(--sky)] lg:inline-flex"
-						>
-							<span class="h-2 w-2 animate-pulse rounded-full bg-[var(--brand)]"></span>
-							<span class="tabular-nums">{statsState.stats.online_users}</span>
-						</a>
-					{/if}
-
 					<Button
 						variant="subtle"
 						size="md"
