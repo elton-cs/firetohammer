@@ -642,6 +642,7 @@ pub struct GlobalStatsResponse {
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ProfileStatsResponse {
     pub total_recordings: u64,
+    pub unique_recordings: u64,
     pub total_listens: u64,
     pub unique_listens: u64,
 }

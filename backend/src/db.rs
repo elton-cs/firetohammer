@@ -1400,6 +1400,15 @@ impl Db {
                 |r| r.get(0),
             )
             .map_err(|e| AppError::Internal(format!("profile total recordings: {e}")))?;
+        let unique_recordings: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM (
+                     SELECT DISTINCT book, chapter, verse FROM recordings WHERE user_id = ?1
+                 )",
+                params![user_id],
+                |r| r.get(0),
+            )
+            .map_err(|e| AppError::Internal(format!("profile unique recordings: {e}")))?;
         let (total_listens, unique_listens): (i64, i64) = conn
             .query_row(
                 "SELECT COALESCE(SUM(listen_count), 0), COUNT(*)
@@ -1410,6 +1419,7 @@ impl Db {
             .map_err(|e| AppError::Internal(format!("profile listens: {e}")))?;
         Ok(ProfileStatsResponse {
             total_recordings: total_recordings as u64,
+            unique_recordings: unique_recordings as u64,
             total_listens: total_listens as u64,
             unique_listens: unique_listens as u64,
         })
@@ -1753,7 +1763,15 @@ mod tests {
 
                 for (u_idx, uid) in users.iter().enumerate() {
                     let expected_user_recs = recs.iter().filter(|r| r.1 == u_idx).count() as u64;
-                    prop_assert_eq!(db.profile_stats(uid).unwrap().total_recordings, expected_user_recs);
+                    let expected_unique_user_recs = recs
+                        .iter()
+                        .filter(|r| r.1 == u_idx)
+                        .map(|r| r.2)
+                        .collect::<BTreeSet<_>>()
+                        .len() as u64;
+                    let pstats = db.profile_stats(uid).unwrap();
+                    prop_assert_eq!(pstats.total_recordings, expected_user_recs);
+                    prop_assert_eq!(pstats.unique_recordings, expected_unique_user_recs);
                 }
             }
         }

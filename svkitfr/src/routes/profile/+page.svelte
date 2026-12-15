@@ -141,6 +141,7 @@
 			{#if stats}
 				<div class="flex flex-wrap items-center gap-6 sm:gap-8">
 					<StatMetric size="md" value={stats.total_recordings} label="Total Fires" />
+					<StatMetric size="md" value={stats.unique_recordings} label="Unique Fires" />
 					<StatMetric size="md" value={stats.total_listens} label="Total Listens" />
 					<StatMetric size="md" value={stats.unique_listens} label="Unique Listens" />
 				</div>

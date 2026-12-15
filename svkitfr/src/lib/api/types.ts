@@ -230,6 +230,7 @@ export interface GlobalStatsResponse {
 
 export interface ProfileStatsResponse {
 	total_recordings: number;
+	unique_recordings: number;
 	total_listens: number;
 	unique_listens: number;
 }

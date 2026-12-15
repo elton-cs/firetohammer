@@ -142,8 +142,8 @@ All verse endpoints operate exclusively on the **NLT (New Living Translation)** 
   - **Response (`200 OK`):** `{ "total_recordings": 1234, "total_listens": 5678, "recorded_verses": 850, "total_verses": 31102, "online_users": 42 }`
 
 - **`GET /api/profile/stats`** *(Auth required)*
-  - **Description:** Retrieve the logged-in user's aggregate activity stats: total recordings, total listens, and unique listens.
-  - **Response (`200 OK`):** `{ "total_recordings": 12, "total_listens": 150, "unique_listens": 95 }`
+  - **Description:** Retrieve the logged-in user's aggregate activity stats: total recordings, unique verses recorded, total listens, and unique listens.
+  - **Response (`200 OK`):** `{ "total_recordings": 12, "unique_recordings": 9, "total_listens": 150, "unique_listens": 95 }`
 
 - **`GET /api/profile/verses/{book}/{chapter}/{verse}/stats`** *(Auth required)*
   - **Description:** Retrieve the logged-in user's submitted recording count and live-feed listen count for a specific verse.
