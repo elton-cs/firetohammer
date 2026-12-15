@@ -518,13 +518,13 @@
 
 	const circleBtn =
 		'duo-press grid shrink-0 cursor-pointer place-items-center rounded-full border-2 border-b-4 transition-all disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2';
-	const filledCircle = `${circleBtn} h-14 w-14 border-[var(--brand-lip)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
-	const recordCircle = `${circleBtn} h-16 w-16 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105`;
-	const recordingCircle = `${circleBtn} h-16 w-16 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white ring-4 ring-[var(--accent-rec-soft)] animate-pulse`;
+	const filledCircle = `${circleBtn} h-12 w-12 border-[var(--brand-lip)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
+	const recordCircle = `${circleBtn} h-14 w-14 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105`;
+	const recordingCircle = `${circleBtn} h-14 w-14 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white ring-4 ring-[var(--accent-rec-soft)] animate-pulse`;
 	const submittingCircle = `${filledCircle} animate-pulse`;
-	const outlineCircle = `${circleBtn} h-12 w-12 border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)] hover:bg-[var(--surface-hover)]`;
+	const outlineCircle = `${circleBtn} h-11 w-11 border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)] hover:bg-[var(--surface-hover)]`;
 	const selectClass =
-		'appearance-none rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] py-2.5 text-sm font-bold text-[var(--ink)] uppercase outline-none focus:border-[var(--sky)] disabled:opacity-40';
+		'appearance-none rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] py-2 text-sm font-bold text-[var(--ink)] uppercase outline-none focus:border-[var(--sky)] disabled:opacity-40';
 </script>
 
 <svelte:head>
@@ -536,10 +536,10 @@
 
 <svelte:window onkeydown={onPickerKeydown} />
 
-<div class="flex flex-1 flex-col gap-5">
+<div class="flex h-[calc(100dvh-10rem)] min-h-0 flex-1 flex-col gap-2 md:h-[calc(100dvh-8.5rem)]">
 	{#if justSubmitted}
 		<div
-			class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-extrabold text-[var(--brand-lip)] dark:text-[var(--brand)]"
+			class="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-extrabold text-[var(--brand-lip)] sm:text-sm dark:text-[var(--brand)]"
 		>
 			<span>🎉 Fire lit! Thank you for lending your voice to Scripture.</span>
 			<Button variant="primary" size="xs" onclick={jumpToRandomUnrecorded} disabled={randomizing}>
@@ -548,8 +548,8 @@
 		</div>
 	{/if}
 
-	<div class="flex min-h-0 flex-1 items-center justify-center py-2">
-		<Card elevated padding="lg" class="w-full max-w-3xl text-center">
+	<div class="flex min-h-0 flex-1 items-center justify-center py-1">
+		<Card elevated padding="md" class="max-h-full w-full overflow-y-auto text-center">
 			<button
 				type="button"
 				onclick={openVersePicker}
@@ -560,39 +560,43 @@
 				title="Change verse"
 			>
 				<span
-					class="mb-4 inline-flex items-center rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase"
+					class="mb-2.5 inline-flex items-center rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-0.5 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase"
 				>
 					{displayedBookName}
 					{displayedChapter}:{displayedVerseNumber}
 				</span>
-				<span class="ui-verse block">{verseText}</span>
+				<span
+					class="block text-base leading-relaxed font-bold text-[var(--ink)] sm:text-xl md:text-2xl"
+				>
+					{verseText}
+				</span>
 			</button>
 		</Card>
 	</div>
 
 	<div
-		class="grid transition-all duration-300 ease-out {pickerOpen
-			? 'grid-rows-[1fr] pt-5 opacity-100'
+		class="grid shrink-0 transition-all duration-300 ease-out {pickerOpen
+			? 'grid-rows-[1fr] pt-2 opacity-100'
 			: 'grid-rows-[0fr] opacity-0'}"
 	>
-		<div class="min-h-0 overflow-hidden px-2" inert={!pickerOpen}>
+		<div class="min-h-0 overflow-hidden px-1" inert={!pickerOpen}>
 			<div
 				role="dialog"
 				aria-label="Choose verse"
-				class="ui-card-modal relative mx-auto mb-5 w-full max-w-md p-6"
+				class="ui-card-modal relative mx-auto mb-2 w-full max-w-md p-4 sm:p-5"
 			>
-				<div class="mb-4 flex items-center justify-between border-b-2 border-[var(--border)] pb-3">
-					<h2 class="text-sm font-extrabold tracking-wide uppercase">Choose Verse</h2>
+				<div class="mb-3 flex items-center justify-between border-b-2 border-[var(--border)] pb-2">
+					<h2 class="text-xs font-extrabold tracking-wide uppercase sm:text-sm">Choose Verse</h2>
 					<Button
 						variant="subtle"
 						size="xs"
 						onclick={cancelVersePicker}
 						ariaLabel="Cancel"
 						title="Cancel"
-						class="h-8 w-8 !p-0"
+						class="h-7 w-7 !p-0"
 					>
 						<svg
-							class="h-4 w-4"
+							class="h-3.5 w-3.5"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
@@ -605,8 +609,8 @@
 					</Button>
 				</div>
 
-				<div class="flex flex-col gap-4">
-					<label class="flex flex-col gap-1.5">
+				<div class="flex flex-col gap-3">
+					<label class="flex flex-col gap-1">
 						<span class="ui-label">Book</span>
 						<span class="relative block w-full">
 							<select
@@ -636,7 +640,7 @@
 					</label>
 
 					<div class="flex gap-3">
-						<label class="flex flex-1 flex-col gap-1.5">
+						<label class="flex flex-1 flex-col gap-1">
 							<span class="ui-label">Chapter</span>
 							<span class="relative block w-full">
 								<select
@@ -664,7 +668,7 @@
 							</span>
 						</label>
 
-						<label class="flex flex-1 flex-col gap-1.5">
+						<label class="flex flex-1 flex-col gap-1">
 							<span class="ui-label">Verse</span>
 							<span class="relative block w-full">
 								<select
@@ -693,10 +697,10 @@
 						</label>
 					</div>
 
-					<div class="flex gap-3 pt-2">
+					<div class="flex gap-3 pt-1">
 						<Button
 							variant="fire"
-							size="md"
+							size="sm"
 							onclick={randomizeDraft}
 							disabled={randomizing || recState === 'recording'}
 							ariaLabel="Randomize verse"
@@ -706,7 +710,7 @@
 						</Button>
 						<Button
 							variant="primary"
-							size="md"
+							size="sm"
 							onclick={confirmVersePicker}
 							ariaLabel="Confirm verse"
 							title="Confirm"
@@ -731,7 +735,7 @@
 		</div>
 	</div>
 
-	<footer class="relative flex flex-col items-center pt-6 pb-7">
+	<footer class="relative flex shrink-0 flex-col items-center pt-2 pb-5">
 		<div class="flex min-h-12 w-full items-center justify-between gap-3">
 			<StatBadge
 				icon="listeners"
