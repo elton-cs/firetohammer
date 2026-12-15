@@ -25,6 +25,7 @@
 	let playAbort: AbortController | null = null;
 	let rafId: number | null = null;
 	let activeWordIndex = $state<number | null>(null);
+	let unrecordedProgressPct = $state(0);
 
 	const verseTokens = $derived.by(() => {
 		if (!current) return [];
@@ -88,6 +89,7 @@
 		if (total <= 0) return 0;
 		return Math.min(100, Math.max(0, (audioCurrentSec / total) * 100));
 	});
+	const progressPct = $derived(current?.recording ? audioProgressPct : unrecordedProgressPct);
 
 	$effect(() => {
 		const verse = current;
@@ -109,27 +111,34 @@
 	$effect(() => {
 		const verse = current;
 		const wordCount = verseWordCount;
-		if (!verse || verse.recording || verse.timing_mode !== 'wpm' || wordCount === 0) {
+		if (!verse || verse.recording) {
 			activeWordIndex = null;
+			unrecordedProgressPct = 0;
 			return;
 		}
 
-		let wordRaf: number | null = null;
-		const updateWord = () => {
+		let paceRaf: number | null = null;
+		const updatePacing = () => {
 			const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
-			const elapsedMs = Math.max(0, Math.min(verse.duration_ms - 1, verse.elapsed_ms + driftMs));
-			const idx = Math.min(
-				wordCount - 1,
-				Math.floor((elapsedMs / Math.max(1, verse.duration_ms)) * wordCount)
-			);
-			activeWordIndex = idx;
-			wordRaf = requestAnimationFrame(updateWord);
+			const durationMs = Math.max(1, verse.duration_ms);
+			const elapsedMs = Math.max(0, Math.min(durationMs, verse.elapsed_ms + driftMs));
+			unrecordedProgressPct = Math.min(100, Math.max(0, (elapsedMs / durationMs) * 100));
+			if (verse.timing_mode === 'wpm' && wordCount > 0) {
+				const clampedForWord = Math.min(durationMs - 1, elapsedMs);
+				activeWordIndex = Math.min(
+					wordCount - 1,
+					Math.floor((clampedForWord / durationMs) * wordCount)
+				);
+			} else {
+				activeWordIndex = null;
+			}
+			paceRaf = requestAnimationFrame(updatePacing);
 		};
-		updateWord();
+		updatePacing();
 
 		return () => {
-			if (wordRaf !== null) {
-				cancelAnimationFrame(wordRaf);
+			if (paceRaf !== null) {
+				cancelAnimationFrame(paceRaf);
 			}
 		};
 	});
@@ -336,19 +345,19 @@
 	</div>
 
 	<footer class="relative flex flex-col items-center pt-6 pb-7">
-		{#if current?.recording}
+		{#if current}
 			<div class="w-full" transition:fade={{ duration: 250 }}>
 				<div
 					class="ui-progress-track mb-3"
 					role="progressbar"
-					aria-label="Audio playback progress"
+					aria-label={current.recording ? 'Audio playback progress' : 'Verse reading progress'}
 					aria-valuemin={0}
 					aria-valuemax={100}
-					aria-valuenow={Math.round(audioProgressPct)}
+					aria-valuenow={Math.round(progressPct)}
 				>
-					<div class="ui-progress-fill !transition-none" style:width="{audioProgressPct}%"></div>
+					<div class="ui-progress-fill !transition-none" style:width="{progressPct}%"></div>
 				</div>
-				{#if readerSubtitle}
+				{#if current.recording && readerSubtitle}
 					<p class="mb-3 text-center text-sm text-[var(--ink-secondary)] italic">
 						<a
 							href={resolve('/users/[id]', { id: current.recording.reader.id })}
