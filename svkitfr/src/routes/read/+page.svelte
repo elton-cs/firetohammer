@@ -81,7 +81,7 @@
 							class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
 						>
 							<span class="text-sm font-extrabold">{entry.book}</span>
-							<Badge variant={isOpen ? 'sky' : 'muted'}>{entry.chapters.length} ch</Badge>
+							<Badge variant={isOpen ? 'fire' : 'muted'}>{entry.chapters.length}</Badge>
 						</button>
 
 						{#if isOpen}
@@ -96,7 +96,7 @@
 											chapter: String(chapterNum)
 										})}
 										title="{entry.book} {chapterNum} ({verseCount} verses)"
-										class="duo-press flex h-10 items-center justify-center rounded-xl border-2 border-b-4 border-[var(--border-strong)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:border-[var(--sky)] hover:bg-[var(--sky-soft)] hover:text-[var(--sky-lip)] active:translate-y-[2px] active:border-b-2 dark:hover:text-[var(--sky)]"
+										class="duo-press flex h-10 items-center justify-center rounded-xl border-2 border-b-4 border-[var(--border-strong)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:border-[var(--fire)] hover:bg-[var(--fire-soft)] hover:text-[var(--fire-lip)] active:translate-y-[2px] active:border-b-2 dark:hover:text-[var(--fire)]"
 									>
 										{chapterNum}
 									</a>

@@ -25,7 +25,7 @@
 			: 'rounded-xl px-3.5 py-2 text-center text-xs sm:text-sm transition-all whitespace-nowrap'
 	);
 	const activeClass = $derived(
-		`${segmentBase} border-2 border-[var(--sky)] bg-[var(--sky-soft)] font-extrabold text-[var(--sky-lip)] dark:text-[var(--sky)]`
+		`${segmentBase} border-2 border-[var(--fire)] bg-[var(--fire-soft)] font-extrabold text-[var(--fire-lip)] dark:text-[var(--fire)]`
 	);
 	const inactiveClass = $derived(
 		`${segmentBase} border-2 border-transparent font-bold text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]`

@@ -53,7 +53,7 @@
 		lg: 'h-16 w-16 rounded-full text-base'
 	};
 
-	const resolvedVariant = $derived<Variant>(active ? 'primary' : variant);
+	const resolvedVariant = $derived<Variant>(active ? 'fire' : variant);
 
 	const variantMap: Record<Variant, string> = {
 		primary:
@@ -61,7 +61,7 @@
 		fire: 'border-[var(--fire-lip)] bg-[var(--fire)] text-white hover:bg-[var(--fire-hover)]',
 		sky: 'border-[var(--sky-lip)] bg-[var(--sky)] text-white hover:bg-[var(--sky-hover)]',
 		outline:
-			'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--surface-hover)] hover:border-[var(--sky)]',
+			'border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--surface-hover)] hover:border-[var(--fire)]',
 		subtle:
 			'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]',
 		danger: 'border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105'

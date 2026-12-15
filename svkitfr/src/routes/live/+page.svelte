@@ -344,7 +344,7 @@
 							book: current.book,
 							chapter: String(current.chapter)
 						})}
-						class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--sky)] hover:text-[var(--sky)]"
+						class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--fire)] hover:text-[var(--fire)]"
 					>
 						{current.book}
 						{current.chapter}:{current.verse}
@@ -419,9 +419,7 @@
 					aria-valuenow={Math.round(progressPct)}
 				>
 					<div
-						class="ui-progress-fill !transition-none {current.recording
-							? '!bg-[var(--brand)]'
-							: '!bg-[var(--sky)]'}"
+						class="ui-progress-fill !bg-[var(--fire)] !transition-none"
 						style:width="{progressPct}%"
 					></div>
 				</div>

@@ -161,7 +161,7 @@ body {
 }
 
 .ui-input:focus {
-	border-color: var(--sky);
+	border-color: var(--fire);
 	background-color: var(--bg);
 }
 

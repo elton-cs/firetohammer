@@ -68,7 +68,7 @@
 		{/if}
 
 		<div class="mt-8">
-			<Button variant="primary" size="lg" href={resolve('/live')}>START LISTENING</Button>
+			<Button variant="fire" size="lg" href={resolve('/live')}>START LISTENING</Button>
 		</div>
 	</div>
 </main>

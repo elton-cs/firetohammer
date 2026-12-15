@@ -11,7 +11,7 @@
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import VoteBar from '#lib/components/VoteBar.svelte';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
-	import { Badge, Card, EmptyState, SegmentedNav } from '#lib/ui/index.ts';
+	import { Card, EmptyState, SegmentedNav } from '#lib/ui/index.ts';
 	import { formatDateShort, formatReaderLabel } from '#lib/utils/format.ts';
 
 	const LIMIT = 20;
@@ -77,18 +77,6 @@
 </script>
 
 <div class="space-y-6 pb-20">
-	<Card padding="sm" class="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)]">
-		<div>
-			<div class="flex items-center gap-2">
-				<h1 class="text-base font-extrabold tracking-wide uppercase">Community Guide</h1>
-				<Badge variant="brand">+5 XP per vote</Badge>
-			</div>
-			<p class="mt-1 text-xs font-semibold text-[var(--ink-muted)]">
-				Listen to community recordings and vote to verify accuracy and encourage fellow readers.
-			</p>
-		</div>
-	</Card>
-
 	{#if loading}
 		<EmptyState variant="muted" message="Loading community recordings..." />
 	{:else if errorMsg}
@@ -105,7 +93,7 @@
 								book: item.book,
 								chapter: String(item.chapter)
 							})}
-							class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--sky)] hover:text-[var(--sky)]"
+							class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--fire)] hover:text-[var(--fire)]"
 						>
 							📖 {item.book}
 							{item.chapter}:{item.verse}
