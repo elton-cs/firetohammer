@@ -322,18 +322,6 @@
 ></audio>
 
 <div class="flex flex-1 flex-col gap-5">
-	<!-- Sound Toggle -->
-	<div class="flex items-center justify-end">
-		<Button
-			variant={audioEnabled ? 'outline' : 'subtle'}
-			size="xs"
-			onclick={toggleAudio}
-			ariaLabel={audioEnabled ? 'Mute live audio' : 'Unmute live audio'}
-		>
-			{audioEnabled ? '🔊 Sound On' : '🔇 Muted'}
-		</Button>
-	</div>
-
 	<!-- Center Stage -->
 	<div class="flex flex-1 items-center justify-center py-2">
 		<Card elevated padding="lg" class="w-full max-w-3xl text-center">
@@ -408,6 +396,55 @@
 
 	<!-- Bottom Progress & Record CTA -->
 	<footer class="relative flex flex-col items-center pt-2 pb-4">
+		<!-- Sound Toggle -->
+		<div class="mb-3 flex w-full items-center justify-start">
+			<Button
+				circle
+				variant={audioEnabled ? 'outline' : 'subtle'}
+				size="md"
+				onclick={toggleAudio}
+				ariaLabel={audioEnabled ? 'Mute live audio' : 'Unmute live audio'}
+				ariaPressed={audioEnabled}
+				title={audioEnabled ? 'Sound on — click to mute' : 'Muted — click to unmute'}
+			>
+				{#if audioEnabled}
+					<svg
+						class="h-5 w-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.25"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+						/>
+						<path d="M16 9a5 5 0 0 1 0 6" />
+						<path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+					</svg>
+				{:else}
+					<svg
+						class="h-5 w-5"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2.25"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path
+							d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+						/>
+						<path d="m22 9-6 6" />
+						<path d="m16 9 6 6" />
+					</svg>
+				{/if}
+			</Button>
+		</div>
+
 		{#if current}
 			<div class="mb-4 w-full" transition:fade={{ duration: 200 }}>
 				<div
