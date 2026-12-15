@@ -26,7 +26,20 @@
 	let rafId: number | null = null;
 	let activeWordIndex = $state<number | null>(null);
 
-	const verseWords = $derived(current ? current.text.trim().split(/\s+/).filter(Boolean) : []);
+	const verseTokens = $derived.by(() => {
+		if (!current) return [];
+		let wordIdx = 0;
+		return current.text
+			.split(/(\s+)/)
+			.filter((part) => part.length > 0)
+			.map((part) => ({
+				text: part,
+				wordIndex: /^\s+$/.test(part) ? null : wordIdx++
+			}));
+	});
+	const verseWordCount = $derived(
+		verseTokens.reduce((count, token) => count + (token.wordIndex !== null ? 1 : 0), 0)
+	);
 
 	function stopProgressLoop() {
 		if (rafId !== null) {
@@ -95,8 +108,8 @@
 
 	$effect(() => {
 		const verse = current;
-		const words = verseWords;
-		if (!verse || verse.recording || verse.timing_mode !== 'wpm' || words.length === 0) {
+		const wordCount = verseWordCount;
+		if (!verse || verse.recording || verse.timing_mode !== 'wpm' || wordCount === 0) {
 			activeWordIndex = null;
 			return;
 		}
@@ -106,8 +119,8 @@
 			const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
 			const elapsedMs = Math.max(0, Math.min(verse.duration_ms - 1, verse.elapsed_ms + driftMs));
 			const idx = Math.min(
-				words.length - 1,
-				Math.floor((elapsedMs / Math.max(1, verse.duration_ms)) * words.length)
+				wordCount - 1,
+				Math.floor((elapsedMs / Math.max(1, verse.duration_ms)) * wordCount)
 			);
 			activeWordIndex = idx;
 			wordRaf = requestAnimationFrame(updateWord);
@@ -283,14 +296,12 @@
 			<p class="text-2xl leading-relaxed font-medium md:text-3xl">
 				{#if current}
 					{#if activeWordIndex !== null}
-						{#each verseWords as word, idx (idx)}
-							<span
-								class={idx === activeWordIndex
-									? 'underline decoration-2 underline-offset-4'
-									: undefined}
-							>
-								{word}
-							</span>
+						{#each verseTokens as token, i (i)}
+							{#if token.wordIndex === activeWordIndex}<span
+									class="underline decoration-2 underline-offset-4"
+								>
+									{token.text}
+								</span>{:else}{token.text}{/if}
 						{/each}
 					{:else}
 						{current.text}
