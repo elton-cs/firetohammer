@@ -12,6 +12,7 @@
 	import AudioPlayer from '#lib/components/AudioPlayer.svelte';
 	import Pagination from '#lib/components/Pagination.svelte';
 	import { authState } from '#lib/state/auth.svelte.ts';
+	import { gamificationState } from '#lib/state/gamification.svelte.ts';
 	import {
 		Badge,
 		Button,
@@ -144,23 +145,32 @@
 {:else}
 	<div class="space-y-8">
 		<header
-			class="flex flex-wrap items-center justify-between gap-6 border-b border-[var(--border)] pb-6"
+			class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[var(--border)] pb-6"
 		>
 			<div class="flex items-center gap-3">
-				<h1 class="text-xl font-bold tracking-wide uppercase">@{authState.user.username}</h1>
-				{#if authState.user?.role === 'admin'}
-					<Badge variant="solid" class="!border-purple-600 !bg-purple-600 !text-white">ADMIN</Badge>
-				{/if}
-			</div>
-
-			{#if stats}
-				<div class="flex flex-wrap items-center gap-6 sm:gap-8">
-					<StatMetric size="md" value={stats.total_recordings} label="Total Fires" />
-					<StatMetric size="md" value={stats.unique_recordings} label="Unique Fires" />
-					<StatMetric size="md" value={stats.total_listens} label="Total Listens" />
-					<StatMetric size="md" value={stats.unique_listens} label="Unique Listens" />
+				<div
+					class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[var(--sky-lip)] bg-[var(--sky)] text-lg font-extrabold text-white"
+					aria-hidden="true"
+				>
+					{authState.user.username[0].toUpperCase()}
 				</div>
-			{/if}
+				<div>
+					<div class="flex items-center gap-2">
+						<h1 class="text-xl font-extrabold tracking-wide uppercase">
+							@{authState.user.username}
+						</h1>
+						{#if authState.user?.role === 'admin'}
+							<Badge variant="solid" class="!border-purple-600 !bg-purple-600 !text-white">
+								ADMIN
+							</Badge>
+						{/if}
+					</div>
+					<p class="text-xs font-bold text-[var(--ink-muted)]">
+						🔥 {gamificationState.streak} day streak • ⚡ {gamificationState.xp.toLocaleString()} Total
+						XP
+					</p>
+				</div>
+			</div>
 
 			<Button
 				variant="subtle"
@@ -186,31 +196,71 @@
 			</Button>
 		</header>
 
+		<!-- Daily Goal & Activity Stats -->
+		<section class="grid grid-cols-1 gap-4 md:grid-cols-3">
+			<Card elevated padding="md" class="space-y-3 bg-[var(--surface)]">
+				<div class="flex items-center justify-between">
+					<span class="ui-label">Daily Goal</span>
+					<Badge variant={gamificationState.goalComplete ? 'brand' : 'gold'}>
+						{gamificationState.goalComplete ? '🏆 Complete' : '⚡ In Progress'}
+					</Badge>
+				</div>
+				<div class="text-2xl font-extrabold tabular-nums">
+					{gamificationState.dailyXp}
+					<span class="text-sm font-bold text-[var(--ink-muted)]">
+						/ {gamificationState.dailyGoal} XP
+					</span>
+				</div>
+				<div class="ui-progress-track !h-3">
+					<div
+						class="ui-progress-fill {gamificationState.goalComplete
+							? '!bg-[var(--brand)]'
+							: '!bg-[var(--gold)]'}"
+						style:width="{gamificationState.dailyPct}%"
+					></div>
+				</div>
+			</Card>
+
+			{#if stats}
+				<Card elevated padding="md" class="grid grid-cols-2 gap-4 sm:grid-cols-4 md:col-span-2">
+					<StatMetric size="lg" accent="fire" value={stats.total_recordings} label="Total Fires" />
+					<StatMetric
+						size="lg"
+						accent="brand"
+						value={stats.unique_recordings}
+						label="Unique Fires"
+					/>
+					<StatMetric size="lg" accent="sky" value={stats.total_listens} label="Total Listens" />
+					<StatMetric size="lg" accent="gold" value={stats.unique_listens} label="Unique Listens" />
+				</Card>
+			{/if}
+		</section>
+
 		{#if stats}
-			<section class="space-y-4 border-b border-[var(--border)] pb-6">
+			<section class="space-y-4 border-b-2 border-[var(--border)] pb-6">
 				<div class="space-y-1.5">
-					<div class="flex items-center justify-between text-xs">
-						<span class="ui-label">Fires</span>
+					<div class="flex items-center justify-between text-xs font-bold">
+						<span class="ui-label">🔥 Fires Coverage</span>
 						<span class="text-[var(--ink-secondary)]">
 							{stats.unique_recordings.toLocaleString()} / {stats.total_verses.toLocaleString()} verses
 							({formatPct(firePct)})
 						</span>
 					</div>
 					<div
-						class="ui-progress-track !h-3 !rounded-full"
+						class="ui-progress-track !h-3.5 !rounded-full"
 						role="progressbar"
 						aria-label="Fires"
 						aria-valuemin={0}
 						aria-valuemax={100}
 						aria-valuenow={Math.round(firePct)}
 					>
-						<div class="ui-progress-fill" style:width="{firePct}%"></div>
+						<div class="ui-progress-fill !bg-[var(--fire)]" style:width="{firePct}%"></div>
 					</div>
 				</div>
 
 				<div class="space-y-1.5">
-					<div class="flex items-center justify-between text-xs">
-						<span class="ui-label">Listens</span>
+					<div class="flex items-center justify-between text-xs font-bold">
+						<span class="ui-label">🎧 Listens Coverage</span>
 						<span class="text-[var(--ink-secondary)]">
 							{stats.unique_listens.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({formatPct(
 								listenPct
@@ -218,14 +268,14 @@
 						</span>
 					</div>
 					<div
-						class="ui-progress-track !h-3 !rounded-full"
+						class="ui-progress-track !h-3.5 !rounded-full"
 						role="progressbar"
 						aria-label="Listens"
 						aria-valuemin={0}
 						aria-valuemax={100}
 						aria-valuenow={Math.round(listenPct)}
 					>
-						<div class="ui-progress-fill" style:width="{listenPct}%"></div>
+						<div class="ui-progress-fill !bg-[var(--sky)]" style:width="{listenPct}%"></div>
 					</div>
 				</div>
 			</section>

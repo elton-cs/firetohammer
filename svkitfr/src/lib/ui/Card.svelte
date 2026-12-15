@@ -3,11 +3,12 @@
 
 	interface Props {
 		padding?: 'none' | 'sm' | 'md' | 'lg';
+		elevated?: boolean;
 		class?: string;
 		children: Snippet;
 	}
 
-	let { padding = 'md', class: className = '', children }: Props = $props();
+	let { padding = 'md', elevated = false, class: className = '', children }: Props = $props();
 
 	const padMap = {
 		none: '',
@@ -17,6 +18,6 @@
 	};
 </script>
 
-<div class="ui-card {padMap[padding]} {className}">
+<div class="{elevated ? 'ui-card-3d' : 'ui-card'} {padMap[padding]} {className}">
 	{@render children()}
 </div>

@@ -8,8 +8,9 @@
 		getVerse,
 		type StreamVersePayload
 	} from '#lib/api/index.ts';
+	import { gamificationState } from '#lib/state/gamification.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
-	import { Button, StatBadge } from '#lib/ui/index.ts';
+	import { Badge, Button, Card, StatBadge } from '#lib/ui/index.ts';
 
 	let current = $state<StreamVersePayload | null>(null);
 	let streamError = $state<string | null>(null);
@@ -21,6 +22,7 @@
 	let audioCurrentSec = $state(0);
 	let audioDurationSec = $state(0);
 	let lastPlayedKey = '';
+	let lastHeardVerseKey = '';
 	let streamReceivedAt = 0;
 	let playAbort: AbortController | null = null;
 	let rafId: number | null = null;
@@ -74,14 +76,22 @@
 	const hasRecording = $derived(
 		Boolean(current?.recording) || (verseRecordingCount !== null && verseRecordingCount > 0)
 	);
-	const recordLabel = $derived(hasRecording ? 'FAN THIS FLAME' : 'LIGHT THIS FIRE');
+	const recordLabel = $derived(
+		hasRecording ? 'FAN THIS FLAME (+25 XP)' : 'LIGHT THIS FIRE (+35 XP)'
+	);
 	const listenersCount = $derived(statsState.stats?.online_users ?? null);
 	const readerSubtitle = $derived.by(() => {
 		const reader = current?.recording?.reader;
 		if (!reader) return null;
 		const name = reader.name?.trim() || `Reader ${reader.id.slice(0, 6)}`;
 		const country = reader.country?.trim();
-		return country ? `${name}, ${country}` : name;
+		return country ? `${name} • ${country}` : name;
+	});
+	const readerInitial = $derived.by(() => {
+		const reader = current?.recording?.reader;
+		if (!reader) return '?';
+		const name = reader.name?.trim();
+		return name ? name[0].toUpperCase() : 'R';
 	});
 	const audioProgressPct = $derived.by(() => {
 		if (!current?.recording) return 0;
@@ -95,6 +105,10 @@
 		const verse = current;
 		if (!verse) return;
 		const key = `${verse.book}:${verse.chapter}:${verse.verse}`;
+		if (lastHeardVerseKey !== key) {
+			lastHeardVerseKey = key;
+			gamificationState.recordVerseHeard();
+		}
 		if (lastFetchedVerseKey === key) return;
 		lastFetchedVerseKey = key;
 		void getVerse(verse.book, verse.chapter, verse.verse)
@@ -265,13 +279,21 @@
 			startAudioForCurrent(current.recording);
 		}
 	}
+
+	function toggleAudio() {
+		if (audioEnabled) {
+			audioEnabled = false;
+		} else {
+			enableLiveAudio();
+		}
+	}
 </script>
 
 <svelte:head>
 	<title>
 		{current
-			? `${current.book.toUpperCase()} ${current.chapter}:${current.verse}`
-			: 'Fire to Hammer'}
+			? `${current.book.toUpperCase()} ${current.chapter}:${current.verse} — Listen Live`
+			: 'Fire to Hammer — Listen Live'}
 	</title>
 </svelte:head>
 
@@ -299,15 +321,70 @@
 	}}
 ></audio>
 
-<div class="flex flex-1 flex-col">
-	<div class="flex flex-1 items-center justify-center">
-		<div class="max-w-3xl text-center">
-			<p class="text-2xl leading-relaxed font-medium md:text-3xl">
+<div class="flex flex-1 flex-col gap-5">
+	<!-- Top Live HUD -->
+	<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="flex items-center gap-2">
+			<Badge variant="sky" dot>Live Global Stream</Badge>
+			{#if listenersCount !== null}
+				<span class="text-xs font-extrabold text-[var(--ink-muted)] tabular-nums">
+					{listenersCount} online
+				</span>
+			{/if}
+		</div>
+
+		<div class="flex items-center gap-2">
+			<div
+				class="hidden items-center gap-2 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-extrabold sm:flex"
+				title="Today's listening & speaking XP"
+			>
+				<span class="text-[var(--gold-lip)] dark:text-[var(--gold)]">⚡</span>
+				<span class="tabular-nums">
+					{gamificationState.dailyXp}/{gamificationState.dailyGoal} XP
+				</span>
+			</div>
+
+			<Button
+				variant={audioEnabled ? 'outline' : 'subtle'}
+				size="xs"
+				onclick={toggleAudio}
+				ariaLabel={audioEnabled ? 'Mute live audio' : 'Unmute live audio'}
+			>
+				{audioEnabled ? '🔊 Sound On' : '🔇 Muted'}
+			</Button>
+		</div>
+	</div>
+
+	<!-- Center Stage -->
+	<div class="flex flex-1 items-center justify-center py-2">
+		<Card elevated padding="lg" class="w-full max-w-3xl text-center">
+			{#if current}
+				<div class="mb-5 flex flex-wrap items-center justify-center gap-2">
+					<a
+						href={resolve('/read/[book]/[chapter]', {
+							book: current.book,
+							chapter: String(current.chapter)
+						})}
+						class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--sky)] hover:text-[var(--sky)]"
+					>
+						📖 {current.book}
+						{current.chapter}:{current.verse}
+					</a>
+
+					{#if current.recording}
+						<Badge variant="brand">🔥 Voice Playing</Badge>
+					{:else}
+						<Badge variant="fire">✨ Needs a Voice</Badge>
+					{/if}
+				</div>
+			{/if}
+
+			<p class="ui-verse mx-auto max-w-2xl">
 				{#if current}
 					{#if activeWordIndex !== null}
 						{#each verseTokens as token, i (i)}
 							{#if token.wordIndex === activeWordIndex}<span
-									class="underline decoration-2 underline-offset-4"
+									class="rounded-lg bg-[var(--gold-soft)] px-1.5 py-0.5 text-[var(--ink)] underline decoration-[var(--fire)] decoration-2 underline-offset-4"
 								>
 									{token.text}
 								</span>{:else}{token.text}{/if}
@@ -316,70 +393,90 @@
 						{current.text}
 					{/if}
 				{:else}
-					Loading…
+					Connecting to global stream…
 				{/if}
 			</p>
-			{#if current}
-				<p class="mt-6 text-sm text-[var(--ink-muted)] uppercase">
-					<a
-						href={resolve('/read/[book]/[chapter]', {
-							book: current.book,
-							chapter: String(current.chapter)
-						})}
-						class="hover:text-[var(--ink)] hover:underline"
-					>
-						{current.book}
-						{current.chapter}:{current.verse}
-					</a>
-				</p>
-			{:else if streamError}
-				<p class="mt-4 text-xs text-[var(--ink-muted)]">{streamError}</p>
+
+			{#if !current && streamError}
+				<p class="mt-4 text-xs font-bold text-[var(--ink-muted)]">{streamError}</p>
 			{/if}
 
 			{#if autoplayBlocked && current?.recording}
 				<div class="mt-6">
-					<Button variant="primary" size="sm" onclick={enableLiveAudio}>LISTEN LIVE</Button>
+					<Button variant="primary" size="md" onclick={enableLiveAudio}>
+						🔊 TAP TO HEAR LIVE AUDIO
+					</Button>
 				</div>
 			{/if}
-		</div>
+
+			{#if current}
+				<div class="mt-6 flex flex-col items-center gap-2">
+					{#if current.recording && readerSubtitle}
+						<a
+							href={resolve('/users/[id]', { id: current.recording.reader.id })}
+							class="inline-flex items-center gap-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--ink-secondary)] transition-colors hover:border-[var(--sky)] hover:text-[var(--ink)]"
+						>
+							<span class="flex h-4 items-end gap-0.5" aria-hidden="true">
+								<span class="animate-eq-1 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+								<span class="animate-eq-2 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+								<span class="animate-eq-3 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+								<span class="animate-eq-4 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+							</span>
+							<span
+								class="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--sky)] text-[11px] font-extrabold text-white"
+							>
+								{readerInitial}
+							</span>
+							<span>Read by <strong class="text-[var(--ink)]">{readerSubtitle}</strong></span>
+						</a>
+					{:else}
+						<p class="text-xs font-bold text-[var(--ink-muted)]">
+							No recording yet for this verse — be the first voice the world hears!
+						</p>
+					{/if}
+				</div>
+			{/if}
+		</Card>
 	</div>
 
-	<footer class="relative flex flex-col items-center pt-6 pb-7">
+	<!-- Bottom Progress & Record CTA -->
+	<footer class="relative flex flex-col items-center pt-2 pb-4">
 		{#if current}
-			<div class="w-full" transition:fade={{ duration: 250 }}>
+			<div class="mb-4 w-full" transition:fade={{ duration: 200 }}>
 				<div
-					class="ui-progress-track mb-3"
+					class="ui-progress-track !h-3.5"
 					role="progressbar"
 					aria-label={current.recording ? 'Audio playback progress' : 'Verse reading progress'}
 					aria-valuemin={0}
 					aria-valuemax={100}
 					aria-valuenow={Math.round(progressPct)}
 				>
-					<div class="ui-progress-fill !transition-none" style:width="{progressPct}%"></div>
+					<div
+						class="ui-progress-fill !transition-none {current.recording
+							? '!bg-[var(--brand)]'
+							: '!bg-[var(--sky)]'}"
+						style:width="{progressPct}%"
+					></div>
 				</div>
-				{#if current.recording && readerSubtitle}
-					<p class="mb-3 text-center text-sm text-[var(--ink-secondary)] italic">
-						<a
-							href={resolve('/users/[id]', { id: current.recording.reader.id })}
-							class="hover:text-[var(--ink)] hover:underline"
-						>
-							{readerSubtitle}
-						</a>
-					</p>
-				{/if}
 			</div>
 		{/if}
-		<div class="flex min-h-12 w-full items-center justify-between gap-3">
+
+		<div class="flex min-h-12 w-full flex-wrap items-center justify-between gap-3">
 			<StatBadge icon="listeners" value={listenersCount} />
+
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
-			<a
+			<Button
+				variant={hasRecording ? 'primary' : 'fire'}
+				size="md"
 				href={recordHref}
-				class="inline-flex min-w-20 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-4 py-2 text-sm font-bold text-[var(--ink-muted)] transition-colors hover:border-[var(--border-ink)] hover:bg-[var(--inv-bg)] hover:text-[var(--inv-ink)] sm:min-w-28"
-				aria-label={hasRecording ? 'Fan this flame' : 'Light this fire'}
+				ariaLabel={hasRecording ? 'Fan this flame' : 'Light this fire'}
+				class="flex-1 sm:flex-initial"
 			>
+				{hasRecording ? '✨' : '🔥'}
 				{recordLabel}
-			</a>
+			</Button>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
 			<StatBadge icon="our-fires" value={verseRecordingCount} flip />
 		</div>
 	</footer>

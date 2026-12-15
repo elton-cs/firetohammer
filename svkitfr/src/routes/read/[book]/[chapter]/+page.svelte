@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { getBooks, getChapter, type BookEntry, type ChapterResponse } from '#lib/api/index.ts';
-	import { Card, EmptyState } from '#lib/ui/index.ts';
+	import { Badge, Card, EmptyState } from '#lib/ui/index.ts';
 
 	const book = $derived(decodeURIComponent(page.params.book ?? ''));
 	const chapter = $derived(Number(page.params.chapter ?? '1'));
@@ -56,6 +56,14 @@
 		return { book: nextBook.book, chapter: 1 };
 	});
 
+	const chapterLitCount = $derived(
+		chapterData ? chapterData.verses.filter((v) => v.recording_count > 0).length : 0
+	);
+	const chapterTotalVerses = $derived(chapterData ? chapterData.verses.length : 0);
+	const chapterLitPct = $derived(
+		chapterTotalVerses > 0 ? Math.round((chapterLitCount / chapterTotalVerses) * 100) : 0
+	);
+
 	function handleKeydown(e: KeyboardEvent) {
 		if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
 		const target = e.target as HTMLElement | null;
@@ -91,11 +99,23 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="space-y-6 pb-20">
-	<div class="flex items-center justify-center border-b border-[var(--border)] pb-4">
-		<h1 class="text-center text-xl font-bold tracking-wide uppercase">
-			{book}
-			{chapter}
-		</h1>
+	<div class="space-y-3 border-b-2 border-[var(--border)] pb-4">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<h1 class="text-xl font-extrabold tracking-wide uppercase">
+				📖 {book}
+				{chapter}
+			</h1>
+			{#if chapterData}
+				<Badge variant={chapterLitCount === chapterTotalVerses ? 'brand' : 'fire'}>
+					🔥 {chapterLitCount}/{chapterTotalVerses} verses lit ({chapterLitPct}%)
+				</Badge>
+			{/if}
+		</div>
+		{#if chapterData}
+			<div class="ui-progress-track !h-3">
+				<div class="ui-progress-fill !bg-[var(--fire)]" style:width="{chapterLitPct}%"></div>
+			</div>
+		{/if}
 	</div>
 
 	{#if loading}
@@ -103,21 +123,28 @@
 	{:else if errorMsg}
 		<EmptyState variant="error" message={errorMsg} />
 	{:else if chapterData}
-		<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
+		<Card elevated padding="none" class="divide-y-2 divide-[var(--border)] overflow-hidden">
 			{#each chapterData.verses as item (item.verse)}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
 					href="{resolve('/record')}?book={encodeURIComponent(
 						book
 					)}&chapter={chapter}&verse={item.verse}"
-					class="flex w-full items-start gap-4 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+					class="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
 				>
-					<span class="mt-0.5 w-7 shrink-0 text-xs font-bold text-[var(--ink-muted)]">
+					<span
+						class="mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-extrabold text-[var(--ink-muted)]"
+					>
 						{item.verse}
 					</span>
-					<span class="flex-1 text-base leading-relaxed font-medium">
+					<span class="flex-1 text-base leading-relaxed font-semibold">
 						{item.text}
 					</span>
+					{#if item.recording_count > 0}
+						<Badge variant="fire" class="shrink-0">🔥 {item.recording_count}</Badge>
+					{:else}
+						<Badge variant="muted" class="shrink-0">+ Speak</Badge>
+					{/if}
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/each}

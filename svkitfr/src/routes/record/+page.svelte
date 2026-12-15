@@ -13,7 +13,8 @@
 		type StreamVersePayload
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
-	import { Button, Modal, StatBadge } from '#lib/ui/index.ts';
+	import { gamificationState } from '#lib/state/gamification.svelte.ts';
+	import { Badge, Button, Card, Modal, StatBadge } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	const MAX_DURATION_MS = 60_000;
@@ -245,6 +246,34 @@
 	}
 
 	let randomizing = $state(false);
+	let justSubmitted = $state(false);
+
+	async function jumpToRandomUnrecorded() {
+		if (randomizing || recState === 'recording' || submitting) return;
+		randomizing = true;
+		justSubmitted = false;
+		message = '';
+		try {
+			const v = await getRandomUnrecordedVerse();
+			selectedBookName = v.book;
+			selectedChapter = v.chapter;
+			selectedVerse = v.verse;
+			verseText = v.text;
+			recordingsCount = 0;
+			verseListenCount = null;
+			clearDraft();
+			if (pickerOpen) {
+				draftBookName = v.book;
+				draftChapter = v.chapter;
+				draftVerse = v.verse;
+			}
+			void loadVerseDetails(v.book, v.chapter, v.verse);
+		} catch {
+			// Keep current verse if no unrecorded verse is returned.
+		} finally {
+			randomizing = false;
+		}
+	}
 
 	async function randomizeDraft() {
 		if (!pickerOpen || randomizing || recState === 'recording') return;
@@ -459,12 +488,16 @@
 		if (!draftBlob || submitting) return;
 		submitting = true;
 		message = '';
+		justSubmitted = false;
+		const wasUnrecorded = recordingsCount === 0;
 		try {
 			await uploadRecording(selectedBookName, selectedChapter, selectedVerse, draftBlob);
 			const ref = `${selectedBookName.toUpperCase()} ${selectedChapter}:${selectedVerse}`;
 			confirmOpen = false;
 			clearDraft();
+			justSubmitted = true;
 			message = `Recording submitted — ${ref}`;
+			gamificationState.recordSubmission(wasUnrecorded);
 			void loadVerseDetails(selectedBookName, selectedChapter, selectedVerse);
 			void loadUserVerseStats(selectedBookName, selectedChapter, selectedVerse);
 		} catch (err) {
@@ -484,14 +517,14 @@
 	});
 
 	const circleBtn =
-		'grid shrink-0 cursor-pointer place-items-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40';
-	const filledCircle = `${circleBtn} h-12 w-12 bg-[var(--inv-bg)] text-[var(--inv-ink)] hover:bg-[var(--inv-hover)]`;
-	const recordCircle = `${circleBtn} h-12 w-12 bg-[var(--inv-bg)] text-[var(--inv-ink)] hover:bg-[var(--inv-hover)]`;
-	const recordingCircle = `${circleBtn} h-12 w-12 bg-[var(--bg)] text-[var(--ink)] ring-1 ring-[var(--border-ink)] animate-pulse`;
+		'duo-press grid shrink-0 cursor-pointer place-items-center rounded-full border-2 border-b-4 transition-all disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2';
+	const filledCircle = `${circleBtn} h-14 w-14 border-[var(--brand-lip)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
+	const recordCircle = `${circleBtn} h-16 w-16 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105`;
+	const recordingCircle = `${circleBtn} h-16 w-16 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white ring-4 ring-[var(--accent-rec-soft)] animate-pulse`;
 	const submittingCircle = `${filledCircle} animate-pulse`;
-	const outlineCircle = `${circleBtn} h-12 w-12 border border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--border-ink)]`;
+	const outlineCircle = `${circleBtn} h-12 w-12 border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)] hover:bg-[var(--surface-hover)]`;
 	const selectClass =
-		'appearance-none rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] py-2 text-sm text-[var(--ink)] uppercase outline-none focus:border-[var(--border-ink)] disabled:opacity-40';
+		'appearance-none rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] py-2.5 text-sm font-bold text-[var(--ink)] uppercase outline-none focus:border-[var(--sky)] disabled:opacity-40';
 </script>
 
 <svelte:head>
@@ -503,25 +536,72 @@
 
 <svelte:window onkeydown={onPickerKeydown} />
 
-<div class="flex flex-1 flex-col">
-	<div class="flex min-h-0 flex-1 items-center justify-center">
-		<div class="max-w-3xl text-center">
+<div class="flex flex-1 flex-col gap-5">
+	<!-- Top Mission Bar -->
+	<div class="flex flex-wrap items-center justify-between gap-2">
+		<div class="flex flex-wrap items-center gap-2">
+			<Badge variant="sky">🎙️ Speak Mission</Badge>
+			{#if recordingsCount === 0}
+				<Badge variant="fire">🔥 First Fire (+35 XP)</Badge>
+			{:else if recordingsCount !== null}
+				<Badge variant="brand">✨ {recordingsCount} recorded (+25 XP)</Badge>
+			{/if}
+		</div>
+
+		<div class="flex items-center gap-2">
+			<Button
+				variant="outline"
+				size="xs"
+				onclick={openVersePicker}
+				disabled={!ready || recState === 'recording'}
+			>
+				📖 Pick Verse
+			</Button>
+			<Button
+				variant="fire"
+				size="xs"
+				onclick={jumpToRandomUnrecorded}
+				disabled={!ready || randomizing || recState === 'recording' || submitting}
+			>
+				{randomizing ? 'Finding…' : '🎲 Unrecorded'}
+			</Button>
+		</div>
+	</div>
+
+	{#if justSubmitted}
+		<div
+			class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-3 text-sm font-extrabold text-[var(--brand-lip)] dark:text-[var(--brand)]"
+		>
+			<span>🎉 Fire lit! Thank you for lending your voice to Scripture.</span>
+			<Button variant="primary" size="xs" onclick={jumpToRandomUnrecorded} disabled={randomizing}>
+				Next Unrecorded Verse →
+			</Button>
+		</div>
+	{/if}
+
+	<div class="flex min-h-0 flex-1 items-center justify-center py-2">
+		<Card elevated padding="lg" class="w-full max-w-3xl text-center">
 			<button
 				type="button"
 				onclick={openVersePicker}
 				disabled={!ready || recState === 'recording'}
-				class="cursor-pointer disabled:cursor-not-allowed"
+				class="w-full cursor-pointer disabled:cursor-not-allowed"
 				aria-haspopup="dialog"
 				aria-expanded={pickerOpen}
 				title="Change verse"
 			>
-				<span class="block text-2xl leading-relaxed font-medium md:text-3xl">{verseText}</span>
-				<span class="mt-6 block text-sm text-[var(--ink-muted)] uppercase">
-					{displayedBookName}
+				<span
+					class="mb-4 inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase"
+				>
+					📖 {displayedBookName}
 					{displayedChapter}:{displayedVerseNumber}
 				</span>
+				<span class="ui-verse block">{verseText}</span>
+				<span class="mt-4 block text-xs font-bold text-[var(--ink-muted)]">
+					Tap verse to switch • Read clearly in under 60s
+				</span>
 			</button>
-		</div>
+		</Card>
 	</div>
 
 	<div

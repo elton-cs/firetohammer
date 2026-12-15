@@ -21,20 +21,20 @@
 
 {#if variant === 'error'}
 	<div
-		class="flex flex-col items-center justify-center gap-4 rounded-xl border border-[var(--border-ink)] p-6 text-center"
+		class="flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-[var(--accent-rec)] bg-[var(--accent-rec-soft)] p-6 text-center"
 	>
-		<p class="text-sm text-[var(--ink)]">{message}</p>
+		<p class="text-sm font-bold text-[var(--accent-rec)]">{message}</p>
 		{#if actionLabel && (onAction || actionHref)}
-			<Button variant="outline" size="sm" href={actionHref} onclick={onAction}>
+			<Button variant="danger" size="sm" href={actionHref} onclick={onAction}>
 				{actionLabel}
 			</Button>
 		{/if}
 	</div>
 {:else if variant === 'muted'}
-	<p class="py-6 text-center text-sm text-[var(--ink-muted)]">{message}</p>
+	<p class="py-6 text-center text-sm font-semibold text-[var(--ink-muted)]">{message}</p>
 {:else}
-	<Card padding="lg" class="flex flex-col items-center justify-center gap-4 text-center">
-		<p class="max-w-md text-sm text-[var(--ink-muted)]">{message}</p>
+	<Card padding="lg" elevated class="flex flex-col items-center justify-center gap-4 text-center">
+		<p class="max-w-md text-sm font-semibold text-[var(--ink-muted)]">{message}</p>
 		{#if actionLabel && (onAction || actionHref)}
 			<Button variant="primary" size="md" href={actionHref} onclick={onAction}>
 				{actionLabel}

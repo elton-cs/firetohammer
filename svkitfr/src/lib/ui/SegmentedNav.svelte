@@ -21,17 +21,19 @@
 
 	const segmentBase = $derived(
 		size === 'sm'
-			? 'rounded-lg px-3 py-1 text-center text-xs transition-colors whitespace-nowrap'
-			: 'rounded-lg px-4 py-1.5 text-center text-xs sm:text-sm transition-colors whitespace-nowrap'
+			? 'rounded-xl px-3 py-1.5 text-center text-xs transition-all whitespace-nowrap'
+			: 'rounded-xl px-3.5 py-2 text-center text-xs sm:text-sm transition-all whitespace-nowrap'
 	);
-	const activeClass = $derived(`${segmentBase} bg-[var(--inv-bg)] font-bold text-[var(--inv-ink)]`);
+	const activeClass = $derived(
+		`${segmentBase} border-2 border-[var(--sky)] bg-[var(--sky-soft)] font-extrabold text-[var(--sky-lip)] dark:text-[var(--sky)]`
+	);
 	const inactiveClass = $derived(
-		`${segmentBase} font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]`
+		`${segmentBase} border-2 border-transparent font-bold text-[var(--ink-muted)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]`
 	);
 </script>
 
 <nav
-	class="inline-grid auto-cols-fr grid-flow-col items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-1 {className}"
+	class="inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--bg)] p-1 {className}"
 	aria-label={ariaLabel}
 >
 	{#each items as item (item.id)}

@@ -2,12 +2,26 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { getBooks, type BookEntry } from '#lib/api/index.ts';
-	import { Card, EmptyState } from '#lib/ui/index.ts';
+	import { Badge, Card, EmptyState, SegmentedNav } from '#lib/ui/index.ts';
+
+	type TestamentFilter = 'all' | 'ot' | 'nt';
 
 	let books = $state<BookEntry[]>([]);
 	let loading = $state(true);
 	let errorMsg = $state<string | null>(null);
 	let expandedBook = $state<string | null>(null);
+	let search = $state('');
+	let testament = $state<TestamentFilter>('all');
+
+	const filteredBooks = $derived.by(() => {
+		const q = search.trim().toLowerCase();
+		return books.filter((entry, idx) => {
+			if (testament === 'ot' && idx >= 39) return false;
+			if (testament === 'nt' && idx < 39) return false;
+			if (q && !entry.book.toLowerCase().includes(q)) return false;
+			return true;
+		});
+	});
 
 	onMount(async () => {
 		try {
@@ -25,45 +39,73 @@
 {:else if errorMsg}
 	<EmptyState variant="error" message={errorMsg} />
 {:else}
-	<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
-		<div class="flex items-center justify-between bg-[var(--surface)] px-5 py-2.5">
-			<span class="ui-label">Books</span>
-			<span class="ui-label">Chapters</span>
-		</div>
-		{#each books as entry (entry.book)}
-			{@const isOpen = expandedBook === entry.book}
-			<div>
-				<button
-					type="button"
-					onclick={() => (expandedBook = expandedBook === entry.book ? null : entry.book)}
-					class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
-				>
-					<span class="text-sm font-bold">{entry.book}</span>
-					<span class="ui-label">
-						{entry.chapters.length}
-					</span>
-				</button>
+	<div class="space-y-4">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<SegmentedNav
+				size="sm"
+				items={[
+					{ id: 'all', label: 'All (66)' },
+					{ id: 'ot', label: 'Old (39)' },
+					{ id: 'nt', label: 'New (27)' }
+				]}
+				activeId={testament}
+				onSelect={(id) => (testament = id as TestamentFilter)}
+				ariaLabel="Filter by testament"
+			/>
 
-				{#if isOpen}
-					<div
-						class="grid grid-cols-6 gap-1.5 border-t border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-10 md:grid-cols-12"
-					>
-						{#each entry.chapters as verseCount, idx (idx)}
-							{@const chapterNum = idx + 1}
-							<a
-								href={resolve('/read/[book]/[chapter]', {
-									book: entry.book,
-									chapter: String(chapterNum)
-								})}
-								title="{entry.book} {chapterNum} ({verseCount} verses)"
-								class="flex h-9 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] text-xs font-medium transition-colors hover:border-[var(--border-ink)] hover:bg-[var(--inv-bg)] hover:text-[var(--inv-ink)]"
-							>
-								{chapterNum}
-							</a>
-						{/each}
-					</div>
-				{/if}
+			<div class="w-full sm:w-64">
+				<input
+					type="search"
+					bind:value={search}
+					placeholder="Search book..."
+					aria-label="Search Bible books"
+					class="ui-input"
+				/>
 			</div>
-		{/each}
-	</Card>
+		</div>
+
+		{#if filteredBooks.length === 0}
+			<EmptyState message="No books match your search." />
+		{:else}
+			<Card elevated padding="none" class="divide-y-2 divide-[var(--border)] overflow-hidden">
+				<div class="flex items-center justify-between bg-[var(--surface)] px-5 py-3">
+					<span class="ui-label">Books</span>
+					<span class="ui-label">Chapters</span>
+				</div>
+				{#each filteredBooks as entry (entry.book)}
+					{@const isOpen = expandedBook === entry.book}
+					<div>
+						<button
+							type="button"
+							onclick={() => (expandedBook = expandedBook === entry.book ? null : entry.book)}
+							class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+						>
+							<span class="text-sm font-extrabold">{entry.book}</span>
+							<Badge variant={isOpen ? 'sky' : 'muted'}>{entry.chapters.length} ch</Badge>
+						</button>
+
+						{#if isOpen}
+							<div
+								class="grid grid-cols-6 gap-2 border-t-2 border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-10 md:grid-cols-12"
+							>
+								{#each entry.chapters as verseCount, idx (idx)}
+									{@const chapterNum = idx + 1}
+									<a
+										href={resolve('/read/[book]/[chapter]', {
+											book: entry.book,
+											chapter: String(chapterNum)
+										})}
+										title="{entry.book} {chapterNum} ({verseCount} verses)"
+										class="duo-press flex h-10 items-center justify-center rounded-xl border-2 border-b-4 border-[var(--border-strong)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:border-[var(--sky)] hover:bg-[var(--sky-soft)] hover:text-[var(--sky-lip)] active:translate-y-[2px] active:border-b-2 dark:hover:text-[var(--sky)]"
+									>
+										{chapterNum}
+									</a>
+								{/each}
+							</div>
+						{/if}
+					</div>
+				{/each}
+			</Card>
+		{/if}
+	</div>
 {/if}

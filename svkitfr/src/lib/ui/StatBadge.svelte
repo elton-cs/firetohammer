@@ -30,11 +30,12 @@
 		return `${trim(n / 1_000_000)}m`;
 	}
 
+	const isFire = $derived(icon === 'my-flames' || icon === 'our-fires' || icon === 'recordings');
+
 	const defaultTitle = $derived.by(() => {
 		if (title) return title;
 		switch (icon) {
 			case 'listeners':
-				return 'Listens';
 			case 'listens':
 				return 'Listens';
 			case 'my-flames':
@@ -46,7 +47,7 @@
 </script>
 
 <span
-	class="inline-flex items-center justify-between gap-2 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 py-2 text-sm font-bold text-[var(--ink)] {label
+	class="inline-flex items-center justify-between gap-2 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--bg)] px-3.5 py-2 text-sm font-extrabold text-[var(--ink)] {label
 		? ''
 		: 'min-w-20 sm:min-w-28'} {flip ? 'flex-row-reverse' : ''}"
 	title={defaultTitle}
@@ -54,11 +55,11 @@
 	<span class="sr-only">{defaultTitle}:</span>
 	{#if icon === 'listeners'}
 		<svg
-			class="h-4 w-4 shrink-0"
+			class="h-4 w-4 shrink-0 text-[var(--sky)]"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
-			stroke-width="2"
+			stroke-width="2.25"
 			stroke-linecap="round"
 			stroke-linejoin="round"
 			aria-hidden="true"
@@ -70,11 +71,11 @@
 		</svg>
 	{:else if icon === 'listens'}
 		<svg
-			class="h-4 w-4 shrink-0"
+			class="h-4 w-4 shrink-0 text-[var(--sky)]"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
-			stroke-width="2"
+			stroke-width="2.25"
 			stroke-linecap="round"
 			stroke-linejoin="round"
 			aria-hidden="true"
@@ -85,13 +86,9 @@
 		</svg>
 	{:else if icon === 'my-flames'}
 		<svg
-			class="h-4 w-4 shrink-0"
+			class="h-4 w-4 shrink-0 text-[var(--fire)]"
 			viewBox="0 0 24 24"
-			fill="none"
-			stroke="currentColor"
-			stroke-width="2"
-			stroke-linecap="round"
-			stroke-linejoin="round"
+			fill="currentColor"
 			aria-hidden="true"
 		>
 			<path
@@ -100,11 +97,11 @@
 		</svg>
 	{:else if icon === 'our-fires'}
 		<svg
-			class="h-4 w-4 shrink-0"
+			class="h-4 w-4 shrink-0 text-[var(--fire)]"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
-			stroke-width="2"
+			stroke-width="2.25"
 			stroke-linecap="round"
 			stroke-linejoin="round"
 			aria-hidden="true"
@@ -117,25 +114,27 @@
 		</svg>
 	{:else}
 		<svg
-			class="h-4 w-4 shrink-0"
+			class="h-4 w-4 shrink-0 {isFire ? 'text-[var(--fire)]' : 'text-[var(--sky)]'}"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
-			stroke-width="2"
+			stroke-width="2.25"
 			stroke-linecap="round"
 			stroke-linejoin="round"
 			aria-hidden="true"
 		>
-			<rect x="9" y="2" width="6" height="12" rx="3" />
-			<path d="M5 10a7 7 0 0 0 14 0" />
-			<path d="M12 19v3" />
+			<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+			<path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+			<line x1="12" x2="12" y1="19" y2="22" />
 		</svg>
 	{/if}
-	{#if label}
-		<span class="text-xs font-medium text-[var(--ink-muted)] uppercase">{label}</span>
-	{/if}
-	<span class="shrink-0 whitespace-nowrap">
-		{value === null ? '–' : formatCount(value)}{#if total !== undefined}
-			/ {total === null ? '–' : formatCount(total)}{/if}
+	<span class="tabular-nums">
+		{value !== null ? formatCount(value) : '—'}
+		{#if total !== undefined}
+			<span class="text-[var(--ink-muted)]">/{total !== null ? formatCount(total) : '—'}</span>
+		{/if}
+		{#if label}
+			<span class="ml-1 text-xs font-bold text-[var(--ink-muted)]">{label}</span>
+		{/if}
 	</span>
 </span>
