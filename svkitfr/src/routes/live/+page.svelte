@@ -11,8 +11,28 @@
 	let streamError = $state<string | null>(null);
 	let liveOnlineUsers = $state<number | null>(null);
 
+	const MUTE_STORAGE_KEY = 'fth_live_muted';
+
+	function getInitialAudioEnabled(): boolean {
+		if (typeof localStorage === 'undefined') return true;
+		try {
+			return localStorage.getItem(MUTE_STORAGE_KEY) !== 'true';
+		} catch {
+			return true;
+		}
+	}
+
+	function persistMuted(muted: boolean) {
+		if (typeof localStorage === 'undefined') return;
+		try {
+			localStorage.setItem(MUTE_STORAGE_KEY, muted ? 'true' : 'false');
+		} catch {
+			// Ignore storage errors
+		}
+	}
+
 	// Live audio playback state
-	let audioEnabled = $state(true);
+	let audioEnabled = $state(getInitialAudioEnabled());
 	let autoplayBlocked = $state(false);
 	let audioLoadError = $state(false);
 	let audioEl = $state<HTMLAudioElement | null>(null);
@@ -283,6 +303,7 @@
 	function enableLiveAudio() {
 		audioEnabled = true;
 		autoplayBlocked = false;
+		persistMuted(false);
 		if (!audioEl || !current?.recording) return;
 		audioEl.muted = false;
 
@@ -317,6 +338,8 @@
 	function toggleAudio() {
 		if (audioEnabled) {
 			audioEnabled = false;
+			autoplayBlocked = false;
+			persistMuted(true);
 			if (audioEl) {
 				audioEl.muted = true;
 			}
@@ -336,6 +359,7 @@
 
 <audio
 	bind:this={audioEl}
+	muted={!audioEnabled}
 	preload="auto"
 	onplay={() => (audioPlaying = true)}
 	onplaying={() => (audioPlaying = true)}
