@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Flag, ThumbsDown, ThumbsUp } from '@lucide/svelte';
+	import { ThumbsDown, ThumbsUp } from '@lucide/svelte';
 	import {
 		clearRecordingVote,
 		dislikeRecording,
@@ -67,14 +67,13 @@
 	const isVertical = $derived(orientation === 'vertical');
 </script>
 
-<div class="flex flex-col items-end gap-1">
-	<div class="flex {isVertical ? 'flex-col items-end gap-1.5' : 'items-center gap-2.5'}">
-		<div class="flex items-center gap-1.5">
-			<span class="text-xs leading-none font-bold text-base-content/60 tabular-nums">
-				{likes}
-			</span>
+<div class="flex flex-col items-end {isVertical ? 'h-full justify-between gap-2' : 'gap-1'}">
+	<div class="flex flex-col items-end gap-1">
+		<div
+			class="flex {isVertical ? 'min-w-16 flex-col items-stretch gap-1.5' : 'items-center gap-2'}"
+		>
 			<Button
-				circle
+				variant="outline"
 				size="sm"
 				active={userVote === 'like'}
 				disabled={busy}
@@ -82,22 +81,19 @@
 				ariaLabel="Like — this recording matches the verse"
 				ariaPressed={userVote === 'like'}
 				title="Like"
+				class="gap-1.5 px-2.5 shadow-xs {isVertical ? 'w-full justify-between' : ''}"
 			>
 				<ThumbsUp
-					class="h-4 w-4"
+					class="h-3.5 w-3.5 shrink-0"
 					fill={userVote === 'like' ? 'currentColor' : 'none'}
-					strokeWidth={2}
+					strokeWidth={2.25}
 					aria-hidden="true"
 				/>
+				<span class="text-xs font-extrabold tabular-nums">{likes}</span>
 			</Button>
-		</div>
 
-		<div class="flex items-center gap-1.5">
-			<span class="text-xs leading-none font-bold text-base-content/60 tabular-nums">
-				{dislikes}
-			</span>
 			<Button
-				circle
+				variant="outline"
 				size="sm"
 				active={userVote === 'dislike'}
 				disabled={busy}
@@ -105,33 +101,30 @@
 				ariaLabel="Dislike — this recording does not match the verse"
 				ariaPressed={userVote === 'dislike'}
 				title="Dislike"
+				class="gap-1.5 px-2.5 shadow-xs {isVertical ? 'w-full justify-between' : ''}"
 			>
 				<ThumbsDown
-					class="h-4 w-4"
+					class="h-3.5 w-3.5 shrink-0"
 					fill={userVote === 'dislike' ? 'currentColor' : 'none'}
-					strokeWidth={2}
+					strokeWidth={2.25}
 					aria-hidden="true"
 				/>
+				<span class="text-xs font-extrabold tabular-nums">{dislikes}</span>
 			</Button>
 		</div>
 
-		{#if onReport}
-			<div class="flex items-center gap-1.5">
-				<Button
-					circle
-					size="sm"
-					variant="outline"
-					onclick={handleReportClick}
-					ariaLabel="Report recording"
-					title="Report"
-				>
-					<Flag class="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-				</Button>
-			</div>
+		{#if errorMsg}
+			<p class="text-right text-[11px] font-bold text-error" role="alert">{errorMsg}</p>
 		{/if}
 	</div>
 
-	{#if errorMsg}
-		<p class="text-right text-[11px] font-bold text-error" role="alert">{errorMsg}</p>
+	{#if onReport}
+		<button
+			type="button"
+			onclick={handleReportClick}
+			class="link text-[11px] leading-none font-semibold whitespace-nowrap text-base-content/55 transition-colors hover:text-error"
+		>
+			Report abuse?
+		</button>
 	{/if}
 </div>

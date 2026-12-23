@@ -10,6 +10,7 @@
 	import Pagination from '#lib/components/Pagination.svelte';
 	import ReportDialog from '#lib/components/ReportDialog.svelte';
 	import VoteBar from '#lib/components/VoteBar.svelte';
+	import { authState } from '#lib/state/auth.svelte.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
 	import { Card, EmptyState, SegmentedNav } from '#lib/ui/index.ts';
 	import { formatDateShort, formatReaderLabel } from '#lib/utils/format.ts';
@@ -74,6 +75,13 @@
 				: item
 		);
 	}
+	function handleReport(recordingId: string) {
+		if (!authState.user) {
+			authState.openModal('login');
+			return;
+		}
+		reportingId = recordingId;
+	}
 </script>
 
 <div class="space-y-6 pb-24">
@@ -109,33 +117,27 @@
 						</span>
 					</div>
 
-					<!-- Row 2: Two columns — Verse + Audio Controls (left) | Triple Action Buttons (right) -->
-					<div class="flex items-stretch gap-3 border-t border-base-300 pt-3 sm:gap-4">
-						<div class="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
-							<div class="space-y-1.5">
-								<div>
-									<a
-										href={resolve('/read/[book]/[chapter]', {
-											book: item.book,
-											chapter: String(item.chapter)
-										})}
-										class="btn border-base-300 bg-base-200 font-extrabold tracking-wider uppercase btn-xs hover:border-secondary hover:text-secondary"
-									>
-										{item.book}
-										{item.chapter}:{item.verse}
-									</a>
-								</div>
-								<p class="ui-quote text-base leading-relaxed font-bold text-base-content">
-									“{item.text}”
-								</p>
+					<!-- Row 2: Verse + Text (left) | Thumbs Up & Down (right) -->
+					<div class="flex items-start gap-3 sm:gap-4">
+						<div class="min-w-0 flex-1 space-y-1.5">
+							<div>
+								<a
+									href={resolve('/read/[book]/[chapter]', {
+										book: item.book,
+										chapter: String(item.chapter)
+									})}
+									class="btn border-base-300 bg-base-200 font-extrabold tracking-wider uppercase btn-xs hover:border-secondary hover:text-secondary"
+								>
+									{item.book}
+									{item.chapter}:{item.verse}
+								</a>
 							</div>
-
-							<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
+							<p class="ui-quote text-base leading-relaxed font-bold text-base-content">
+								“{item.text}”
+							</p>
 						</div>
 
-						<div
-							class="flex shrink-0 flex-col items-end justify-center border-l border-base-300 pl-3 sm:pl-4"
-						>
+						<div class="shrink-0">
 							<VoteBar
 								orientation="vertical"
 								recordingId={item.id}
@@ -143,9 +145,22 @@
 								dislikes={item.dislikes}
 								userVote={item.user_vote}
 								onVoteChange={handleVoteChange}
-								onReport={() => (reportingId = item.id)}
 							/>
 						</div>
+					</div>
+
+					<!-- Row 3: Full-width Audio Player -->
+					<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
+
+					<!-- Row 4: Report Abuse Link -->
+					<div class="flex justify-end">
+						<button
+							type="button"
+							onclick={() => handleReport(item.id)}
+							class="link text-[11px] leading-none font-semibold whitespace-nowrap text-base-content/55 transition-colors hover:text-error"
+						>
+							Report abuse?
+						</button>
 					</div>
 				</Card>
 			{/each}

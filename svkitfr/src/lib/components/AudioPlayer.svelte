@@ -140,22 +140,27 @@
 		{/if}
 	</Button>
 
-	<button
-		type="button"
-		onclick={handleSeek}
-		aria-label="Seek audio"
-		class="group relative flex h-8 flex-1 cursor-pointer items-center"
-	>
-		<progress
-			class="progress-instant progress h-2.5 w-full progress-primary transition-transform duration-150 group-hover:scale-y-125"
-			value={progressPct}
-			max="100"
-		></progress>
-	</button>
+	<div class="flex min-w-0 flex-1 flex-col gap-1">
+		<button
+			type="button"
+			onclick={handleSeek}
+			aria-label="Seek audio"
+			class="group relative flex h-5 w-full cursor-pointer items-center"
+		>
+			<progress
+				class="progress-instant progress h-2.5 w-full progress-primary transition-transform duration-150 group-hover:scale-y-125"
+				value={progressPct}
+				max="100"
+			></progress>
+		</button>
 
-	<span class="shrink-0 text-xs font-bold whitespace-nowrap text-base-content/60 tabular-nums">
-		{formatDurationMs(currentMs)} / {formatDurationMs(totalMs)}
-	</span>
+		<div
+			class="flex items-center justify-between text-[11px] leading-none font-bold text-base-content/60 tabular-nums"
+		>
+			<span>{formatDurationMs(currentMs)}</span>
+			<span>{formatDurationMs(totalMs)}</span>
+		</div>
+	</div>
 </div>
 
 {#if errorMsg}
