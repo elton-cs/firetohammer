@@ -19,13 +19,14 @@
 						(!saved &&
 							window.matchMedia &&
 							window.matchMedia('(prefers-color-scheme: dark)').matches);
-					if (isDark) {
-						document.documentElement.setAttribute('data-theme', 'dark');
-					}
 					var savedStyle = localStorage.getItem('fth_ui_style');
 					var activeStyle =
 						savedStyle === 'minimal' || savedStyle === 'professional' ? savedStyle : 'blocky';
 					document.documentElement.setAttribute('data-style', activeStyle);
+					document.documentElement.setAttribute(
+						'data-theme',
+						activeStyle + '-' + (isDark ? 'dark' : 'light')
+					);
 				} catch {}
 			})();
 		</script>

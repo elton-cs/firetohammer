@@ -24,15 +24,10 @@
 		headerLeft = undefined,
 		children
 	}: Props = $props();
+
 	function handleKeydown(e: KeyboardEvent) {
 		if (open && e.key === 'Escape') {
 			e.preventDefault();
-			onClose();
-		}
-	}
-
-	function handleBackdropClick(e: MouseEvent) {
-		if (e.target === e.currentTarget) {
 			onClose();
 		}
 	}
@@ -41,23 +36,13 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if open}
-	<!-- svelte-ignore a11y_click_events_have_key_events -->
-	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
-		role="dialog"
-		aria-modal="true"
-		aria-label={ariaLabel}
-		tabindex="-1"
-		onclick={handleBackdropClick}
-	>
+	<dialog open class="modal-open modal" aria-modal="true" aria-label={ariaLabel}>
 		<div
-			class="ui-card-modal max-h-[90dvh] w-full overflow-y-auto {maxWidth === 'sm'
+			class="modal-box border border-base-300 bg-base-100 {maxWidth === 'sm'
 				? 'max-w-sm'
-				: 'max-w-md'} p-5 sm:p-6"
+				: 'max-w-md'}"
 		>
-			<div
-				class="mb-5 flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3"
-			>
+			<div class="mb-5 flex items-center justify-between gap-3 border-b border-base-300 pb-3">
 				{#if headerLeft}
 					{@render headerLeft()}
 				{:else if title}
@@ -67,13 +52,7 @@
 				{/if}
 
 				{#if showClose}
-					<Button
-						variant="subtle"
-						size="xs"
-						onclick={onClose}
-						ariaLabel="Close dialog"
-						class="h-9 !min-h-0 w-9 !p-0"
-					>
+					<Button variant="ghost" size="sm" circle onclick={onClose} ariaLabel="Close dialog">
 						<X class="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
 					</Button>
 				{/if}
@@ -81,5 +60,12 @@
 
 			{@render children()}
 		</div>
-	</div>
+
+		<button
+			type="button"
+			class="modal-backdrop cursor-default"
+			aria-label="Close dialog"
+			onclick={onClose}
+		></button>
+	</dialog>
 {/if}

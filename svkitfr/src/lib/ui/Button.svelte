@@ -1,13 +1,14 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	type Variant = 'primary' | 'outline' | 'subtle' | 'danger' | 'fire' | 'sky';
+	type Variant = 'primary' | 'outline' | 'subtle' | 'ghost' | 'danger' | 'fire' | 'sky';
 	type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 	interface Props {
 		variant?: Variant;
 		size?: Size;
 		circle?: boolean;
+		square?: boolean;
 		active?: boolean;
 		href?: string;
 		type?: 'button' | 'submit' | 'reset';
@@ -24,6 +25,7 @@
 		variant = 'outline',
 		size = 'md',
 		circle = false,
+		square = false,
 		active = false,
 		href = undefined,
 		type = 'button',
@@ -36,38 +38,29 @@
 		children
 	}: Props = $props();
 
-	const base =
-		'ui-btn duo-press inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-[var(--border)] text-center font-extrabold tracking-wide transition-[transform,background-color,border-color,color,box-shadow,filter] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100';
-
 	const sizeMap: Record<Size, string> = {
-		xs: 'min-h-8 rounded-[var(--radius-ui)] px-3 py-1 text-xs',
-		sm: 'min-h-9 rounded-[var(--radius-ui)] px-4 py-1.5 text-xs',
-		md: 'min-h-[42px] rounded-[var(--radius-ui)] px-5 py-2 text-sm',
-		lg: 'min-h-13 rounded-[var(--radius-ui)] px-8 py-3 text-base'
-	};
-
-	const circleSizeMap: Record<Size, string> = {
-		xs: 'h-8 w-8 rounded-[var(--radius-ui)] text-xs',
-		sm: 'h-10 w-10 rounded-[var(--radius-ui)] text-xs',
-		md: 'h-12 w-12 rounded-[var(--radius-ui)] text-sm',
-		lg: 'h-16 w-16 rounded-[var(--radius-ui)] text-base'
+		xs: 'btn-xs',
+		sm: 'btn-sm',
+		md: 'btn-md',
+		lg: 'btn-lg'
 	};
 
 	const resolvedVariant = $derived<Variant>(active ? 'fire' : variant);
 
 	const variantMap: Record<Variant, string> = {
-		primary:
-			'ui-btn-primary bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]',
-		fire: 'ui-btn-fire bg-[var(--fire)] text-white hover:bg-[var(--fire-hover)]',
-		sky: 'ui-btn-sky bg-[var(--sky)] text-white hover:bg-[var(--sky-hover)]',
-		outline: 'ui-btn-outline bg-[var(--bg)] text-[var(--ink)] hover:bg-[var(--surface-hover)]',
-		subtle:
-			'ui-btn-subtle bg-[var(--surface)] text-[var(--ink-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]',
-		danger: 'ui-btn-danger bg-[var(--accent-rec)] text-white hover:brightness-105'
+		primary: 'btn-primary',
+		fire: 'btn-secondary',
+		sky: 'btn-info',
+		outline: 'bg-base-100 border-base-300 text-base-content hover:bg-base-200',
+		subtle: '',
+		ghost: 'btn-ghost',
+		danger: 'btn-error'
 	};
 
+	const shapeClass = $derived(circle ? 'btn-circle' : square ? 'btn-square' : '');
+
 	const classes = $derived(
-		`${base} ${circle ? circleSizeMap[size] : sizeMap[size]} ${variantMap[resolvedVariant]} ${className}`
+		`btn font-bold tracking-wide ${sizeMap[size]} ${shapeClass} ${variantMap[resolvedVariant]} ${className}`
 	);
 </script>
 

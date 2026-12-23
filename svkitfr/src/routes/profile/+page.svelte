@@ -138,22 +138,21 @@
 {:else if !authState.user}
 	<Card elevated padding="lg" class="mx-auto max-w-md space-y-4 text-center">
 		<h1 class="text-lg font-extrabold tracking-wide uppercase">Login Required</h1>
-		<p class="text-sm font-semibold text-[var(--ink-secondary)]">
+		<p class="text-sm font-semibold text-base-content/75">
 			Log in or create an account to manage your profile, view stats, and track your recordings.
 		</p>
 		<Button variant="primary" onclick={() => authState.openModal('login')}>Login / Register</Button>
 	</Card>
 {:else}
 	<div class="space-y-8">
-		<header
-			class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6"
-		>
+		<header class="flex flex-wrap items-center justify-between gap-4 border-b border-base-300 pb-6">
 			<div class="flex min-w-0 items-center gap-3">
-				<div
-					class="ui-avatar flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--sky)] text-lg font-extrabold text-white"
-					aria-hidden="true"
-				>
-					{authState.user.username[0].toUpperCase()}
+				<div class="avatar avatar-placeholder shrink-0" aria-hidden="true">
+					<div
+						class="h-12 w-12 rounded-box bg-info text-lg font-extrabold text-info-content shadow-xs"
+					>
+						<span>{authState.user.username[0].toUpperCase()}</span>
+					</div>
 				</div>
 				<div class="min-w-0">
 					<div class="flex flex-wrap items-center gap-2">
@@ -164,13 +163,13 @@
 							<Badge variant="purple">ADMIN</Badge>
 						{/if}
 					</div>
-					<p class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+					<p class="text-xs font-bold text-base-content/60 tabular-nums">
 						{gamificationState.streak} day streak · {gamificationState.xp.toLocaleString()} XP
 					</p>
 				</div>
 			</div>
 
-			<Button variant="subtle" size="md" onclick={() => authState.logout()} class="uppercase">
+			<Button variant="outline" size="md" onclick={() => authState.logout()} class="uppercase">
 				Logout
 				<LogOut class="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
 			</Button>
@@ -178,31 +177,34 @@
 
 		<!-- Daily Goal & Activity Stats -->
 		<section class="grid grid-cols-1 gap-4 md:grid-cols-3">
-			<Card elevated padding="md" class="space-y-3 bg-[var(--surface)]">
+			<Card elevated padding="md" class="space-y-3">
 				<div class="flex items-center justify-between">
-					<span class="ui-label">Daily Goal</span>
+					<span class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
+						Daily Goal
+					</span>
 					<Badge variant={gamificationState.goalComplete ? 'brand' : 'gold'}>
 						{gamificationState.goalComplete ? 'Complete' : 'In Progress'}
 					</Badge>
 				</div>
 				<div class="text-2xl font-extrabold tabular-nums">
 					{gamificationState.dailyXp}
-					<span class="text-sm font-bold text-[var(--ink-muted)]">
+					<span class="text-sm font-bold text-base-content/55">
 						/ {gamificationState.dailyGoal} XP
 					</span>
 				</div>
-				<div class="ui-progress-track !h-3">
-					<div
-						class="ui-progress-fill {gamificationState.goalComplete
-							? '!bg-[var(--brand)]'
-							: '!bg-[var(--gold)]'}"
-						style:width="{gamificationState.dailyPct}%"
-					></div>
-				</div>
+				<progress
+					class="progress h-3 w-full {gamificationState.goalComplete
+						? 'progress-success'
+						: 'progress-warning'}"
+					value={gamificationState.dailyPct}
+					max="100"
+				></progress>
 			</Card>
 
 			{#if stats}
-				<Card elevated padding="md" class="grid grid-cols-2 gap-4 sm:grid-cols-4 md:col-span-2">
+				<div
+					class="stats grid grid-cols-2 border border-base-300 bg-base-100 shadow-sm sm:grid-cols-4 md:col-span-2"
+				>
 					<StatMetric size="lg" accent="fire" value={stats.total_recordings} label="Total Fires" />
 					<StatMetric
 						size="lg"
@@ -212,57 +214,53 @@
 					/>
 					<StatMetric size="lg" accent="sky" value={stats.total_listens} label="Total Listens" />
 					<StatMetric size="lg" accent="gold" value={stats.unique_listens} label="Unique Listens" />
-				</Card>
+				</div>
 			{/if}
 		</section>
 
 		{#if stats}
-			<section class="space-y-4 border-b border-[var(--border)] pb-6">
+			<section class="space-y-4 border-b border-base-300 pb-6">
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
-						<span class="ui-label">Fires Coverage</span>
-						<span class="text-[var(--ink-secondary)] tabular-nums">
+						<span class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
+							Fires Coverage
+						</span>
+						<span class="text-base-content/75 tabular-nums">
 							{stats.unique_recordings.toLocaleString()} / {stats.total_verses.toLocaleString()} verses
 							({formatPct(firePct)})
 						</span>
 					</div>
-					<div
-						class="ui-progress-track h-3.5"
-						role="progressbar"
+					<progress
+						class="progress h-3.5 w-full progress-secondary"
+						value={firePct}
+						max="100"
 						aria-label="Fires"
-						aria-valuemin={0}
-						aria-valuemax={100}
-						aria-valuenow={Math.round(firePct)}
-					>
-						<div class="ui-progress-fill bg-[var(--fire)]" style:width="{firePct}%"></div>
-					</div>
+					></progress>
 				</div>
 
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
-						<span class="ui-label">Listens Coverage</span>
-						<span class="text-[var(--ink-secondary)] tabular-nums">
+						<span class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
+							Listens Coverage
+						</span>
+						<span class="text-base-content/75 tabular-nums">
 							{stats.unique_listens.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({formatPct(
 								listenPct
 							)})
 						</span>
 					</div>
-					<div
-						class="ui-progress-track h-3.5"
-						role="progressbar"
+					<progress
+						class="progress h-3.5 w-full progress-info"
+						value={listenPct}
+						max="100"
 						aria-label="Listens"
-						aria-valuemin={0}
-						aria-valuemax={100}
-						aria-valuenow={Math.round(listenPct)}
-					>
-						<div class="ui-progress-fill bg-[var(--sky)]" style:width="{listenPct}%"></div>
-					</div>
+					></progress>
 				</div>
 			</section>
 		{/if}
 
 		<section class="space-y-8">
-			<form onsubmit={saveProfile} class="space-y-3 border-b border-[var(--border)] pb-8">
+			<form onsubmit={saveProfile} class="space-y-3 border-b border-base-300 pb-8">
 				<div
 					class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-[1.5fr_1fr_1fr_auto] md:items-end"
 				>
@@ -273,13 +271,13 @@
 								type="text"
 								bind:value={name}
 								maxlength={100}
-								class="ui-input"
+								class="input w-full"
 							/>
 						</Field>
 					</div>
 
 					<Field id="prof-gender" label="Gender">
-						<select id="prof-gender" bind:value={gender} class="ui-input">
+						<select id="prof-gender" bind:value={gender} class="select w-full">
 							<option value="">Unset</option>
 							<option value="male">Male</option>
 							<option value="female">Female</option>
@@ -288,7 +286,7 @@
 
 					<div class="col-span-1">
 						<Field id="prof-country" label="Country">
-							<select id="prof-country" bind:value={country} class="ui-input">
+							<select id="prof-country" bind:value={country} class="select w-full">
 								<option value="">Unset</option>
 								{#if country && !COUNTRIES.includes(country)}
 									<option value={country}>{country}</option>
@@ -312,19 +310,21 @@
 				</div>
 
 				{#if saveErr}
-					<p class="ui-alert-error" role="alert">
-						{saveErr}
-					</p>
+					<div class="alert alert-soft py-2.5 text-xs font-bold alert-error" role="alert">
+						<span>{saveErr}</span>
+					</div>
 				{:else if saveMsg}
-					<p class="ui-alert-success">
-						{saveMsg}
-					</p>
+					<div class="alert alert-soft py-2.5 text-xs font-bold alert-success">
+						<span>{saveMsg}</span>
+					</div>
 				{/if}
 			</form>
 
 			<div class="space-y-4">
 				<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-					<h2 class="ui-label text-[var(--ink)]">My Recordings</h2>
+					<h2 class="text-xs font-extrabold tracking-wider text-base-content uppercase">
+						My Recordings
+					</h2>
 					<SegmentedNav
 						size="sm"
 						items={[
@@ -358,7 +358,7 @@
 												book: rec.book,
 												chapter: String(rec.chapter)
 											})}
-											class="ui-verse-pill"
+											class="btn border-base-300 bg-base-200 font-extrabold tracking-wider uppercase btn-xs hover:border-secondary hover:text-secondary"
 										>
 											{rec.book}
 											{rec.chapter}:{rec.verse}
@@ -373,27 +373,27 @@
 											{rec.status}
 										</Badge>
 									</div>
-									<span class="text-xs font-bold text-[var(--ink-muted)]">
+									<span class="text-xs font-bold text-base-content/55">
 										{formatDateShort(rec.created_at)}
 									</span>
 								</div>
 
-								<p class="ui-landing-quote text-base leading-relaxed font-bold">
+								<p class="ui-quote text-base leading-relaxed font-bold">
 									“{rec.text}”
 								</p>
 
 								{#if rec.rejection_reason}
-									<p class="ui-alert-error">
-										Rejection reason: {rec.rejection_reason}
-									</p>
+									<div class="alert alert-soft py-2 text-xs font-bold alert-error">
+										<span>Rejection reason: {rec.rejection_reason}</span>
+									</div>
 								{/if}
 
 								<AudioPlayer src={rec.audio_url} durationMs={rec.duration_ms} compact />
 
 								<div
-									class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs"
+									class="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-3 text-xs"
 								>
-									<span class="font-bold text-[var(--ink-muted)] tabular-nums">
+									<span class="font-bold text-base-content/60 tabular-nums">
 										{rec.likes} likes · {rec.dislikes} dislikes
 									</span>
 
@@ -411,11 +411,7 @@
 											</Button>
 										</div>
 									{:else}
-										<Button
-											variant="subtle"
-											size="xs"
-											onclick={() => (confirmingDeleteId = rec.id)}
-										>
+										<Button variant="ghost" size="xs" onclick={() => (confirmingDeleteId = rec.id)}>
 											Delete
 										</Button>
 									{/if}

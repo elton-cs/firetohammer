@@ -87,52 +87,65 @@
 		<div class="space-y-4">
 			{#each items as item (item.id)}
 				<Card elevated padding="md" class="space-y-3">
-					<div class="flex flex-wrap items-center justify-between gap-2">
+					<!-- Row 1: User (title) & Date across full width -->
+					<div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
 						<a
-							href={resolve('/read/[book]/[chapter]', {
-								book: item.book,
-								chapter: String(item.chapter)
-							})}
-							class="ui-verse-pill"
+							href={resolve('/users/[id]', { id: item.reader.id })}
+							class="flex min-w-0 items-center gap-2.5 text-sm font-extrabold text-base-content transition-colors hover:text-info"
 						>
-							{item.book}
-							{item.chapter}:{item.verse}
+							<span class="avatar avatar-placeholder shrink-0" aria-hidden="true">
+								<span
+									class="flex h-7 w-7 items-center justify-center rounded-field bg-info text-xs font-extrabold text-info-content"
+								>
+									{(item.reader.name?.trim()?.[0] ?? 'R').toUpperCase()}
+								</span>
+							</span>
+							<span class="min-w-0 truncate">
+								{formatReaderLabel(item.reader)}
+							</span>
 						</a>
-						<span class="text-xs font-bold text-[var(--ink-muted)]">
+						<span class="shrink-0 text-xs font-bold text-base-content/55">
 							{formatDateShort(item.created_at)}
 						</span>
 					</div>
 
-					<p class="ui-landing-quote text-base leading-relaxed font-bold">“{item.text}”</p>
+					<!-- Row 2: Two columns — Verse + Audio Controls (left) | Triple Action Buttons (right) -->
+					<div class="flex items-stretch gap-3 border-t border-base-300 pt-3 sm:gap-4">
+						<div class="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
+							<div class="space-y-1.5">
+								<div>
+									<a
+										href={resolve('/read/[book]/[chapter]', {
+											book: item.book,
+											chapter: String(item.chapter)
+										})}
+										class="btn border-base-300 bg-base-200 font-extrabold tracking-wider uppercase btn-xs hover:border-secondary hover:text-secondary"
+									>
+										{item.book}
+										{item.chapter}:{item.verse}
+									</a>
+								</div>
+								<p class="ui-quote text-base leading-relaxed font-bold text-base-content">
+									“{item.text}”
+								</p>
+							</div>
 
-					<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
+							<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
+						</div>
 
-					<div
-						class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3"
-					>
-						<a
-							href={resolve('/users/[id]', { id: item.reader.id })}
-							class="flex min-w-0 flex-1 items-center gap-2.5 text-xs font-extrabold text-[var(--ink)] transition-colors hover:text-[var(--sky)]"
+						<div
+							class="flex shrink-0 flex-col items-end justify-center border-l border-base-300 pl-3 sm:pl-4"
 						>
-							<span
-								class="ui-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--sky)] text-xs font-extrabold text-white"
-								aria-hidden="true"
-							>
-								{(item.reader.name?.trim()?.[0] ?? 'R').toUpperCase()}
-							</span>
-							<span class="min-w-0 break-words">
-								{formatReaderLabel(item.reader)}
-							</span>
-						</a>
-
-						<VoteBar
-							recordingId={item.id}
-							likes={item.likes}
-							dislikes={item.dislikes}
-							userVote={item.user_vote}
-							onVoteChange={handleVoteChange}
-							onReport={() => (reportingId = item.id)}
-						/>
+							<VoteBar
+								orientation="vertical"
+								recordingId={item.id}
+								likes={item.likes}
+								dislikes={item.dislikes}
+								userVote={item.user_vote}
+								onVoteChange={handleVoteChange}
+								onReport={() => (reportingId = item.id)}
+							/>
+						</div>
 					</div>
 				</Card>
 			{/each}
@@ -154,7 +167,7 @@
 		activeId={sort}
 		onSelect={(id) => changeSort(id as FeedSort)}
 		ariaLabel="Sort recordings"
-		class="ui-floating-nav pointer-events-auto shadow-lg"
+		class="pointer-events-auto bg-base-100/95 shadow-lg backdrop-blur"
 	/>
 </div>
 

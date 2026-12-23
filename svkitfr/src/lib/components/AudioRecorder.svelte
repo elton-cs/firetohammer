@@ -166,19 +166,18 @@
 </script>
 
 <Card elevated padding="md" class="space-y-4">
-	<div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-		<span class="ui-label text-[var(--ink)]">Audio Recorder (WebM)</span>
-		<span class="shrink-0 text-xs font-bold whitespace-nowrap text-[var(--ink-muted)] tabular-nums">
+	<div class="flex items-center justify-between gap-2 border-b border-base-300 pb-3">
+		<span class="text-xs font-extrabold tracking-wider uppercase">Audio Recorder (WebM)</span>
+		<span class="shrink-0 text-xs font-bold whitespace-nowrap text-base-content/60 tabular-nums">
 			{formatDurationMs(elapsedMs)} / 01:00 max
 		</span>
 	</div>
 
-	<div class="ui-progress-track">
-		<div
-			class="ui-progress-fill"
-			style:width="{Math.min(100, (elapsedMs / MAX_DURATION_MS) * 100)}%"
-		></div>
-	</div>
+	<progress
+		class="progress-instant progress h-3 w-full progress-primary"
+		value={Math.min(100, (elapsedMs / MAX_DURATION_MS) * 100)}
+		max="100"
+	></progress>
 
 	<div class="flex flex-wrap items-center gap-3">
 		{#if !recording}
@@ -187,15 +186,18 @@
 			</Button>
 		{:else}
 			<Button variant="danger" size="md" onclick={stopRecording}>Stop Recording</Button>
-			<span class="text-xs font-bold text-[var(--accent-rec)]">Recording...</span>
+			<span class="badge gap-1.5 badge-soft font-bold badge-error">
+				<span class="status animate-pulse status-error"></span>
+				Recording...
+			</span>
 		{/if}
 	</div>
 
 	{#if previewUrl && audioBlob}
-		<div class="space-y-3 border-t border-[var(--border)] pt-4">
+		<div class="space-y-3 border-t border-base-300 pt-4">
 			<div class="flex items-center justify-between">
-				<span class="ui-label">Preview</span>
-				<span class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+				<span class="text-xs font-bold tracking-wider text-base-content/60 uppercase">Preview</span>
+				<span class="text-xs font-bold text-base-content/60 tabular-nums">
 					{(audioBlob.size / 1024).toFixed(1)} KB
 				</span>
 			</div>
@@ -207,10 +209,14 @@
 	{/if}
 
 	{#if errorMsg}
-		<p class="ui-alert-error" role="alert">{errorMsg}</p>
+		<div class="alert alert-soft py-2.5 text-xs font-bold alert-error" role="alert">
+			<span>{errorMsg}</span>
+		</div>
 	{/if}
 
 	{#if successMsg}
-		<p class="ui-alert-success">{successMsg}</p>
+		<div class="alert alert-soft py-2.5 text-xs font-bold alert-success">
+			<span>{successMsg}</span>
+		</div>
 	{/if}
 </Card>

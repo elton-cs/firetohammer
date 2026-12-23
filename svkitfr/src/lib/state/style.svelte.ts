@@ -1,3 +1,5 @@
+import { themeState } from './theme.svelte.ts';
+
 export type AppStyle = 'blocky' | 'minimal' | 'professional';
 
 export interface StyleDefinition {
@@ -13,7 +15,7 @@ export const APP_STYLES: readonly StyleDefinition[] = [
 		id: 'blocky',
 		name: 'Blocky',
 		shortName: 'Blocky',
-		swatches: ['#ff7a00', '#2ec434', '#1692f5'],
+		swatches: ['#ff7a00', '#1692f5', '#1b2432'],
 		radiusPreview: '4px'
 	},
 	{
@@ -84,6 +86,7 @@ class StyleState {
 	private apply() {
 		if (typeof document === 'undefined') return;
 		document.documentElement.setAttribute('data-style', this.current);
+		themeState.apply(this.current);
 	}
 }
 

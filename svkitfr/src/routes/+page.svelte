@@ -20,12 +20,10 @@
 	<title>FIRE TO HAMMER</title>
 </svelte:head>
 
-<main
-	class="ui-landing-hero relative flex min-h-dvh flex-col items-center justify-center bg-[var(--bg)] px-4 py-12 text-center text-[var(--ink)] sm:px-6"
->
-	<div class="mx-auto flex w-full max-w-2xl flex-col items-center">
+<main class="hero min-h-dvh px-4 py-12 text-base-content sm:px-6">
+	<div class="hero-content mx-auto w-full max-w-2xl flex-col p-0 text-center">
 		<div
-			class="ui-logo-mark animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--fire)] text-white"
+			class="animate-float mb-2 flex h-20 w-20 items-center justify-center rounded-box bg-secondary text-secondary-content shadow-md"
 			aria-hidden="true"
 		>
 			<Flame class="h-11 w-11" fill="currentColor" strokeWidth={1.75} />
@@ -37,36 +35,35 @@
 			Fire to Hammer
 		</h1>
 
-		<Card elevated padding="lg" class="mt-8 w-full !p-5 text-left sm:!p-7">
-			<p class="ui-landing-quote text-base leading-relaxed font-bold text-[var(--ink)] sm:text-lg">
+		<Card elevated padding="lg" class="mt-4 w-full text-left">
+			<p class="ui-quote text-base leading-relaxed font-bold text-base-content sm:text-lg">
 				&ldquo;Does not my word burn like fire?&rdquo; says the LORD. &ldquo;Is it not like a mighty
 				hammer that smashes a rock to pieces?&rdquo;
 			</p>
-			<p class="mt-2 text-xs font-extrabold tracking-wider text-[var(--fire)] uppercase">
+			<p class="mt-2 text-xs font-extrabold tracking-wider text-secondary uppercase">
 				Jeremiah 23:29 (NLT)
 			</p>
 		</Card>
 
 		{#if stats}
-			<Card padding="md" class="mt-5 w-full bg-[var(--surface)]">
+			<Card padding="md" class="mt-1 w-full">
 				<div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
-					<span class="tracking-wide text-[var(--ink-secondary)] uppercase">
+					<span class="tracking-wide text-base-content/75 uppercase">
 						Global Bible Fire Coverage
 					</span>
-					<span class="text-[var(--fire)] tabular-nums">
+					<span class="text-secondary tabular-nums">
 						{stats.recorded_verses.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({coverageLabel})
 					</span>
 				</div>
-				<div class="ui-progress-track !h-4">
-					<div
-						class="ui-progress-fill !bg-[var(--fire)]"
-						style:width="{Math.max(coveragePct, stats.recorded_verses > 0 ? 2 : 0)}%"
-					></div>
-				</div>
+				<progress
+					class="progress h-3.5 w-full progress-secondary"
+					value={Math.max(coveragePct, stats.recorded_verses > 0 ? 2 : 0)}
+					max="100"
+				></progress>
 			</Card>
 		{/if}
 
-		<div class="mt-8">
+		<div class="mt-4">
 			<Button variant="fire" size="lg" href={resolve('/live')}>START LISTENING</Button>
 		</div>
 	</div>

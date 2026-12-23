@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { Button } from '#lib/ui/index.ts';
-
 	interface Props {
 		total: number;
 		limit: number;
@@ -17,30 +15,32 @@
 </script>
 
 {#if total > limit}
-	<div
-		class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-5"
-	>
-		<Button
-			variant="subtle"
-			size="sm"
-			disabled={!hasPrev}
-			onclick={() => onPageChange(Math.max(0, offset - limit))}
-		>
-			← <span class="sm:hidden">Prev</span><span class="hidden sm:inline">Previous</span>
-		</Button>
+	<div class="flex flex-wrap items-center justify-between gap-2 border-t border-base-300 pt-5">
+		<div class="join">
+			<button
+				type="button"
+				class="btn join-item border-base-300 bg-base-100 font-bold btn-sm"
+				disabled={!hasPrev}
+				onclick={() => onPageChange(Math.max(0, offset - limit))}
+			>
+				← <span class="sm:hidden">Prev</span><span class="hidden sm:inline">Previous</span>
+			</button>
 
-		<span class="ui-label tabular-nums">
-			<span class="sm:hidden">{currentPage} / {totalPages}</span>
-			<span class="hidden sm:inline">Page {currentPage} of {totalPages} · {total} total</span>
-		</span>
+			<span
+				class="btn pointer-events-none join-item border-base-300 bg-base-200 text-xs font-bold text-base-content/70 tabular-nums btn-sm"
+			>
+				<span class="sm:hidden">{currentPage} / {totalPages}</span>
+				<span class="hidden sm:inline">Page {currentPage} of {totalPages} · {total} total</span>
+			</span>
 
-		<Button
-			variant="subtle"
-			size="sm"
-			disabled={!hasNext}
-			onclick={() => onPageChange(offset + limit)}
-		>
-			Next →
-		</Button>
+			<button
+				type="button"
+				class="btn join-item border-base-300 bg-base-100 font-bold btn-sm"
+				disabled={!hasNext}
+				onclick={() => onPageChange(offset + limit)}
+			>
+				Next →
+			</button>
+		</div>
 	</div>
 {/if}

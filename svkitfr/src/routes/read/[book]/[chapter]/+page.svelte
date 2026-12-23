@@ -100,7 +100,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="space-y-6 pb-24">
-	<div class="space-y-3 border-b border-[var(--border)] pb-4">
+	<div class="space-y-3 border-b border-base-300 pb-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h1 class="text-xl font-extrabold tracking-wide uppercase sm:text-2xl">
 				{book}
@@ -113,9 +113,8 @@
 			{/if}
 		</div>
 		{#if chapterData}
-			<div class="ui-progress-track !h-3">
-				<div class="ui-progress-fill !bg-[var(--fire)]" style:width="{chapterLitPct}%"></div>
-			</div>
+			<progress class="progress h-3 w-full progress-secondary" value={chapterLitPct} max="100"
+			></progress>
 		{/if}
 	</div>
 
@@ -124,21 +123,21 @@
 	{:else if errorMsg}
 		<EmptyState variant="error" message={errorMsg} />
 	{:else if chapterData}
-		<Card elevated padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
+		<Card elevated padding="none" class="divide-y divide-base-300 overflow-hidden">
 			{#each chapterData.verses as item (item.verse)}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
 					href="{resolve('/record')}?book={encodeURIComponent(
 						book
 					)}&chapter={chapter}&verse={item.verse}"
-					class="ui-verse-row flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)] sm:px-5"
+					class="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-base-200/70 sm:px-5"
 				>
 					<span
-						class="ui-verse-num mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold text-[var(--ink-muted)] tabular-nums"
+						class="mt-0.5 badge h-6 min-w-7 shrink-0 border-base-300 bg-base-200 badge-sm font-extrabold text-base-content/70 tabular-nums"
 					>
 						{item.verse}
 					</span>
-					<span class="ui-landing-quote min-w-0 flex-1 text-base leading-relaxed font-semibold">
+					<span class="ui-quote min-w-0 flex-1 text-base leading-relaxed font-semibold">
 						{item.text}
 					</span>
 					{#if item.recording_count > 0}
@@ -159,7 +158,7 @@
 >
 	<nav
 		aria-label="Chapter navigation"
-		class="ui-floating-nav ui-nav pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] p-1 shadow-md"
+		class="pointer-events-auto join border border-base-300 bg-base-100/95 shadow-lg backdrop-blur"
 	>
 		{#if prevTarget}
 			<a
@@ -169,16 +168,13 @@
 				})}
 				aria-label={`Previous chapter (${prevTarget.book} ${prevTarget.chapter})`}
 				title={`${prevTarget.book} ${prevTarget.chapter}`}
-				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="btn join-item btn-ghost font-extrabold btn-sm sm:btn-md"
 			>
 				<ChevronLeft class="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
 				PREV
 			</a>
 		{/if}
-		<a
-			href={resolve('/read')}
-			class="ui-nav-item inline-flex min-w-0 items-center justify-center rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
-		>
+		<a href={resolve('/read')} class="btn join-item btn-ghost font-extrabold btn-sm sm:btn-md">
 			BOOKS
 		</a>
 		{#if nextTarget}
@@ -189,7 +185,7 @@
 				})}
 				aria-label={`Next chapter (${nextTarget.book} ${nextTarget.chapter})`}
 				title={`${nextTarget.book} ${nextTarget.chapter}`}
-				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="btn join-item btn-ghost font-extrabold btn-sm sm:btn-md"
 			>
 				NEXT
 				<ChevronRight class="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />

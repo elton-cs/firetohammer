@@ -93,7 +93,7 @@
 				required
 				maxlength={64}
 				autocomplete="username"
-				class="ui-input"
+				class="input w-full"
 			/>
 		</Field>
 
@@ -105,7 +105,7 @@
 				required
 				maxlength={256}
 				autocomplete={authState.modalMode === 'login' ? 'current-password' : 'new-password'}
-				class="ui-input"
+				class="input w-full"
 			/>
 		</Field>
 
@@ -118,13 +118,13 @@
 					required
 					maxlength={100}
 					autocomplete="name"
-					class="ui-input"
+					class="input w-full"
 				/>
 			</Field>
 
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<Field id="auth-gender" label="Gender">
-					<select id="auth-gender" bind:value={gender} required class="ui-input">
+					<select id="auth-gender" bind:value={gender} required class="select w-full">
 						<option value="">-</option>
 						<option value="male">Male</option>
 						<option value="female">Female</option>
@@ -132,7 +132,7 @@
 				</Field>
 
 				<Field id="auth-country" label="Country">
-					<select id="auth-country" bind:value={country} required class="ui-input">
+					<select id="auth-country" bind:value={country} required class="select w-full">
 						<option value="">-</option>
 						{#each COUNTRIES as item (item)}
 							<option value={item}>{item}</option>
@@ -143,9 +143,9 @@
 		{/if}
 
 		{#if errorMsg}
-			<p class="ui-alert-error" role="alert">
-				{errorMsg}
-			</p>
+			<div class="alert alert-soft py-2.5 text-xs font-bold alert-error" role="alert">
+				<span>{errorMsg}</span>
+			</div>
 		{/if}
 
 		<Button type="submit" variant="primary" disabled={busy} class="w-full">

@@ -15,11 +15,20 @@
 		likes: number;
 		dislikes: number;
 		userVote?: VoteKind | null;
+		orientation?: 'horizontal' | 'vertical';
 		onVoteChange?: (res: VoteResponse) => void;
 		onReport?: () => void;
 	}
 
-	let { recordingId, likes, dislikes, userVote = null, onVoteChange, onReport }: Props = $props();
+	let {
+		recordingId,
+		likes,
+		dislikes,
+		userVote = null,
+		orientation = 'horizontal',
+		onVoteChange,
+		onReport
+	}: Props = $props();
 
 	let busy = $state(false);
 	let errorMsg = $state<string | null>(null);
@@ -54,11 +63,16 @@
 		}
 		onReport?.();
 	}
+
+	const isVertical = $derived(orientation === 'vertical');
 </script>
 
 <div class="flex flex-col items-end gap-1">
-	<div class="flex items-start gap-2">
-		<div class="flex flex-col items-center gap-1">
+	<div class="flex {isVertical ? 'flex-col items-end gap-1.5' : 'items-center gap-2.5'}">
+		<div class="flex items-center gap-1.5">
+			<span class="text-xs leading-none font-bold text-base-content/60 tabular-nums">
+				{likes}
+			</span>
 			<Button
 				circle
 				size="sm"
@@ -76,12 +90,12 @@
 					aria-hidden="true"
 				/>
 			</Button>
-			<span class="text-[11px] leading-none font-bold text-[var(--ink-muted)] tabular-nums">
-				{likes}
-			</span>
 		</div>
 
-		<div class="flex flex-col items-center gap-1">
+		<div class="flex items-center gap-1.5">
+			<span class="text-xs leading-none font-bold text-base-content/60 tabular-nums">
+				{dislikes}
+			</span>
 			<Button
 				circle
 				size="sm"
@@ -99,13 +113,10 @@
 					aria-hidden="true"
 				/>
 			</Button>
-			<span class="text-[11px] leading-none font-bold text-[var(--ink-muted)] tabular-nums">
-				{dislikes}
-			</span>
 		</div>
 
 		{#if onReport}
-			<div class="flex flex-col items-center gap-1">
+			<div class="flex items-center gap-1.5">
 				<Button
 					circle
 					size="sm"
@@ -116,12 +127,11 @@
 				>
 					<Flag class="h-4 w-4" strokeWidth={2} aria-hidden="true" />
 				</Button>
-				<span class="text-[11px] leading-none font-bold text-[var(--ink-muted)]">Report</span>
 			</div>
 		{/if}
 	</div>
 
 	{#if errorMsg}
-		<p class="text-xs font-bold text-[var(--accent-rec)]" role="alert">{errorMsg}</p>
+		<p class="text-right text-[11px] font-bold text-error" role="alert">{errorMsg}</p>
 	{/if}
 </div>

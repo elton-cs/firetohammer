@@ -49,34 +49,30 @@
 </script>
 
 <span
-	class="ui-stat-badge inline-flex h-[42px] items-center justify-between gap-1.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-extrabold whitespace-nowrap text-[var(--ink)] sm:gap-2 sm:px-3.5 sm:text-sm {label
+	class="badge h-10 justify-between gap-1.5 border-base-300 bg-base-100 px-3 text-xs badge-lg font-extrabold whitespace-nowrap text-base-content shadow-xs sm:gap-2 sm:px-3.5 sm:text-sm {label
 		? ''
 		: 'min-w-0 sm:min-w-28'} {flip ? 'flex-row-reverse' : ''}"
 	title={defaultTitle}
 >
 	<span class="sr-only">{defaultTitle}:</span>
 	{#if icon === 'listeners'}
-		<Users
-			class="h-[18px] w-[18px] shrink-0 text-[var(--sky)]"
-			strokeWidth={2.25}
-			aria-hidden="true"
-		/>
+		<Users class="h-[18px] w-[18px] shrink-0 text-info" strokeWidth={2.25} aria-hidden="true" />
 	{:else if icon === 'listens'}
 		<Headphones
-			class="h-[18px] w-[18px] shrink-0 text-[var(--sky)]"
+			class="h-[18px] w-[18px] shrink-0 text-info"
 			strokeWidth={2.25}
 			aria-hidden="true"
 		/>
 	{:else if icon === 'my-flames' || icon === 'our-fires'}
 		<Flame
-			class="h-[18px] w-[18px] shrink-0 text-[var(--fire)]"
+			class="h-[18px] w-[18px] shrink-0 text-secondary"
 			fill="currentColor"
 			strokeWidth={2}
 			aria-hidden="true"
 		/>
 	{:else}
 		<Mic
-			class="h-[18px] w-[18px] shrink-0 {isFire ? 'text-[var(--fire)]' : 'text-[var(--sky)]'}"
+			class="h-[18px] w-[18px] shrink-0 {isFire ? 'text-secondary' : 'text-info'}"
 			strokeWidth={2.25}
 			aria-hidden="true"
 		/>
@@ -84,10 +80,10 @@
 	<span class="tabular-nums">
 		{value !== null ? formatCount(value) : '—'}
 		{#if total !== undefined}
-			<span class="text-[var(--ink-muted)]">/{total !== null ? formatCount(total) : '—'}</span>
+			<span class="text-base-content/55">/{total !== null ? formatCount(total) : '—'}</span>
 		{/if}
 		{#if label}
-			<span class="ml-1 text-xs font-bold text-[var(--ink-muted)]">{label}</span>
+			<span class="ml-1 text-xs font-bold text-base-content/60">{label}</span>
 		{/if}
 	</span>
 </span>

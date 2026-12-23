@@ -9,19 +9,21 @@
 	let { value, label, size = 'md', accent = 'default' }: Props = $props();
 
 	const accentMap = {
-		default: 'text-[var(--ink)]',
-		brand: 'text-[var(--brand)]',
-		fire: 'text-[var(--fire)]',
-		sky: 'text-[var(--sky)]',
-		gold: 'text-[var(--gold-lip)] dark:text-[var(--gold)]'
+		default: 'text-base-content',
+		brand: 'text-success',
+		fire: 'text-secondary',
+		sky: 'text-info',
+		gold: 'text-warning'
 	};
 </script>
 
-<div>
+<div class="stat p-3 sm:p-4">
 	<div
-		class="font-extrabold tabular-nums {size === 'lg' ? 'text-2xl' : 'text-xl'} {accentMap[accent]}"
+		class="stat-value font-extrabold tabular-nums {size === 'lg'
+			? 'text-2xl'
+			: 'text-xl'} {accentMap[accent]}"
 	>
 		{value}
 	</div>
-	<div class="ui-label mt-0.5">{label}</div>
+	<div class="stat-title mt-0.5 text-xs font-bold tracking-wider uppercase">{label}</div>
 </div>

@@ -394,7 +394,7 @@
 {:else if authState.user?.role !== 'admin'}
 	<Card elevated padding="lg" class="mx-auto max-w-md space-y-4 text-center">
 		<h1 class="text-lg font-extrabold tracking-wide uppercase">Admin Access Required</h1>
-		<p class="text-sm font-semibold text-[var(--ink-secondary)]">
+		<p class="text-sm font-semibold text-base-content/75">
 			You must be signed in as an administrator to review recordings and reports.
 		</p>
 		{#if !authState.user}
@@ -420,17 +420,13 @@
 		</PageHeader>
 
 		{#if activeTab === 'recordings'}
-			<Card
-				elevated
-				padding="sm"
-				class="grid grid-cols-2 gap-3 bg-[var(--surface)] sm:grid-cols-3 lg:grid-cols-5"
-			>
+			<Card elevated padding="sm" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
 				<Field id="adm-status" label="Status">
 					<select
 						id="adm-status"
 						bind:value={status}
 						onchange={() => (recOffset = 0)}
-						class="ui-input"
+						class="select w-full"
 					>
 						<option value="pending">Pending</option>
 						<option value="accepted">Accepted</option>
@@ -439,7 +435,12 @@
 				</Field>
 
 				<Field id="adm-sort" label="Sort">
-					<select id="adm-sort" bind:value={sort} onchange={() => (recOffset = 0)} class="ui-input">
+					<select
+						id="adm-sort"
+						bind:value={sort}
+						onchange={() => (recOffset = 0)}
+						class="select w-full"
+					>
 						<option value="newest">Newest</option>
 						<option value="oldest">Oldest</option>
 						<option value="likes_desc">Most Likes</option>
@@ -456,7 +457,7 @@
 						bind:value={minLikes}
 						oninput={() => (recOffset = 0)}
 						placeholder="0"
-						class="ui-input"
+						class="input w-full"
 					/>
 				</Field>
 
@@ -468,7 +469,7 @@
 						bind:value={minDislikes}
 						oninput={() => (recOffset = 0)}
 						placeholder="0"
-						class="ui-input"
+						class="input w-full"
 					/>
 				</Field>
 
@@ -480,7 +481,7 @@
 						bind:value={minReports}
 						oninput={() => (recOffset = 0)}
 						placeholder="0"
-						class="ui-input"
+						class="input w-full"
 					/>
 				</Field>
 			</Card>
@@ -502,7 +503,7 @@
 											book: item.book,
 											chapter: String(item.chapter)
 										})}
-										class="ui-verse-pill"
+										class="btn border-base-300 bg-base-200 font-extrabold tracking-wider uppercase btn-xs hover:border-secondary hover:text-secondary"
 									>
 										{item.book}
 										{item.chapter}:{item.verse}
@@ -517,10 +518,10 @@
 										{item.status}
 									</Badge>
 								</div>
-								<div class="flex items-center gap-3 text-xs font-bold text-[var(--ink-muted)]">
+								<div class="flex items-center gap-3 text-xs font-bold text-base-content/55">
 									<a
 										href={resolve('/users/[id]', { id: item.user_id })}
-										class="underline-offset-2 hover:text-[var(--sky)] hover:underline"
+										class="link link-hover hover:text-info"
 									>
 										User {item.user_id.slice(0, 8)}
 									</a>
@@ -528,14 +529,14 @@
 								</div>
 							</div>
 
-							<p class="text-base leading-relaxed font-bold">“{item.text}”</p>
+							<p class="ui-quote text-base leading-relaxed font-bold">“{item.text}”</p>
 
 							<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
 
 							<div
-								class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3"
+								class="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-3"
 							>
-								<span class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+								<span class="text-xs font-bold text-base-content/60 tabular-nums">
 									{item.likes} likes · {item.dislikes} dislikes · {item.reports} reports
 								</span>
 
@@ -608,7 +609,7 @@
 										book: rep.book,
 										chapter: String(rep.chapter)
 									})}
-									class="ui-verse-pill"
+									class="btn border-base-300 bg-base-200 font-extrabold tracking-wider uppercase btn-xs hover:border-secondary hover:text-secondary"
 								>
 									{rep.book}
 									{rep.chapter}:{rep.verse}
@@ -616,33 +617,33 @@
 								<Badge variant="danger">{rep.reports.length} reports</Badge>
 							</div>
 
-							<p class="text-base leading-relaxed font-bold">“{rep.text}”</p>
+							<p class="ui-quote text-base leading-relaxed font-bold">“{rep.text}”</p>
 
 							<AudioPlayer src={rep.audio_url} compact />
 
 							<div
-								class="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)]"
+								class="divide-y divide-base-300 overflow-hidden rounded-box border border-base-300 bg-base-200/60"
 							>
 								{#each rep.reports as detail, idx (idx)}
 									<div
 										class="flex flex-wrap items-baseline justify-between gap-2 px-3.5 py-2.5 text-xs"
 									>
 										<div class="min-w-0 flex-1">
-											<span class="font-bold text-[var(--ink-muted)]">
+											<span class="font-bold text-base-content/60">
 												{detail.user_id.slice(0, 8)}
 											</span>
-											<span class="ml-2 font-semibold text-[var(--ink)]">
+											<span class="ml-2 font-semibold text-base-content">
 												{detail.reason ?? '(No reason provided)'}
 											</span>
 										</div>
-										<span class="shrink-0 font-bold text-[var(--ink-muted)]">
+										<span class="shrink-0 font-bold text-base-content/55">
 											{formatDateShort(detail.created_at)}
 										</span>
 									</div>
 								{/each}
 							</div>
 
-							<div class="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] pt-3">
+							<div class="flex flex-wrap justify-end gap-2 border-t border-base-300 pt-3">
 								<Button
 									variant="primary"
 									size="sm"
@@ -696,14 +697,12 @@
 		{:else}
 			<div class="space-y-4">
 				{#if streamRange}
-					<Card
-						elevated
-						padding="md"
-						class="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)]"
-					>
+					<Card elevated padding="md" class="flex flex-wrap items-center justify-between gap-3">
 						<div class="space-y-1">
-							<p class="ui-label">Currently Streaming</p>
-							<p class="text-base font-extrabold text-[var(--ink)]">
+							<p class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
+								Currently Streaming
+							</p>
+							<p class="text-base font-extrabold text-base-content">
 								{#if streamRange.mode === 'full'}
 									Full Bible (Genesis 1 – Revelation 22)
 								{:else if streamRange.start && streamRange.end}
@@ -725,17 +724,17 @@
 					</Card>
 				{/if}
 
-				<Card elevated padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
+				<Card elevated padding="none" class="divide-y divide-base-300 overflow-hidden">
 					<div>
 						<button
 							type="button"
 							aria-expanded={expandedLiveSection === 'mode'}
 							onclick={() => (expandedLiveSection = expandedLiveSection === 'mode' ? null : 'mode')}
-							class="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-4 text-left transition-colors hover:bg-[var(--surface-hover)]"
+							class="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-4 text-left transition-colors hover:bg-base-200/60"
 						>
 							<span class="text-sm font-extrabold">Range</span>
 							<span class="flex items-center gap-2">
-								<span class="ui-label">
+								<span class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
 									{#if streamRange?.mode === 'range' && streamRange.start && streamRange.end}
 										{streamRange.start.book}
 										{streamRange.start.chapter} – {streamRange.end.book}
@@ -745,7 +744,7 @@
 									{/if}
 								</span>
 								<ChevronDown
-									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {expandedLiveSection ===
+									class="h-4 w-4 text-base-content/55 transition-transform duration-150 {expandedLiveSection ===
 									'mode'
 										? 'rotate-180'
 										: ''}"
@@ -756,10 +755,12 @@
 						</button>
 
 						{#if expandedLiveSection === 'mode'}
-							<div class="border-t border-[var(--border)] bg-[var(--surface)] p-5">
+							<div class="border-t border-base-300 bg-base-200/50 p-5">
 								<form onsubmit={handleSaveLiveFeed} class="space-y-5">
 									<div class="space-y-2">
-										<p class="ui-label">Stream Mode</p>
+										<p class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
+											Stream Mode
+										</p>
 										<div class="flex flex-wrap gap-2">
 											<Button
 												type="button"
@@ -787,11 +788,13 @@
 									</div>
 
 									{#if draftMode === 'range'}
-										<div
-											class="space-y-4 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] p-4"
-										>
+										<div class="space-y-4 rounded-box border border-base-300 bg-base-100 p-4">
 											<div class="flex flex-wrap items-center justify-between gap-2">
-												<p class="ui-label">Start Chapter</p>
+												<p
+													class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase"
+												>
+													Start Chapter
+												</p>
 												<Button
 													type="button"
 													variant="outline"
@@ -808,7 +811,7 @@
 														id="live-start-book"
 														bind:value={startBook}
 														onchange={handleStartBookChange}
-														class="ui-input"
+														class="select w-full"
 													>
 														{#each catalog as entry (entry.book)}
 															<option value={entry.book}>{entry.book}</option>
@@ -820,7 +823,7 @@
 														id="live-start-chapter"
 														bind:value={startChapter}
 														onchange={handleStartChapterChange}
-														class="ui-input"
+														class="select w-full"
 													>
 														{#each startChapterOptions as ch (ch)}
 															<option value={ch}>{ch}</option>
@@ -829,15 +832,19 @@
 												</Field>
 											</div>
 
-											<div class="border-t border-[var(--border)] pt-4">
-												<p class="ui-label mb-3">End Chapter</p>
+											<div class="border-t border-base-300 pt-4">
+												<p
+													class="mb-3 text-xs font-extrabold tracking-wider text-base-content/60 uppercase"
+												>
+													End Chapter
+												</p>
 												<div class="grid gap-3 sm:grid-cols-2">
 													<Field id="live-end-book" label="Book">
 														<select
 															id="live-end-book"
 															bind:value={endBook}
 															onchange={handleEndBookChange}
-															class="ui-input"
+															class="select w-full"
 														>
 															{#each catalog as entry (entry.book)}
 																<option value={entry.book}>{entry.book}</option>
@@ -849,7 +856,7 @@
 															id="live-end-chapter"
 															bind:value={endChapter}
 															onchange={handleEndChapterChange}
-															class="ui-input"
+															class="select w-full"
 														>
 															{#each endChapterOptions as ch (ch)}
 																<option value={ch}>{ch}</option>
@@ -862,11 +869,11 @@
 									{/if}
 
 									{#if draftRangeInvalid}
-										<p class="ui-alert-error" role="alert">
-											Start chapter must not come after end chapter.
-										</p>
+										<div class="alert alert-soft py-2.5 text-xs font-bold alert-error" role="alert">
+											<span>Start chapter must not come after end chapter.</span>
+										</div>
 									{:else if draftCounts !== null}
-										<p class="text-xs font-bold text-[var(--ink-secondary)] tabular-nums">
+										<p class="text-xs font-bold text-base-content/75 tabular-nums">
 											Selection covers {draftCounts.chapters.toLocaleString()}
 											{draftCounts.chapters === 1 ? 'chapter' : 'chapters'} ({draftCounts.verses.toLocaleString()}
 											{draftCounts.verses === 1 ? 'verse' : 'verses'}).
@@ -874,13 +881,17 @@
 									{/if}
 
 									{#if liveError}
-										<p class="ui-alert-error" role="alert">{liveError}</p>
+										<div class="alert alert-soft py-2.5 text-xs font-bold alert-error" role="alert">
+											<span>{liveError}</span>
+										</div>
 									{/if}
 									{#if liveSuccess}
-										<p class="ui-alert-success">{liveSuccess}</p>
+										<div class="alert alert-soft py-2.5 text-xs font-bold alert-success">
+											<span>{liveSuccess}</span>
+										</div>
 									{/if}
 
-									<div class="flex justify-end border-t border-[var(--border)] pt-4">
+									<div class="flex justify-end border-t border-base-300 pt-4">
 										<Button
 											type="submit"
 											variant="primary"
@@ -900,11 +911,13 @@
 							aria-expanded={expandedLiveSection === 'pacing'}
 							onclick={() =>
 								(expandedLiveSection = expandedLiveSection === 'pacing' ? null : 'pacing')}
-							class="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-4 text-left transition-colors hover:bg-[var(--surface-hover)]"
+							class="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-4 text-left transition-colors hover:bg-base-200/60"
 						>
 							<span class="text-sm font-extrabold">Pacing</span>
 							<span class="flex items-center gap-2">
-								<span class="ui-label tabular-nums">
+								<span
+									class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase tabular-nums"
+								>
 									{#if streamTiming}
 										{streamTiming.mode === 'wpm'
 											? `${streamTiming.wpm} WPM`
@@ -914,7 +927,7 @@
 									{/if}
 								</span>
 								<ChevronDown
-									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {expandedLiveSection ===
+									class="h-4 w-4 text-base-content/55 transition-transform duration-150 {expandedLiveSection ===
 									'pacing'
 										? 'rotate-180'
 										: ''}"
@@ -925,9 +938,9 @@
 						</button>
 
 						{#if expandedLiveSection === 'pacing'}
-							<div class="border-t border-[var(--border)] bg-[var(--surface)] p-5">
+							<div class="border-t border-base-300 bg-base-200/50 p-5">
 								<form onsubmit={handleSaveTiming} class="space-y-5">
-									<p class="text-xs font-semibold text-[var(--ink-secondary)]">
+									<p class="text-xs font-semibold text-base-content/75">
 										Controls how long verses without an accepted recording stay on screen in the
 										Listen tab.
 									</p>
@@ -968,7 +981,7 @@
 													step={1}
 													bind:value={draftWpm}
 													oninput={() => (timingSuccess = null)}
-													class="ui-input"
+													class="input w-full"
 												/>
 											</Field>
 										{:else}
@@ -981,20 +994,24 @@
 													step={1}
 													bind:value={draftFixedSeconds}
 													oninput={() => (timingSuccess = null)}
-													class="ui-input"
+													class="input w-full"
 												/>
 											</Field>
 										{/if}
 									</div>
 
 									{#if timingError}
-										<p class="ui-alert-error" role="alert">{timingError}</p>
+										<div class="alert alert-soft py-2.5 text-xs font-bold alert-error" role="alert">
+											<span>{timingError}</span>
+										</div>
 									{/if}
 									{#if timingSuccess}
-										<p class="ui-alert-success">{timingSuccess}</p>
+										<div class="alert alert-soft py-2.5 text-xs font-bold alert-success">
+											<span>{timingSuccess}</span>
+										</div>
 									{/if}
 
-									<div class="flex justify-end border-t border-[var(--border)] pt-4">
+									<div class="flex justify-end border-t border-base-300 pt-4">
 										<Button type="submit" variant="primary" disabled={timingSaving}>
 											{timingSaving ? 'Updating...' : 'Apply Pacing'}
 										</Button>
@@ -1016,9 +1033,9 @@
 	title="Delete Recording?"
 >
 	<div class="space-y-4">
-		<p class="text-sm font-semibold text-[var(--ink-secondary)]">
+		<p class="text-sm font-semibold text-base-content/75">
 			Permanently delete the recording for
-			<span class="font-extrabold text-[var(--ink)]">{deletingTarget?.label}</span>? This cannot be
+			<span class="font-extrabold text-base-content">{deletingTarget?.label}</span>? This cannot be
 			undone.
 		</p>
 
@@ -1059,7 +1076,7 @@
 				maxlength={1000}
 				rows={3}
 				placeholder="Incorrect verse text, background noise, truncated audio..."
-				class="ui-input"></textarea>
+				class="textarea w-full"></textarea>
 		</Field>
 
 		<div class="flex gap-3 pt-1">

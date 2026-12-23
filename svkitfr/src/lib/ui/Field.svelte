@@ -10,9 +10,12 @@
 	let { id = undefined, label, children }: Props = $props();
 </script>
 
-<div>
-	<label for={id} class="ui-label mb-1.5 block">
+<fieldset class="fieldset p-0">
+	<label
+		for={id}
+		class="label pb-1 text-xs font-bold tracking-wider text-base-content/65 uppercase"
+	>
 		{label}
 	</label>
 	{@render children()}
-</div>
+</fieldset>

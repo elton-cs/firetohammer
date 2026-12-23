@@ -18,13 +18,10 @@ class ThemeState {
 		this.apply();
 	}
 
-	private apply() {
+	apply(styleOverride?: string) {
 		if (typeof document === 'undefined') return;
-		if (this.dark) {
-			document.documentElement.setAttribute('data-theme', 'dark');
-		} else {
-			document.documentElement.removeAttribute('data-theme');
-		}
+		const style = styleOverride ?? document.documentElement.getAttribute('data-style') ?? 'blocky';
+		document.documentElement.setAttribute('data-theme', `${style}-${this.dark ? 'dark' : 'light'}`);
 	}
 }
 

@@ -3,28 +3,28 @@
 	import { gamificationState, type ToastTone } from '#lib/state/gamification.svelte.ts';
 
 	const toneClasses: Record<ToastTone, string> = {
-		brand: 'border-[var(--border)] bg-[var(--brand)] text-white',
-		fire: 'border-[var(--border)] bg-[var(--fire)] text-white',
-		sky: 'border-[var(--border)] bg-[var(--sky)] text-white',
-		gold: 'border-[var(--border)] bg-[var(--gold)] text-[#3c3c3c]'
+		brand: 'alert-success',
+		fire: 'bg-secondary text-secondary-content border-secondary',
+		sky: 'alert-info',
+		gold: 'alert-warning'
 	};
 </script>
 
 {#if gamificationState.toasts.length > 0}
 	<div
-		class="pointer-events-none fixed top-28 right-4 z-50 flex flex-col items-end gap-2 sm:right-6 md:top-20"
+		class="pointer-events-none toast toast-end toast-top top-28 right-4 z-50 gap-2 sm:right-6 md:top-20"
 		aria-live="polite"
 	>
 		{#each gamificationState.toasts as toast (toast.id)}
 			<div
 				transition:fly={{ x: 24, duration: 220 }}
-				class="ui-toast flex items-center gap-2 rounded-[var(--radius-ui)] border px-4 py-2 text-xs font-extrabold tracking-wide uppercase shadow-md {toneClasses[
+				class="alert gap-2 py-2 text-xs font-extrabold tracking-wide uppercase shadow-md {toneClasses[
 					toast.tone
 				]}"
 			>
 				<span>{toast.label}</span>
 				{#if toast.xp > 0}
-					<span class="rounded-[var(--radius-ui)] bg-black/15 px-2 py-0.5 tabular-nums">
+					<span class="badge border-0 bg-black/15 badge-sm text-current tabular-nums">
 						+{toast.xp} XP
 					</span>
 				{/if}

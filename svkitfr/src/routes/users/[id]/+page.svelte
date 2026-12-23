@@ -37,32 +37,45 @@
 		<EmptyState variant="error" message={errorMsg} />
 	{:else if profile}
 		<Card elevated padding="none" class="overflow-hidden">
-			<div class="flex items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] p-5">
-				<div
-					class="ui-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--sky)] text-xl font-extrabold text-white"
-					aria-hidden="true"
-				>
-					{(profile.name?.trim()?.[0] ?? 'R').toUpperCase()}
+			<div class="flex items-center gap-4 border-b border-base-300 bg-base-200/60 p-5">
+				<div class="avatar avatar-placeholder shrink-0" aria-hidden="true">
+					<div
+						class="h-14 w-14 rounded-box bg-info text-xl font-extrabold text-info-content shadow-xs"
+					>
+						<span>{(profile.name?.trim()?.[0] ?? 'R').toUpperCase()}</span>
+					</div>
 				</div>
 				<div class="min-w-0">
-					<h2 class="truncate text-lg font-extrabold text-[var(--ink)]">
+					<h2 class="truncate text-lg font-extrabold text-base-content">
 						{profile.name ?? 'Anonymous Reader'}
 					</h2>
 				</div>
 			</div>
 
-			<div class="divide-y divide-[var(--border)]">
+			<div class="divide-y divide-base-300">
 				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
-					<span class="ui-label shrink-0">Country</span>
+					<span
+						class="shrink-0 text-xs font-extrabold tracking-wider text-base-content/60 uppercase"
+					>
+						Country
+					</span>
 					<span class="font-bold">{profile.country ?? '—'}</span>
 				</div>
 				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
-					<span class="ui-label shrink-0">Gender</span>
+					<span
+						class="shrink-0 text-xs font-extrabold tracking-wider text-base-content/60 uppercase"
+					>
+						Gender
+					</span>
 					<span class="font-bold capitalize">{profile.gender ?? '—'}</span>
 				</div>
 				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-xs">
-					<span class="ui-label shrink-0">Reader ID</span>
-					<span class="min-w-0 text-right font-bold break-all text-[var(--ink-secondary)]">
+					<span
+						class="shrink-0 text-xs font-extrabold tracking-wider text-base-content/60 uppercase"
+					>
+						Reader ID
+					</span>
+					<span class="min-w-0 text-right font-bold break-all text-base-content/75">
 						{profile.id}
 					</span>
 				</div>

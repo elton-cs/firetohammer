@@ -89,10 +89,8 @@
 
 <svelte:window onkeydown={handleWindowKeydown} onpointerdown={handleWindowPointerDown} />
 
-<div bind:this={containerEl} class="relative inline-flex items-center">
-	<div
-		class="ui-btn ui-btn-subtle inline-flex h-10 items-center overflow-hidden rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)]"
-	>
+<div bind:this={containerEl} class="dropdown dropdown-end {open ? 'dropdown-open' : ''}">
+	<div class="join">
 		<button
 			type="button"
 			onclick={toggleMenu}
@@ -100,7 +98,7 @@
 			aria-haspopup="menu"
 			aria-label={`Choose UI style (current: ${styleState.currentMeta.name})`}
 			title={`Style: ${styleState.currentMeta.name} — click to pick`}
-			class="flex h-full cursor-pointer items-center gap-2 px-2.5 text-xs font-extrabold tracking-wide transition-colors hover:bg-[var(--surface-hover)] sm:px-3"
+			class="btn join-item h-10 border-base-300 bg-base-100 px-2.5 text-xs font-bold tracking-wide btn-sm sm:px-3"
 		>
 			<span class="flex items-center -space-x-1" aria-hidden="true">
 				{#each styleState.currentMeta.swatches as color, i (i)}
@@ -115,7 +113,7 @@
 				{styleState.currentMeta.shortName}
 			</span>
 			<ChevronDown
-				class="h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform duration-150 {open
+				class="h-3.5 w-3.5 text-base-content/60 transition-transform duration-150 {open
 					? 'rotate-180'
 					: ''}"
 				strokeWidth={2.25}
@@ -128,7 +126,7 @@
 			onclick={cycleNext}
 			aria-label="Cycle to next UI style"
 			title="Cycle next style (Alt+])"
-			class="flex h-full w-8 cursor-pointer items-center justify-center border-l border-[var(--track)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
+			class="btn join-item btn-square h-10 w-8 border-base-300 bg-base-100 text-base-content/75 btn-sm"
 		>
 			<RefreshCw class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 		</button>
@@ -139,19 +137,19 @@
 			transition:fly={{ y: -6, duration: 150 }}
 			role="menu"
 			aria-label="UI Styles"
-			class="ui-card-modal absolute top-[calc(100%+0.5rem)] right-0 z-50 w-56 border border-[var(--border)] bg-[var(--bg)] p-2 text-left shadow-xl ring-1 ring-[var(--track)]"
+			class="dropdown-content card z-50 mt-2 w-56 border-base-300 bg-base-100 p-2 text-left shadow-xl card-border"
 		>
 			<div
-				class="mb-1.5 flex items-center justify-between gap-2 border-b border-[var(--border)] px-1.5 pb-1.5"
+				class="mb-1.5 flex items-center justify-between gap-2 border-b border-base-300 px-1.5 pb-1.5"
 			>
-				<p class="ui-label text-[var(--ink)]">Style</p>
-				<div class="flex items-center gap-1">
+				<p class="text-xs font-extrabold tracking-wider text-base-content/70 uppercase">Style</p>
+				<div class="join">
 					<button
 						type="button"
 						onclick={cyclePrev}
 						aria-label="Previous style"
 						title="Previous style (Alt+[)"
-						class="ui-btn ui-btn-subtle flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]"
+						class="btn join-item btn-square btn-xs"
 					>
 						<ChevronLeft class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 					</button>
@@ -160,58 +158,54 @@
 						onclick={cycleNext}
 						aria-label="Next style"
 						title="Next style (Alt+])"
-						class="ui-btn ui-btn-subtle flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]"
+						class="btn join-item btn-square btn-xs"
 					>
 						<ChevronRight class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 					</button>
 				</div>
 			</div>
 
-			<div class="space-y-1">
+			<ul class="menu w-full gap-1 menu-sm p-0">
 				{#each APP_STYLES as style (style.id)}
 					{@const active = styleState.current === style.id}
-					<button
-						type="button"
-						role="menuitemradio"
-						aria-checked={active}
-						onclick={() => selectStyle(style.id)}
-						class="flex w-full cursor-pointer items-center gap-3 rounded-[var(--radius-ui)] border px-2.5 py-2 text-left transition-colors {active
-							? 'border-[var(--fire)] bg-[var(--fire-soft)] text-[var(--ink)]'
-							: 'border-transparent hover:bg-[var(--surface-hover)]'}"
-					>
-						<span class="flex shrink-0 items-center gap-1" aria-hidden="true">
-							{#each style.swatches as color, i (i)}
-								<span
-									class="inline-block h-3.5 w-3.5 border border-black/15"
-									style:background-color={color}
-									style:border-radius={style.radiusPreview}
-								></span>
-							{/each}
-						</span>
-						<span class="min-w-0 flex-1 text-xs font-extrabold text-[var(--ink)]">
-							{style.name}
-						</span>
-						{#if active}
-							<Check
-								class="h-4 w-4 shrink-0 text-[var(--fire)]"
-								strokeWidth={3}
-								aria-hidden="true"
-							/>
-						{/if}
-					</button>
+					<li>
+						<button
+							type="button"
+							role="menuitemradio"
+							aria-checked={active}
+							onclick={() => selectStyle(style.id)}
+							class="flex w-full items-center gap-3 font-bold {active
+								? 'bg-secondary/15 text-base-content'
+								: ''}"
+						>
+							<span class="flex shrink-0 items-center gap-1" aria-hidden="true">
+								{#each style.swatches as color, i (i)}
+									<span
+										class="inline-block h-3.5 w-3.5 border border-black/15"
+										style:background-color={color}
+										style:border-radius={style.radiusPreview}
+									></span>
+								{/each}
+							</span>
+							<span class="min-w-0 flex-1 text-xs font-extrabold">
+								{style.name}
+							</span>
+							{#if active}
+								<Check class="h-4 w-4 shrink-0 text-secondary" strokeWidth={3} aria-hidden="true" />
+							{/if}
+						</button>
+					</li>
 				{/each}
-			</div>
+			</ul>
 
-			<div
-				class="mt-1.5 flex items-center justify-between border-t border-[var(--border)] px-1.5 pt-1.5"
-			>
-				<span class="text-[11px] font-bold text-[var(--ink-muted)]">
+			<div class="mt-1.5 flex items-center justify-between border-t border-base-300 px-1.5 pt-1.5">
+				<span class="text-[11px] font-bold text-base-content/60">
 					{themeState.dark ? 'Dark' : 'Light'}
 				</span>
 				<button
 					type="button"
 					onclick={() => themeState.toggle()}
-					class="cursor-pointer rounded-[var(--radius-ui)] px-2 py-1 text-[11px] font-extrabold text-[var(--fire)] uppercase transition-colors hover:bg-[var(--surface-hover)]"
+					class="btn btn-ghost text-[11px] font-extrabold text-secondary uppercase btn-xs"
 				>
 					Switch to {themeState.dark ? 'Light' : 'Dark'}
 				</button>
@@ -223,11 +217,11 @@
 {#if globalShortcuts && badgeVisible}
 	<div
 		transition:fly={{ y: -12, duration: 180 }}
-		class="pointer-events-none fixed top-16 left-1/2 z-50 -translate-x-1/2"
+		class="pointer-events-none toast toast-center toast-top top-16 z-50"
 		aria-live="polite"
 	>
 		<div
-			class="ui-toast flex items-center gap-2.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--inv-bg)] px-3.5 py-2 text-xs font-extrabold tracking-wide text-[var(--inv-ink)] uppercase shadow-lg"
+			class="alert border-base-300 bg-neutral px-4 py-2 text-xs font-extrabold tracking-wide text-neutral-content uppercase shadow-lg"
 		>
 			<span class="flex items-center gap-1" aria-hidden="true">
 				{#each styleState.currentMeta.swatches as color, i (i)}

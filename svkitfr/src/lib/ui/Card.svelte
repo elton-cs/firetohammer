@@ -18,6 +18,10 @@
 	};
 </script>
 
-<div class="{elevated ? 'ui-card-3d' : 'ui-card'} {padMap[padding]} {className}">
+<div
+	class="card border-base-300 bg-base-100 card-border {elevated ? 'shadow-sm' : ''} {padMap[
+		padding
+	]} {className}"
+>
 	{@render children()}
 </div>

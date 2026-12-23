@@ -70,10 +70,7 @@
 	const hasRecording = $derived(
 		Boolean(current?.recording) || (verseRecordingCount !== null && verseRecordingCount > 0)
 	);
-	const recordLabel = $derived(
-		hasRecording ? 'FAN THIS FLAME (+25 XP)' : 'LIGHT THIS FIRE (+35 XP)'
-	);
-	const recordLabelCompact = $derived(hasRecording ? 'FAN FLAME' : 'LIGHT FIRE');
+	const recordLabel = $derived(hasRecording ? 'FAN THIS FLAME' : 'LIGHT THIS FIRE');
 	const listenersCount = $derived(liveOnlineUsers ?? current?.online_users ?? null);
 	const readerSubtitle = $derived.by(() => {
 		const reader = current?.recording?.reader;
@@ -115,28 +112,36 @@
 			return;
 		}
 
+		const durationMs = Math.max(1, verse.duration_ms);
+		let maxPctForVerse = Math.min(100, Math.max(0, (verse.elapsed_ms / durationMs) * 100));
 		let paceRaf: number | null = null;
+
 		const updateProgress = () => {
 			const rec = verse.recording;
-			const useAudioClock =
-				Boolean(rec) && audioEl !== null && !audioEl.paused && !audioEl.ended && !audioLoadError;
+			const driftMs = streamReceivedAt > 0 ? Math.max(0, performance.now() - streamReceivedAt) : 0;
+			const streamElapsedMs = Math.max(0, Math.min(durationMs, verse.elapsed_ms + driftMs));
 
-			if (useAudioClock && rec && audioEl) {
-				const audioDur =
+			if (rec && audioEl && !audioLoadError && audioEl.ended) {
+				maxPctForVerse = 100;
+				progressPct = 100;
+				activeWordIndex = null;
+			} else if (rec && audioEl && !audioEl.paused && !audioEl.ended && !audioLoadError) {
+				const audioElapsedMs = Math.max(0, audioEl.currentTime * 1000);
+				const audioTotalMs =
 					Number.isFinite(audioEl.duration) && audioEl.duration > 0
-						? audioEl.duration
-						: rec.duration_ms / 1000;
-				const totalSec = Math.max(0.001, audioDur);
-				progressPct = Math.min(100, Math.max(0, (audioEl.currentTime / totalSec) * 100));
+						? Math.min(durationMs, audioEl.duration * 1000)
+						: durationMs;
+				const pct = Math.min(100, Math.max(0, (audioElapsedMs / Math.max(1, audioTotalMs)) * 100));
+				maxPctForVerse = Math.max(maxPctForVerse, pct);
+				progressPct = maxPctForVerse;
 				activeWordIndex = null;
 			} else {
-				const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
-				const durationMs = Math.max(1, verse.duration_ms);
-				const elapsedMs = Math.max(0, Math.min(durationMs, verse.elapsed_ms + driftMs));
-				progressPct = Math.min(100, Math.max(0, (elapsedMs / durationMs) * 100));
+				const pct = Math.min(100, Math.max(0, (streamElapsedMs / durationMs) * 100));
+				maxPctForVerse = Math.max(maxPctForVerse, pct);
+				progressPct = maxPctForVerse;
 
 				if (!rec && verse.timing_mode === 'wpm' && wordCount > 0) {
-					const clampedForWord = Math.min(durationMs - 1, elapsedMs);
+					const clampedForWord = Math.min(durationMs - 1, streamElapsedMs);
 					activeWordIndex = Math.min(
 						wordCount - 1,
 						Math.floor((clampedForWord / durationMs) * wordCount)
@@ -167,11 +172,11 @@
 		source.onmessage = (event: MessageEvent<string>) => {
 			try {
 				const payload = JSON.parse(event.data) as StreamVersePayload;
+				streamReceivedAt = performance.now();
 				current = payload;
 				if (typeof payload.online_users === 'number') {
 					liveOnlineUsers = payload.online_users;
 				}
-				streamReceivedAt = performance.now();
 				streamError = null;
 			} catch {
 				// Ignore malformed SSE frames
@@ -243,8 +248,8 @@
 					? audioEl.duration
 					: rec.duration_ms / 1000;
 
-			if (targetSec > 0.15) {
-				if (knownDurationSec > 0 && targetSec >= knownDurationSec - 0.1) {
+			if (targetSec > 0.04) {
+				if (knownDurationSec > 0 && targetSec >= knownDurationSec - 0.05) {
 					audioPlaying = false;
 					return;
 				}
@@ -309,7 +314,6 @@
 
 		const key = `${current.book}:${current.chapter}:${current.verse}:${current.recording.id}`;
 		if (lastPlayedKey === key && audioEl.src && !audioLoadError) {
-			// Already loaded: just resume/sync cleanly to live stream position without reloading
 			if (audioEl.paused || audioEl.ended) {
 				const targetSec = currentElapsedSec();
 				const knownDurationSec =
@@ -380,7 +384,7 @@
 					book: current.book,
 					chapter: String(current.chapter)
 				})}
-				class="ui-verse-pill"
+				class="btn border-base-300 bg-base-100 text-xs font-extrabold tracking-wider uppercase btn-sm hover:border-secondary hover:text-secondary"
 			>
 				{current.book}
 				{current.chapter}:{current.verse}
@@ -392,7 +396,7 @@
 	<div class="flex min-h-0 flex-1 items-center justify-center py-2">
 		<div class="max-h-full w-full overflow-y-auto px-1 py-2 text-center">
 			<p
-				class="mx-auto max-w-3xl font-bold text-[var(--ink)] {isLongVerse
+				class="mx-auto max-w-3xl font-bold text-base-content {isLongVerse
 					? 'text-base leading-relaxed sm:text-xl'
 					: 'ui-verse'}"
 			>
@@ -400,7 +404,7 @@
 					{#if activeWordIndex !== null}
 						{#each verseTokens as token, i (i)}
 							{#if token.wordIndex === activeWordIndex}<span
-									class="ui-verse-highlight rounded-[var(--radius-ui)] bg-[var(--gold-soft)] px-1.5 py-0.5 text-[var(--ink)] underline decoration-[var(--fire)] decoration-2 underline-offset-4"
+									class="rounded-field bg-warning/25 px-1.5 py-0.5 text-base-content underline decoration-secondary decoration-2 underline-offset-4"
 								>
 									{token.text}
 								</span>{:else}{token.text}{/if}
@@ -409,12 +413,15 @@
 						{current.text}
 					{/if}
 				{:else}
-					Connecting to global stream…
+					<span class="inline-flex items-center gap-3 text-base-content/60">
+						<span class="loading loading-md loading-spinner"></span>
+						<span>Connecting to global stream…</span>
+					</span>
 				{/if}
 			</p>
 
 			{#if !current && streamError}
-				<p class="mt-4 text-xs font-bold text-[var(--ink-muted)]">{streamError}</p>
+				<p class="mt-4 text-xs font-bold text-base-content/60">{streamError}</p>
 			{/if}
 
 			{#if autoplayBlocked && current?.recording}
@@ -429,18 +436,19 @@
 
 	<!-- Bottom Progress & Record CTA -->
 	<footer
-		class="ui-footer-bar -mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+		class="-mx-4 flex shrink-0 flex-col items-center px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
 	>
 		<!-- Sound Toggle & Reader Info -->
 		<div class="mb-3 flex w-full items-center gap-2 sm:gap-3">
 			<Button
-				circle
-				variant={audioEnabled ? 'outline' : 'subtle'}
+				square
+				variant="outline"
 				size="md"
 				onclick={toggleAudio}
 				ariaLabel={audioEnabled ? 'Mute live audio' : 'Unmute live audio'}
 				ariaPressed={audioEnabled}
 				title={audioEnabled ? 'Sound on — click to mute' : 'Muted — click to unmute'}
+				class="h-12 w-12 shadow-xs {audioEnabled ? '' : 'text-base-content/50'}"
 			>
 				{#if audioEnabled}
 					<Volume2 class="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
@@ -455,16 +463,17 @@
 					href={hasLiveReader && current.recording
 						? resolve('/users/[id]', { id: current.recording.reader.id })
 						: recordHref}
-					class="ui-reader-bar flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] px-4 text-left text-xs font-extrabold transition-colors hover:bg-[var(--surface-hover)] sm:text-sm {hasLiveReader
-						? 'text-[var(--ink)]'
-						: 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}"
+					class="btn h-12 min-w-0 flex-1 justify-start gap-2.5 border-base-300 bg-base-100 px-3.5 text-left text-xs font-extrabold shadow-xs btn-md hover:bg-base-200 sm:text-sm {hasLiveReader
+						? 'text-base-content'
+						: 'text-base-content/60 hover:text-base-content'}"
 				>
 					{#if hasLiveReader}
-						<span
-							class="ui-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-ui)] bg-[var(--sky)] text-xs font-extrabold text-white"
-							aria-hidden="true"
-						>
-							{readerInitial}
+						<span class="avatar avatar-placeholder shrink-0" aria-hidden="true">
+							<span
+								class="flex h-7 w-7 items-center justify-center rounded-field bg-info text-xs font-extrabold text-info-content"
+							>
+								{readerInitial}
+							</span>
 						</span>
 					{/if}
 					<span class="min-w-0 truncate">
@@ -472,24 +481,16 @@
 					</span>
 					<span class="ml-auto flex h-4 shrink-0 items-end gap-0.5" aria-hidden="true">
 						<span
-							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
-								? 'animate-eq-1 h-full'
-								: 'h-1'}"
+							class="w-1 rounded-xs bg-secondary {isWaveformActive ? 'animate-eq-1 h-full' : 'h-1'}"
 						></span>
 						<span
-							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
-								? 'animate-eq-2 h-full'
-								: 'h-1'}"
+							class="w-1 rounded-xs bg-secondary {isWaveformActive ? 'animate-eq-2 h-full' : 'h-1'}"
 						></span>
 						<span
-							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
-								? 'animate-eq-3 h-full'
-								: 'h-1'}"
+							class="w-1 rounded-xs bg-secondary {isWaveformActive ? 'animate-eq-3 h-full' : 'h-1'}"
 						></span>
 						<span
-							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
-								? 'animate-eq-4 h-full'
-								: 'h-1'}"
+							class="w-1 rounded-xs bg-secondary {isWaveformActive ? 'animate-eq-4 h-full' : 'h-1'}"
 						></span>
 					</span>
 				</a>
@@ -499,19 +500,12 @@
 
 		{#if current}
 			<div class="mb-4 w-full" transition:fade={{ duration: 200 }}>
-				<div
-					class="ui-progress-track !h-3.5"
-					role="progressbar"
+				<progress
+					class="progress-instant progress h-3 w-full progress-secondary"
+					value={progressPct}
+					max="100"
 					aria-label={current.recording ? 'Audio playback progress' : 'Verse reading progress'}
-					aria-valuemin={0}
-					aria-valuemax={100}
-					aria-valuenow={Math.round(progressPct)}
-				>
-					<div
-						class="ui-progress-fill !bg-[var(--fire)] !transition-none"
-						style:width="{progressPct}%"
-					></div>
-				</div>
+				></progress>
 			</div>
 		{/if}
 
@@ -522,14 +516,13 @@
 
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<Button
-				variant={hasRecording ? 'primary' : 'fire'}
+				variant="fire"
 				size="md"
 				href={recordHref}
 				ariaLabel={hasRecording ? 'Fan this flame' : 'Light this fire'}
-				class="w-full min-w-0 !shrink px-3 text-xs whitespace-nowrap sm:px-5 sm:text-sm"
+				class="w-full min-w-0 shrink px-3 text-xs whitespace-nowrap sm:px-5 sm:text-sm"
 			>
-				<span class="sm:hidden">{recordLabelCompact}</span>
-				<span class="hidden sm:inline">{recordLabel}</span>
+				{recordLabel}
 			</Button>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 

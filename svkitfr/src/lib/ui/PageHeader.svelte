@@ -20,7 +20,7 @@
 </script>
 
 <div
-	class="flex flex-col gap-4 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between"
+	class="flex flex-col gap-4 border-b border-base-300 pb-4 sm:flex-row sm:items-end sm:justify-between"
 >
 	<div class="flex flex-wrap items-center gap-3">
 		{#if backHref}
@@ -29,7 +29,7 @@
 		<div>
 			<h1 class="text-xl font-extrabold tracking-wide uppercase sm:text-2xl">{title}</h1>
 			{#if subtitle}
-				<p class="mt-1 text-xs font-semibold text-[var(--ink-muted)] sm:text-sm">{subtitle}</p>
+				<p class="mt-1 text-xs font-semibold text-base-content/65 sm:text-sm">{subtitle}</p>
 			{/if}
 		</div>
 	</div>

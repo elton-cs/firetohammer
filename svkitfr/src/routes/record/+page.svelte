@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
-	import { Check, ChevronDown, Circle, Pause, Play, RotateCcw, Square, X } from '@lucide/svelte';
+	import { Check, Circle, Pause, Play, RotateCcw, Square, X } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import {
 		createVerseStreamSource,
@@ -16,7 +16,7 @@
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
-	import { Button, Modal, StatBadge } from '#lib/ui/index.ts';
+	import { Button, Card, Field, Modal, StatBadge } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	const MAX_DURATION_MS = 60_000;
@@ -494,16 +494,6 @@
 			revokePreview();
 		};
 	});
-
-	const pillBtn =
-		'ui-btn duo-press flex h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-ui)] border border-[var(--border)] px-3 text-xs font-extrabold tracking-wide uppercase transition-[transform,background-color,border-color,color,box-shadow,filter] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:px-5 sm:text-sm';
-	const recordBtn = `${pillBtn} ui-btn-danger bg-[var(--accent-rec)] text-white hover:brightness-105`;
-	const recordingBtn = `${recordBtn} animate-pulse`;
-	const submitBtn = `${pillBtn} ui-btn-primary bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]`;
-	const submittingBtn = `${submitBtn} animate-pulse`;
-	const actionBtn =
-		'ui-btn ui-btn-outline duo-press grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] transition-[transform,background-color,border-color,color,box-shadow,filter] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:w-12';
-	const selectClass = 'ui-input ui-select pr-10 font-bold uppercase';
 </script>
 
 <svelte:head>
@@ -522,7 +512,7 @@
 			type="button"
 			onclick={openVersePicker}
 			disabled={!ready || recState === 'recording'}
-			class="ui-verse-pill cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+			class="btn border-base-300 bg-base-100 text-xs font-extrabold tracking-wider uppercase btn-sm hover:border-secondary hover:text-secondary"
 			aria-haspopup="dialog"
 			aria-expanded={pickerOpen}
 			title="Change verse"
@@ -543,7 +533,7 @@
 				aria-expanded={pickerOpen}
 				title="Change verse"
 			>
-				<span class="mx-auto block max-w-3xl font-bold text-[var(--ink)] {verseTextClass}">
+				<span class="mx-auto block max-w-3xl font-bold text-base-content {verseTextClass}">
 					{verseText}
 				</span>
 			</button>
@@ -552,124 +542,101 @@
 
 	{#if pickerOpen}
 		<div class="shrink-0 px-1 py-1" transition:slide={{ duration: 200 }}>
-			<div
-				role="dialog"
-				aria-label="Choose verse"
-				class="ui-card-modal relative mx-auto w-full max-w-md p-3.5 sm:p-4"
-			>
-				<div class="mb-2.5 flex items-center justify-between border-b border-[var(--border)] pb-2">
-					<h2 class="text-xs font-extrabold tracking-wide uppercase sm:text-sm">Choose Verse</h2>
-					<Button
-						variant="subtle"
-						size="xs"
-						onclick={cancelVersePicker}
-						ariaLabel="Cancel"
-						title="Cancel"
-						class="h-8 !min-h-0 w-8 !p-0"
-					>
-						<X class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-					</Button>
-				</div>
+			<Card elevated padding="sm" class="relative mx-auto w-full max-w-md shadow-lg">
+				<div role="dialog" aria-label="Choose verse">
+					<div class="mb-3 flex items-center justify-between border-b border-base-300 pb-2">
+						<h2 class="text-xs font-extrabold tracking-wide uppercase sm:text-sm">Choose Verse</h2>
+						<Button
+							variant="ghost"
+							size="xs"
+							circle
+							onclick={cancelVersePicker}
+							ariaLabel="Cancel"
+							title="Cancel"
+						>
+							<X class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+						</Button>
+					</div>
 
-				<div class="flex flex-col gap-2.5">
-					<label class="flex flex-col gap-1">
-						<span class="ui-label">Book</span>
-						<span class="relative block w-full">
+					<div class="flex flex-col gap-3">
+						<Field id="picker-book" label="Book">
 							<select
+								id="picker-book"
 								bind:this={bookSelectEl}
 								value={draftBookName}
 								onchange={onDraftBookChange}
 								disabled={recState === 'recording'}
-								class="{selectClass} w-full pr-10 pl-4"
+								class="select w-full font-bold uppercase"
 							>
 								{#each catalog as entry (entry.book)}
 									<option value={entry.book}>{entry.book}</option>
 								{/each}
 							</select>
-							<ChevronDown
-								class="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
-								strokeWidth={2.25}
-								aria-hidden="true"
-							/>
-						</span>
-					</label>
+						</Field>
 
-					<div class="flex gap-3">
-						<label class="flex flex-1 flex-col gap-1">
-							<span class="ui-label">Chapter</span>
-							<span class="relative block w-full">
+						<div class="grid grid-cols-2 gap-3">
+							<Field id="picker-chapter" label="Chapter">
 								<select
+									id="picker-chapter"
 									value={draftChapter}
 									onchange={onDraftChapterChange}
 									disabled={recState === 'recording'}
-									class="{selectClass} w-full pr-9 pl-3 text-center"
+									class="select w-full font-bold"
 								>
 									{#each draftChapterOptions as ch (ch)}
 										<option value={ch}>{ch}</option>
 									{/each}
 								</select>
-								<ChevronDown
-									class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
-									strokeWidth={2.25}
-									aria-hidden="true"
-								/>
-							</span>
-						</label>
+							</Field>
 
-						<label class="flex flex-1 flex-col gap-1">
-							<span class="ui-label">Verse</span>
-							<span class="relative block w-full">
+							<Field id="picker-verse" label="Verse">
 								<select
+									id="picker-verse"
 									value={draftVerse}
 									onchange={onDraftVerseChange}
 									disabled={recState === 'recording'}
-									class="{selectClass} w-full pr-9 pl-3 text-center"
+									class="select w-full font-bold"
 								>
 									{#each draftVerseOptions as v (v)}
 										<option value={v}>{v}</option>
 									{/each}
 								</select>
-								<ChevronDown
-									class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
-									strokeWidth={2.25}
-									aria-hidden="true"
-								/>
-							</span>
-						</label>
-					</div>
+							</Field>
+						</div>
 
-					<div class="flex gap-3 pt-1">
-						<Button
-							variant="fire"
-							size="sm"
-							onclick={randomizeDraft}
-							disabled={randomizing || recState === 'recording'}
-							ariaLabel="Randomize verse"
-							class="flex-1 text-xs uppercase"
-						>
-							{randomizing ? 'Randomizing…' : 'Randomize'}
-						</Button>
-						<Button
-							variant="primary"
-							size="sm"
-							onclick={confirmVersePicker}
-							ariaLabel="Confirm verse"
-							title="Confirm"
-							class="flex-1"
-						>
-							<Check class="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
-						</Button>
+						<div class="flex gap-3 pt-1">
+							<Button
+								variant="outline"
+								size="sm"
+								onclick={randomizeDraft}
+								disabled={randomizing || recState === 'recording'}
+								ariaLabel="Randomize verse"
+								class="flex-1 text-xs uppercase"
+							>
+								{randomizing ? 'Randomizing…' : 'Randomize'}
+							</Button>
+							<Button
+								variant="primary"
+								size="sm"
+								onclick={confirmVersePicker}
+								ariaLabel="Confirm verse"
+								title="Confirm"
+								class="flex-1"
+							>
+								<Check class="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
+							</Button>
+						</div>
 					</div>
 				</div>
-			</div>
+			</Card>
 		</div>
 	{/if}
 
 	<footer
-		class="ui-footer-bar -mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+		class="-mx-4 flex shrink-0 flex-col items-center px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
 	>
 		{#if statusLine}
-			<p class="mb-3 text-center text-xs font-bold text-[var(--ink-muted)] tabular-nums sm:text-sm">
+			<p class="mb-3 text-center text-xs font-bold text-base-content/65 tabular-nums sm:text-sm">
 				{statusLine}
 			</p>
 		{/if}
@@ -686,12 +653,13 @@
 
 			<div class="flex min-w-0 items-center justify-center gap-1.5 sm:gap-2">
 				{#if recState !== 'recorded'}
-					<button
-						type="button"
+					<Button
+						variant="danger"
+						size="md"
 						onclick={toggleRecord}
-						class={recState === 'recording' ? recordingBtn : recordBtn}
-						aria-label={recState === 'recording' ? 'Stop recording' : 'Record'}
+						ariaLabel={recState === 'recording' ? 'Stop recording' : 'Record'}
 						title={recState === 'recording' ? 'Stop recording' : 'Record'}
+						class="min-w-0 flex-1 uppercase {recState === 'recording' ? 'animate-pulse' : ''}"
 					>
 						{#if recState === 'recording'}
 							<Square
@@ -710,25 +678,27 @@
 							/>
 							<span>Record</span>
 						{/if}
-					</button>
+					</Button>
 				{:else}
-					<button
-						type="button"
+					<Button
+						variant="outline"
+						size="md"
+						square
 						onclick={rerecord}
 						disabled={!draftBlob || submitting}
-						class={actionBtn}
-						aria-label="Re-record"
+						ariaLabel="Re-record"
 						title="Re-record"
 					>
 						<RotateCcw class="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.25} aria-hidden="true" />
-					</button>
+					</Button>
 
-					<button
-						type="button"
+					<Button
+						variant="outline"
+						size="md"
+						square
 						onclick={togglePlay}
 						disabled={!draftBlob || submitting}
-						class={actionBtn}
-						aria-label={isPlaying ? 'Pause recording' : 'Play recording'}
+						ariaLabel={isPlaying ? 'Pause recording' : 'Play recording'}
 						title={isPlaying ? 'Pause' : 'Play'}
 					>
 						{#if isPlaying}
@@ -746,19 +716,20 @@
 								aria-hidden="true"
 							/>
 						{/if}
-					</button>
+					</Button>
 
-					<button
-						type="button"
+					<Button
+						variant="primary"
+						size="md"
 						onclick={requestSubmit}
 						disabled={!draftBlob || submitting}
-						class={submitting ? submittingBtn : submitBtn}
-						aria-label={submitting ? 'Submitting' : 'Submit recording'}
+						ariaLabel={submitting ? 'Submitting' : 'Submit recording'}
 						title={submitting ? 'Submitting…' : 'Submit'}
+						class="min-w-0 flex-1 uppercase {submitting ? 'animate-pulse' : ''}"
 					>
 						<Check class="h-4 w-4 shrink-0 sm:h-5 sm:w-5" strokeWidth={2.75} aria-hidden="true" />
 						<span class="hidden sm:inline">{submitting ? 'Submitting…' : 'Submit'}</span>
-					</button>
+					</Button>
 				{/if}
 			</div>
 
@@ -791,7 +762,7 @@
 		title="Confirm Recording?"
 	>
 		<div class="space-y-4">
-			<p class="text-sm font-semibold text-[var(--ink)] sm:text-base">
+			<p class="text-sm font-semibold text-base-content sm:text-base">
 				Submit your recording of
 				<span class="font-extrabold uppercase">
 					{selectedBook.book}
@@ -801,13 +772,13 @@
 			</p>
 
 			<blockquote
-				class="space-y-1.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--accent-rec-soft)] p-3.5 text-sm font-bold text-[var(--accent-rec)] sm:text-base"
+				class="alert block space-y-1.5 alert-soft text-sm font-bold alert-error sm:text-base"
 			>
 				<p class="italic">
 					&ldquo;And I tell you this, you must give an account on judgment day for every idle word
 					you speak.&rdquo;
 				</p>
-				<footer class="text-xs font-extrabold text-[var(--accent-rec)] not-italic sm:text-sm">
+				<footer class="text-xs font-extrabold not-italic sm:text-sm">
 					&mdash; Matthew 12:36 (NLT)
 				</footer>
 			</blockquote>

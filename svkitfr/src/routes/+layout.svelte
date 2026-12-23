@@ -68,11 +68,11 @@
 	<div class="fixed top-4 right-4 z-40 flex items-center gap-2 sm:top-5 sm:right-6">
 		<StyleSwitcher showLabelOnMobile globalShortcuts />
 		<Button
-			variant="subtle"
-			size="sm"
+			variant="outline"
+			size="md"
+			square
 			onclick={() => themeState.toggle()}
 			ariaLabel={themeState.dark ? 'Switch to light theme' : 'Switch to dark theme'}
-			class="h-10 !min-h-0 w-10 rounded-[var(--radius-ui)] !p-0"
 		>
 			{#if themeState.dark}
 				<Moon class="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />
@@ -84,12 +84,12 @@
 	{@render children()}
 {:else}
 	<div
-		class="ui-app-shell flex flex-col bg-[var(--bg)] text-[var(--ink)] {isViewportLocked
+		class="flex flex-col text-base-content {isViewportLocked
 			? 'h-dvh overflow-hidden'
 			: 'min-h-dvh'}"
 	>
 		<header
-			class="ui-header sticky top-0 z-40 shrink-0 border-b border-[var(--border)] bg-[var(--bg)]"
+			class="sticky top-0 z-40 shrink-0 border-b border-base-300 bg-base-100/95 shadow-xs backdrop-blur"
 		>
 			<div
 				class="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 sm:py-3 md:grid-cols-[1fr_auto_1fr]"
@@ -100,7 +100,7 @@
 						class="group flex items-center gap-2.5 text-base font-extrabold tracking-wide uppercase"
 					>
 						<span
-							class="ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--fire)] text-white transition-transform group-hover:scale-105"
+							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-field bg-secondary text-secondary-content shadow-xs transition-transform group-hover:scale-105"
 							aria-hidden="true"
 						>
 							<Flame class="h-5 w-5" fill="currentColor" strokeWidth={2} />
@@ -113,11 +113,11 @@
 					<StyleSwitcher globalShortcuts />
 
 					<Button
-						variant="subtle"
-						size="sm"
+						variant="outline"
+						size="md"
+						square
 						onclick={() => themeState.toggle()}
 						ariaLabel={themeState.dark ? 'Switch to light theme' : 'Switch to dark theme'}
-						class="h-10 !min-h-0 w-10 rounded-[var(--radius-ui)] !p-0"
 					>
 						{#if themeState.dark}
 							<Moon class="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />
@@ -127,23 +127,23 @@
 					</Button>
 
 					{#if authState.loading}
-						<span class="ui-label px-2">...</span>
+						<span class="loading mx-2 loading-xs loading-dots text-base-content/50"></span>
 					{:else if authState.user}
 						<Button
 							variant="outline"
-							size="sm"
+							size="md"
 							active={isActive('/profile')}
 							href={resolve('/profile')}
-							class="h-10 !min-h-0 max-w-[140px] rounded-[var(--radius-ui)] px-3.5 text-xs sm:max-w-none sm:text-sm"
+							class="max-w-[140px] px-3.5 text-xs sm:max-w-none sm:text-sm"
 						>
 							<span class="truncate">@{authState.user.username}</span>
 						</Button>
 					{:else}
 						<Button
 							variant="fire"
-							size="sm"
+							size="md"
 							onclick={() => authState.openModal('login')}
-							class="h-10 !min-h-0 rounded-[var(--radius-ui)] px-4 text-xs sm:text-sm"
+							class="px-4 text-xs sm:text-sm"
 						>
 							Login
 						</Button>
