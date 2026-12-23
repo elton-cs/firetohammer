@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LogOut } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import {
 		deleteRecording,
@@ -164,28 +165,14 @@
 						{/if}
 					</div>
 					<p class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
-						🔥 {gamificationState.streak} day streak • ⚡ {gamificationState.xp.toLocaleString()} Total
-						XP
+						{gamificationState.streak} day streak · {gamificationState.xp.toLocaleString()} XP
 					</p>
 				</div>
 			</div>
 
 			<Button variant="subtle" size="md" onclick={() => authState.logout()} class="uppercase">
 				Logout
-				<svg
-					class="h-4 w-4"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.25"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-					<polyline points="16 17 21 12 16 7" />
-					<line x1="21" y1="12" x2="9" y2="12" />
-				</svg>
+				<LogOut class="h-4 w-4" strokeWidth={2.25} aria-hidden="true" />
 			</Button>
 		</header>
 
@@ -195,7 +182,7 @@
 				<div class="flex items-center justify-between">
 					<span class="ui-label">Daily Goal</span>
 					<Badge variant={gamificationState.goalComplete ? 'brand' : 'gold'}>
-						{gamificationState.goalComplete ? '🏆 Complete' : '⚡ In Progress'}
+						{gamificationState.goalComplete ? 'Complete' : 'In Progress'}
 					</Badge>
 				</div>
 				<div class="text-2xl font-extrabold tabular-nums">
@@ -233,7 +220,7 @@
 			<section class="space-y-4 border-b border-[var(--border)] pb-6">
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
-						<span class="ui-label">🔥 Fires Coverage</span>
+						<span class="ui-label">Fires Coverage</span>
 						<span class="text-[var(--ink-secondary)] tabular-nums">
 							{stats.unique_recordings.toLocaleString()} / {stats.total_verses.toLocaleString()} verses
 							({formatPct(firePct)})
@@ -253,7 +240,7 @@
 
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
-						<span class="ui-label">🎧 Listens Coverage</span>
+						<span class="ui-label">Listens Coverage</span>
 						<span class="text-[var(--ink-secondary)] tabular-nums">
 							{stats.unique_listens.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({formatPct(
 								listenPct
@@ -373,7 +360,7 @@
 											})}
 											class="ui-verse-pill"
 										>
-											📖 {rec.book}
+											{rec.book}
 											{rec.chapter}:{rec.verse}
 										</a>
 										<Badge

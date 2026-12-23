@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Flag, ThumbsDown, ThumbsUp } from '@lucide/svelte';
 	import {
 		clearRecordingVote,
 		dislikeRecording,
@@ -22,9 +23,6 @@
 
 	let busy = $state(false);
 	let errorMsg = $state<string | null>(null);
-
-	const thumbUpPath =
-		'M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z';
 
 	async function handleVote(kind: VoteKind) {
 		if (!authState.user) {
@@ -71,18 +69,12 @@
 				ariaPressed={userVote === 'like'}
 				title="Like"
 			>
-				<svg
+				<ThumbsUp
 					class="h-4 w-4"
-					viewBox="0 0 24 24"
 					fill={userVote === 'like' ? 'currentColor' : 'none'}
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
+					strokeWidth={2}
 					aria-hidden="true"
-				>
-					<path d={thumbUpPath} />
-				</svg>
+				/>
 			</Button>
 			<span class="text-[11px] leading-none font-bold text-[var(--ink-muted)] tabular-nums">
 				{likes}
@@ -100,18 +92,12 @@
 				ariaPressed={userVote === 'dislike'}
 				title="Dislike"
 			>
-				<svg
+				<ThumbsDown
 					class="h-4 w-4"
-					viewBox="0 0 24 24"
 					fill={userVote === 'dislike' ? 'currentColor' : 'none'}
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linecap="round"
-					stroke-linejoin="round"
+					strokeWidth={2}
 					aria-hidden="true"
-				>
-					<g transform="translate(0 24) scale(1 -1)"><path d={thumbUpPath} /></g>
-				</svg>
+				/>
 			</Button>
 			<span class="text-[11px] leading-none font-bold text-[var(--ink-muted)] tabular-nums">
 				{dislikes}
@@ -128,19 +114,7 @@
 					ariaLabel="Report recording"
 					title="Report"
 				>
-					<svg
-						class="h-4 w-4"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
-						<path d="M4 22v-7" />
-					</svg>
+					<Flag class="h-4 w-4" strokeWidth={2} aria-hidden="true" />
 				</Button>
 				<span class="text-[11px] leading-none font-bold text-[var(--ink-muted)]">Report</span>
 			</div>

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
+	import { Check, ChevronDown, Circle, Pause, Play, RotateCcw, Square, X } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import {
 		createVerseStreamSource,
@@ -566,17 +567,7 @@
 						title="Cancel"
 						class="h-8 !min-h-0 w-8 !p-0"
 					>
-						<svg
-							class="h-3.5 w-3.5"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							aria-hidden="true"
-						>
-							<path d="M6 6l12 12M18 6 6 18" />
-						</svg>
+						<X class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 					</Button>
 				</div>
 
@@ -595,18 +586,11 @@
 									<option value={entry.book}>{entry.book}</option>
 								{/each}
 							</select>
-							<svg
+							<ChevronDown
 								class="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
-								viewBox="0 0 16 16"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
+								strokeWidth={2.25}
 								aria-hidden="true"
-							>
-								<path d="m4 6 4 4 4-4" />
-							</svg>
+							/>
 						</span>
 					</label>
 
@@ -624,18 +608,11 @@
 										<option value={ch}>{ch}</option>
 									{/each}
 								</select>
-								<svg
+								<ChevronDown
 									class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
+									strokeWidth={2.25}
 									aria-hidden="true"
-								>
-									<path d="m4 6 4 4 4-4" />
-								</svg>
+								/>
 							</span>
 						</label>
 
@@ -652,18 +629,11 @@
 										<option value={v}>{v}</option>
 									{/each}
 								</select>
-								<svg
+								<ChevronDown
 									class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2"
-									stroke-linecap="round"
-									stroke-linejoin="round"
+									strokeWidth={2.25}
 									aria-hidden="true"
-								>
-									<path d="m4 6 4 4 4-4" />
-								</svg>
+								/>
 							</span>
 						</label>
 					</div>
@@ -687,18 +657,7 @@
 							title="Confirm"
 							class="flex-1"
 						>
-							<svg
-								class="h-5 w-5"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.75"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M20 6 9 17l-5-5" />
-							</svg>
+							<Check class="h-5 w-5" strokeWidth={2.75} aria-hidden="true" />
 						</Button>
 					</div>
 				</div>
@@ -735,24 +694,20 @@
 						title={recState === 'recording' ? 'Stop recording' : 'Record'}
 					>
 						{#if recState === 'recording'}
-							<svg
-								class="h-4 w-4 shrink-0"
-								viewBox="0 0 24 24"
+							<Square
+								class="h-3.5 w-3.5 shrink-0"
 								fill="currentColor"
+								strokeWidth={2}
 								aria-hidden="true"
-							>
-								<rect x="5.5" y="5.5" width="13" height="13" rx="2" />
-							</svg>
+							/>
 							<span>Stop</span>
 						{:else}
-							<svg
-								class="h-4 w-4 shrink-0"
-								viewBox="0 0 24 24"
+							<Circle
+								class="h-3.5 w-3.5 shrink-0"
 								fill="currentColor"
+								strokeWidth={2}
 								aria-hidden="true"
-							>
-								<circle cx="12" cy="12" r="6" />
-							</svg>
+							/>
 							<span>Record</span>
 						{/if}
 					</button>
@@ -765,19 +720,7 @@
 						aria-label="Re-record"
 						title="Re-record"
 					>
-						<svg
-							class="h-4 w-4 sm:h-5 sm:w-5"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.25"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-							<path d="M3 3v5h5" />
-						</svg>
+						<RotateCcw class="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.25} aria-hidden="true" />
 					</button>
 
 					<button
@@ -789,24 +732,19 @@
 						title={isPlaying ? 'Pause' : 'Play'}
 					>
 						{#if isPlaying}
-							<svg
+							<Pause
 								class="h-4 w-4 sm:h-5 sm:w-5"
-								viewBox="0 0 24 24"
 								fill="currentColor"
+								strokeWidth={2}
 								aria-hidden="true"
-							>
-								<rect x="6" y="4" width="4" height="16" rx="1" />
-								<rect x="14" y="4" width="4" height="16" rx="1" />
-							</svg>
+							/>
 						{:else}
-							<svg
+							<Play
 								class="h-4 w-4 translate-x-0.5 sm:h-5 sm:w-5"
-								viewBox="0 0 24 24"
 								fill="currentColor"
+								strokeWidth={2}
 								aria-hidden="true"
-							>
-								<path d="M8 5v14l11-7z" />
-							</svg>
+							/>
 						{/if}
 					</button>
 
@@ -818,18 +756,7 @@
 						aria-label={submitting ? 'Submitting' : 'Submit recording'}
 						title={submitting ? 'Submitting…' : 'Submit'}
 					>
-						<svg
-							class="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M20 6 9 17l-5-5" />
-						</svg>
+						<Check class="h-4 w-4 shrink-0 sm:h-5 sm:w-5" strokeWidth={2.75} aria-hidden="true" />
 						<span class="hidden sm:inline">{submitting ? 'Submitting…' : 'Submit'}</span>
 					</button>
 				{/if}

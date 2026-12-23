@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { X } from '@lucide/svelte';
 	import Button from './Button.svelte';
 
 	interface Props {
@@ -73,19 +74,7 @@
 						ariaLabel="Close dialog"
 						class="h-9 !min-h-0 w-9 !p-0"
 					>
-						<svg
-							class="h-4 w-4"
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="M18 6 6 18" />
-							<path d="m6 6 12 12" />
-						</svg>
+						<X class="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
 					</Button>
 				{/if}
 			</div>

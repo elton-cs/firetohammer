@@ -22,16 +22,11 @@
 					toast.tone
 				]}"
 			>
-				{#if toast.tone === 'fire'}
-					<span aria-hidden="true">🔥</span>
-				{:else if toast.tone === 'gold'}
-					<span aria-hidden="true">🏆</span>
-				{:else}
-					<span aria-hidden="true">⚡</span>
-				{/if}
 				<span>{toast.label}</span>
 				{#if toast.xp > 0}
-					<span class="rounded-xl bg-black/15 px-2 py-0.5 tabular-nums">+{toast.xp} XP</span>
+					<span class="rounded-[var(--radius-ui)] bg-black/15 px-2 py-0.5 tabular-nums">
+						+{toast.xp} XP
+					</span>
 				{/if}
 			</div>
 		{/each}

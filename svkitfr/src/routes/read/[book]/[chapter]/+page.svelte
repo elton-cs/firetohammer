@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronLeft, ChevronRight } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -102,12 +103,12 @@
 	<div class="space-y-3 border-b border-[var(--border)] pb-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h1 class="text-xl font-extrabold tracking-wide uppercase sm:text-2xl">
-				📖 {book}
+				{book}
 				{chapter}
 			</h1>
 			{#if chapterData}
 				<Badge variant={chapterLitCount === chapterTotalVerses ? 'brand' : 'fire'}>
-					🔥 {chapterLitCount}/{chapterTotalVerses} verses lit ({chapterLitPct}%)
+					{chapterLitCount}/{chapterTotalVerses} verses lit ({chapterLitPct}%)
 				</Badge>
 			{/if}
 		</div>
@@ -141,7 +142,10 @@
 						{item.text}
 					</span>
 					{#if item.recording_count > 0}
-						<Badge variant="fire" class="mt-0.5 shrink-0">🔥 {item.recording_count}</Badge>
+						<Badge variant="fire" class="mt-0.5 shrink-0">
+							{item.recording_count}
+							{item.recording_count === 1 ? 'fire' : 'fires'}
+						</Badge>
 					{/if}
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -167,18 +171,7 @@
 				title={`${prevTarget.book} ${prevTarget.chapter}`}
 				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
-				<svg
-					class="h-4 w-4 shrink-0"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m10 4-4 4 4 4" />
-				</svg>
+				<ChevronLeft class="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
 				PREV
 			</a>
 		{/if}
@@ -199,18 +192,7 @@
 				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				NEXT
-				<svg
-					class="h-4 w-4 shrink-0"
-					viewBox="0 0 16 16"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.5"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="m6 4 4 4-4 4" />
-				</svg>
+				<ChevronRight class="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
 			</a>
 		{/if}
 	</nav>

@@ -54,6 +54,7 @@
 		"vitest-browser-svelte": "^3.1.0"
 	},
 	"dependencies": {
-		"@fontsource-variable/nunito": "^5.3.1"
+		"@fontsource-variable/nunito": "^5.3.1",
+		"@lucide/svelte": "^1.95.0"
 	}
 }

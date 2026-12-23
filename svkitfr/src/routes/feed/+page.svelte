@@ -95,7 +95,7 @@
 							})}
 							class="ui-verse-pill"
 						>
-							📖 {item.book}
+							{item.book}
 							{item.chapter}:{item.verse}
 						</a>
 						<span class="text-xs font-bold text-[var(--ink-muted)]">

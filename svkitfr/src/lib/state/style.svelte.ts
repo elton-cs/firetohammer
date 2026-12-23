@@ -1,20 +1,25 @@
-export type AppStyle = 'minimal' | 'professional' | 'blocky';
+export type AppStyle = 'blocky' | 'minimal' | 'professional';
 
 export interface StyleDefinition {
 	id: AppStyle;
 	name: string;
 	shortName: string;
-	tagline: string;
 	swatches: [string, string, string];
 	radiusPreview: string;
 }
 
 export const APP_STYLES: readonly StyleDefinition[] = [
 	{
+		id: 'blocky',
+		name: 'Blocky',
+		shortName: 'Blocky',
+		swatches: ['#ff7a00', '#2ec434', '#1692f5'],
+		radiusPreview: '4px'
+	},
+	{
 		id: 'minimal',
 		name: 'Minimal',
 		shortName: 'Minimal',
-		tagline: 'Quiet editorial paper & serif scripture',
 		swatches: ['#b8561e', '#e7e3da', '#1c1917'],
 		radiusPreview: '5px'
 	},
@@ -22,22 +27,13 @@ export const APP_STYLES: readonly StyleDefinition[] = [
 		id: 'professional',
 		name: 'Professional',
 		shortName: 'Pro',
-		tagline: 'Crisp studio slate & refined elevation',
 		swatches: ['#2563eb', '#d97706', '#0f172a'],
-		radiusPreview: '4px'
-	},
-	{
-		id: 'blocky',
-		name: 'Blocky',
-		shortName: 'Blocky',
-		tagline: 'Chunky 3D keycaps & tactile brick lips',
-		swatches: ['#ff7a00', '#2ec434', '#1692f5'],
 		radiusPreview: '4px'
 	}
 ] as const;
 
 export const STYLE_STORAGE_KEY = 'fth_ui_style';
-export const DEFAULT_STYLE: AppStyle = 'minimal';
+export const DEFAULT_STYLE: AppStyle = 'blocky';
 
 const VALID_STYLES = new Set<string>(APP_STYLES.map((s) => s.id));
 

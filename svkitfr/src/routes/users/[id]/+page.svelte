@@ -48,9 +48,6 @@
 					<h2 class="truncate text-lg font-extrabold text-[var(--ink)]">
 						{profile.name ?? 'Anonymous Reader'}
 					</h2>
-					<p class="text-xs font-bold text-[var(--ink-muted)]">
-						{profile.country ?? 'Location unset'}
-					</p>
 				</div>
 			</div>
 

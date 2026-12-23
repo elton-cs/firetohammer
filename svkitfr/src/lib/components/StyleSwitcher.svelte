@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
+	import { Check, ChevronDown, ChevronLeft, ChevronRight, RefreshCw } from '@lucide/svelte';
 	import { APP_STYLES, styleState, type AppStyle } from '#lib/state/style.svelte.ts';
 	import { themeState } from '#lib/state/theme.svelte.ts';
 
@@ -113,20 +114,13 @@
 			<span class={showLabelOnMobile ? 'inline' : 'hidden lg:inline'}>
 				{styleState.currentMeta.shortName}
 			</span>
-			<svg
+			<ChevronDown
 				class="h-3.5 w-3.5 text-[var(--ink-muted)] transition-transform duration-150 {open
 					? 'rotate-180'
 					: ''}"
-				viewBox="0 0 16 16"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2.25"
-				stroke-linecap="round"
-				stroke-linejoin="round"
+				strokeWidth={2.25}
 				aria-hidden="true"
-			>
-				<path d="m4 6 4 4 4-4" />
-			</svg>
+			/>
 		</button>
 
 		<button
@@ -136,21 +130,7 @@
 			title="Cycle next style (Alt+])"
 			class="flex h-full w-8 cursor-pointer items-center justify-center border-l border-[var(--track)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--surface-hover)] hover:text-[var(--ink)]"
 		>
-			<svg
-				class="h-3.5 w-3.5"
-				viewBox="0 0 24 24"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="2.5"
-				stroke-linecap="round"
-				stroke-linejoin="round"
-				aria-hidden="true"
-			>
-				<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-				<path d="M3 3v5h5" />
-				<path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-				<path d="M16 16h5v5" />
-			</svg>
+			<RefreshCw class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 		</button>
 	</div>
 
@@ -159,17 +139,12 @@
 			transition:fly={{ y: -6, duration: 150 }}
 			role="menu"
 			aria-label="UI Styles"
-			class="ui-card-modal absolute top-[calc(100%+0.5rem)] right-0 z-50 w-72 border border-[var(--border)] bg-[var(--bg)] p-2.5 text-left shadow-xl ring-1 ring-[var(--track)] sm:w-80"
+			class="ui-card-modal absolute top-[calc(100%+0.5rem)] right-0 z-50 w-56 border border-[var(--border)] bg-[var(--bg)] p-2 text-left shadow-xl ring-1 ring-[var(--track)]"
 		>
 			<div
-				class="mb-2 flex items-center justify-between gap-2 border-b border-[var(--border)] px-1.5 pb-2"
+				class="mb-1.5 flex items-center justify-between gap-2 border-b border-[var(--border)] px-1.5 pb-1.5"
 			>
-				<div>
-					<p class="ui-label text-[var(--ink)]">Style Preview</p>
-					<p class="text-[11px] font-semibold text-[var(--ink-muted)]">
-						{currentIndex}/{APP_STYLES.length} · Alt+[ / Alt+]
-					</p>
-				</div>
+				<p class="ui-label text-[var(--ink)]">Style</p>
 				<div class="flex items-center gap-1">
 					<button
 						type="button"
@@ -178,18 +153,7 @@
 						title="Previous style (Alt+[)"
 						class="ui-btn ui-btn-subtle flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]"
 					>
-						<svg
-							class="h-3.5 w-3.5"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="m10 4-4 4 4 4" />
-						</svg>
+						<ChevronLeft class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 					</button>
 					<button
 						type="button"
@@ -198,18 +162,7 @@
 						title="Next style (Alt+])"
 						class="ui-btn ui-btn-subtle flex h-7 w-7 cursor-pointer items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-hover)]"
 					>
-						<svg
-							class="h-3.5 w-3.5"
-							viewBox="0 0 16 16"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2.5"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							aria-hidden="true"
-						>
-							<path d="m6 4 4 4-4 4" />
-						</svg>
+						<ChevronRight class="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
 					</button>
 				</div>
 			</div>
@@ -235,37 +188,25 @@
 								></span>
 							{/each}
 						</span>
-						<span class="min-w-0 flex-1">
-							<span class="block text-xs font-extrabold text-[var(--ink)]">
-								{style.name}
-							</span>
-							<span class="block truncate text-[11px] font-semibold text-[var(--ink-muted)]">
-								{style.tagline}
-							</span>
+						<span class="min-w-0 flex-1 text-xs font-extrabold text-[var(--ink)]">
+							{style.name}
 						</span>
 						{#if active}
-							<svg
+							<Check
 								class="h-4 w-4 shrink-0 text-[var(--fire)]"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="3"
-								stroke-linecap="round"
-								stroke-linejoin="round"
+								strokeWidth={3}
 								aria-hidden="true"
-							>
-								<path d="M20 6 9 17l-5-5" />
-							</svg>
+							/>
 						{/if}
 					</button>
 				{/each}
 			</div>
 
 			<div
-				class="mt-2 flex items-center justify-between border-t border-[var(--border)] px-1.5 pt-2"
+				class="mt-1.5 flex items-center justify-between border-t border-[var(--border)] px-1.5 pt-1.5"
 			>
 				<span class="text-[11px] font-bold text-[var(--ink-muted)]">
-					Mode: {themeState.dark ? 'Dark' : 'Light'}
+					{themeState.dark ? 'Dark' : 'Light'}
 				</span>
 				<button
 					type="button"

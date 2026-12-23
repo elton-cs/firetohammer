@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Fire to Hammer — 3 Interactive Styles: Minimal (default), Professional, Blocky
+   Fire to Hammer — 3 Interactive Styles: Blocky (default), Minimal, Professional
    Every style supports both Light Mode (default) and Dark Mode ([data-theme='dark']).
    ========================================================================== */
 
@@ -21,13 +21,403 @@ body {
 }
 
 /* ==========================================================================
-   1. MINIMAL (Default) — Quiet Sanctuary, Hairline Borders, Editorial Serif
+   1. BLOCKY (Default) — Chunky 3D Mechanical Keycaps, Brick Lips & Grid
+   Zero-layout-shift architecture: identical border widths and weights on
+   active/inactive states; all 3D motion uses transform + box-shadow only.
    ========================================================================== */
 :root,
+:root[data-style='blocky'] {
+	--radius-ui: 0.5rem;
+	--font-sans: 'Space Grotesk', 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+	font-synthesis-weight: none;
+
+	--bg: #edf1f6;
+	--surface: #ffffff;
+	--surface-hover: #e3e9f2;
+	--ink: #1b2432;
+	--ink-secondary: #435166;
+	--ink-muted: #64748b;
+	--border: #c5d0de;
+	--border-strong: #99a9bf;
+	--border-ink: #64748b;
+	--card-lip: #bcc8d8;
+	--track: #d5dfec;
+	--inv-bg: #1b2432;
+	--inv-ink: #ffffff;
+	--inv-hover: #2c3a4f;
+
+	--brand: #2ec434;
+	--brand-lip: #1d8f22;
+	--brand-hover: #38d43e;
+	--brand-soft: #dcfce7;
+	--brand-ink: #ffffff;
+
+	--fire: #ff7a00;
+	--fire-lip: #c45900;
+	--fire-hover: #ff8c21;
+	--fire-soft: #ffedd5;
+
+	--sky: #1692f5;
+	--sky-lip: #0c67b8;
+	--sky-hover: #2da0ff;
+	--sky-soft: #e0f2fe;
+
+	--gold: #ffb800;
+	--gold-lip: #c48800;
+	--gold-soft: #fef3c7;
+
+	--purple: #8b5cf6;
+	--purple-lip: #6535d4;
+	--purple-soft: #ede9fe;
+
+	--accent-rec: #ef4444;
+	--accent-rec-lip: #b81d1d;
+	--accent-rec-soft: #fee2e2;
+}
+
+:root[data-theme='dark'],
+:root[data-style='blocky'][data-theme='dark'] {
+	--bg: #121a24;
+	--surface: #1b2636;
+	--surface-hover: #233247;
+	--ink: #f1f5f9;
+	--ink-secondary: #cbd5e1;
+	--ink-muted: #8fa3bc;
+	--border: #2e4057;
+	--border-strong: #415875;
+	--border-ink: #5a7496;
+	--card-lip: #090e14;
+	--track: #253449;
+	--inv-bg: #f1f5f9;
+	--inv-ink: #121a24;
+	--inv-hover: #dbe4ef;
+
+	--brand: #32cf48;
+	--brand-lip: #1b872a;
+	--brand-hover: #44de5a;
+	--brand-soft: rgba(50, 207, 72, 0.16);
+	--brand-ink: #07200b;
+
+	--fire: #ff881a;
+	--fire-lip: #b85600;
+	--fire-hover: #ff9c40;
+	--fire-soft: rgba(255, 136, 26, 0.18);
+
+	--sky: #34a0ff;
+	--sky-lip: #0e63b0;
+	--sky-hover: #52b0ff;
+	--sky-soft: rgba(52, 160, 255, 0.18);
+
+	--gold: #ffc526;
+	--gold-lip: #b58200;
+	--gold-soft: rgba(255, 197, 38, 0.18);
+
+	--purple: #a778ff;
+	--purple-lip: #6c3ac9;
+	--purple-soft: rgba(167, 120, 255, 0.18);
+
+	--accent-rec: #f85151;
+	--accent-rec-lip: #b01e1e;
+	--accent-rec-soft: rgba(248, 81, 81, 0.18);
+}
+
+:root:not([data-style]) body,
+:root[data-style='blocky'] body {
+	background-image:
+		linear-gradient(color-mix(in srgb, var(--border) 32%, transparent) 1px, transparent 1px),
+		linear-gradient(90deg, color-mix(in srgb, var(--border) 32%, transparent) 1px, transparent 1px);
+	background-size: 28px 28px;
+}
+
+:root:not([data-style]) .ui-app-shell,
+:root[data-style='blocky'] .ui-app-shell,
+:root:not([data-style]) .ui-landing-hero,
+:root[data-style='blocky'] .ui-landing-hero {
+	background-color: transparent;
+}
+
+:root:not([data-style]) .ui-header,
+:root[data-style='blocky'] .ui-header {
+	border-bottom-width: 2px;
+	box-shadow: 0 3px 0 0 var(--card-lip);
+	background-color: var(--surface);
+}
+
+:root:not([data-style]) .ui-footer-bar,
+:root[data-style='blocky'] .ui-footer-bar {
+	background-color: transparent;
+}
+
+:root:not([data-style]) .ui-logo-mark,
+:root[data-style='blocky'] .ui-logo-mark {
+	border-width: 2px;
+	border-color: var(--fire-lip);
+	box-shadow:
+		0 3px 0 0 var(--fire-lip),
+		inset 0 2px 0 rgba(255, 255, 255, 0.28);
+}
+
+:root:not([data-style]) .ui-card,
+:root[data-style='blocky'] .ui-card,
+:root:not([data-style]) .ui-card-3d,
+:root[data-style='blocky'] .ui-card-3d {
+	border-width: 2px;
+	background-color: var(--surface);
+	box-shadow: 0 4px 0 0 var(--card-lip);
+	transition:
+		border-color 120ms ease,
+		box-shadow 120ms ease;
+}
+
+:root:not([data-style]) .ui-card-modal,
+:root[data-style='blocky'] .ui-card-modal {
+	border-width: 2px;
+	background-color: var(--surface);
+	box-shadow: 0 7px 0 0 var(--card-lip);
+}
+
+/* Mechanical 3D Keycap Buttons (constant 2px border, transform-only press) */
+:root:not([data-style]) .ui-btn,
+:root[data-style='blocky'] .ui-btn {
+	border-width: 2px;
+	font-weight: 700;
+	--btn-lip: var(--card-lip);
+	box-shadow:
+		0 3px 0 0 var(--btn-lip),
+		inset 0 2px 0 rgba(255, 255, 255, 0.22);
+	transition:
+		transform 75ms ease,
+		box-shadow 75ms ease,
+		background-color 110ms ease,
+		border-color 110ms ease;
+}
+
+:root:not([data-style]) .ui-btn-primary,
+:root[data-style='blocky'] .ui-btn-primary {
+	border-color: var(--brand-lip);
+	--btn-lip: var(--brand-lip);
+}
+
+:root:not([data-style]) .ui-btn-fire,
+:root[data-style='blocky'] .ui-btn-fire {
+	border-color: var(--fire-lip);
+	--btn-lip: var(--fire-lip);
+}
+
+:root:not([data-style]) .ui-btn-sky,
+:root[data-style='blocky'] .ui-btn-sky {
+	border-color: var(--sky-lip);
+	--btn-lip: var(--sky-lip);
+}
+
+:root:not([data-style]) .ui-btn-danger,
+:root[data-style='blocky'] .ui-btn-danger {
+	border-color: var(--accent-rec-lip);
+	--btn-lip: var(--accent-rec-lip);
+}
+
+:root:not([data-style]) .ui-btn-outline,
+:root[data-style='blocky'] .ui-btn-outline,
+:root:not([data-style]) .ui-btn-subtle,
+:root[data-style='blocky'] .ui-btn-subtle {
+	background-color: var(--surface);
+	border-color: var(--border-strong);
+	--btn-lip: var(--card-lip);
+}
+
+:root:not([data-style]) .ui-btn:not(:disabled):hover,
+:root[data-style='blocky'] .ui-btn:not(:disabled):hover {
+	transform: translateY(-1px);
+	box-shadow:
+		0 4px 0 0 var(--btn-lip),
+		inset 0 2px 0 rgba(255, 255, 255, 0.28);
+}
+
+:root:not([data-style]) .ui-btn:not(:disabled):active,
+:root[data-style='blocky'] .ui-btn:not(:disabled):active {
+	transform: translateY(2px);
+	box-shadow:
+		0 1px 0 0 var(--btn-lip),
+		inset 0 1px 0 rgba(0, 0, 0, 0.12);
+	filter: none;
+}
+
+/* Segmented Nav: locked 2px borders & 700 weight across ALL items -> 0px layout shift */
+:root:not([data-style]) .ui-nav,
+:root[data-style='blocky'] .ui-nav {
+	border-width: 2px;
+	background-color: var(--bg);
+	box-shadow: inset 0 2px 0 0 color-mix(in srgb, var(--card-lip) 60%, transparent);
+	padding: 4px 4px 6px;
+	gap: 4px;
+}
+
+:root:not([data-style]) .ui-nav-item,
+:root[data-style='blocky'] .ui-nav-item {
+	border-width: 2px;
+	border-style: solid;
+	border-color: transparent;
+	font-weight: 700;
+	transition:
+		background-color 110ms ease,
+		color 110ms ease,
+		border-color 110ms ease,
+		box-shadow 110ms ease;
+}
+
+:root:not([data-style]) .ui-nav-active,
+:root[data-style='blocky'] .ui-nav-active {
+	border-color: var(--fire-lip);
+	background-color: var(--fire);
+	color: #ffffff;
+	box-shadow:
+		0 2px 0 0 var(--fire-lip),
+		inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+:root:not([data-style]) .ui-nav-item:not(.ui-nav-active):hover,
+:root[data-style='blocky'] .ui-nav-item:not(.ui-nav-active):hover {
+	background-color: var(--surface);
+	border-color: var(--border);
+	box-shadow: 0 2px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-floating-nav,
+:root[data-style='blocky'] .ui-floating-nav {
+	border-width: 2px;
+	background-color: var(--surface);
+	box-shadow: 0 4px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-verse-pill,
+:root[data-style='blocky'] .ui-verse-pill {
+	border-width: 2px;
+	border-color: var(--border-strong);
+	background-color: var(--surface);
+	box-shadow: 0 3px 0 0 var(--card-lip);
+	transition:
+		transform 80ms ease,
+		box-shadow 80ms ease;
+}
+
+:root:not([data-style]) .ui-verse-pill:hover,
+:root[data-style='blocky'] .ui-verse-pill:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-verse-pill:active,
+:root[data-style='blocky'] .ui-verse-pill:active {
+	transform: translateY(2px);
+	box-shadow: 0 1px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-badge,
+:root[data-style='blocky'] .ui-badge {
+	border-width: 2px;
+	box-shadow: 0 2px 0 0 color-mix(in srgb, currentColor 30%, transparent);
+}
+
+:root:not([data-style]) .ui-stat-badge,
+:root[data-style='blocky'] .ui-stat-badge {
+	border-width: 2px;
+	border-color: var(--border-strong);
+	background-color: var(--surface);
+	box-shadow: 0 3px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-reader-bar,
+:root[data-style='blocky'] .ui-reader-bar {
+	border-width: 2px;
+	border-color: var(--border-strong);
+	box-shadow: 0 3px 0 0 var(--card-lip);
+	transition:
+		transform 80ms ease,
+		box-shadow 80ms ease;
+}
+
+:root:not([data-style]) .ui-reader-bar:hover,
+:root[data-style='blocky'] .ui-reader-bar:hover {
+	transform: translateY(-1px);
+	box-shadow: 0 4px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-input,
+:root[data-style='blocky'] .ui-input {
+	border-width: 2px;
+	border-color: var(--border-strong);
+	box-shadow: inset 0 2px 0 0 color-mix(in srgb, var(--card-lip) 45%, transparent);
+}
+
+:root:not([data-style]) .ui-input:focus,
+:root[data-style='blocky'] .ui-input:focus {
+	background-color: var(--surface);
+	border-color: var(--sky);
+	box-shadow:
+		0 0 0 3px color-mix(in srgb, var(--sky) 22%, transparent),
+		inset 0 2px 0 0 color-mix(in srgb, var(--sky) 15%, transparent);
+}
+
+:root:not([data-style]) .ui-progress-track,
+:root[data-style='blocky'] .ui-progress-track {
+	border: 2px solid var(--border-strong);
+	background-color: var(--track);
+	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.08);
+}
+
+:root:not([data-style]) .ui-progress-fill,
+:root[data-style='blocky'] .ui-progress-fill {
+	box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.28);
+}
+
+:root:not([data-style]) .ui-chapter-tile,
+:root[data-style='blocky'] .ui-chapter-tile {
+	border-width: 2px;
+	border-color: var(--border-strong);
+	background-color: var(--surface);
+	box-shadow: 0 3px 0 0 var(--card-lip);
+	transition:
+		transform 75ms ease,
+		box-shadow 75ms ease,
+		background-color 100ms ease,
+		border-color 100ms ease;
+}
+
+:root:not([data-style]) .ui-chapter-tile:hover,
+:root[data-style='blocky'] .ui-chapter-tile:hover {
+	transform: translateY(-1px);
+	border-color: var(--fire-lip);
+	background-color: var(--fire);
+	color: #ffffff;
+	box-shadow: 0 4px 0 0 var(--fire-lip);
+}
+
+:root:not([data-style]) .ui-chapter-tile:active,
+:root[data-style='blocky'] .ui-chapter-tile:active {
+	transform: translateY(2px);
+	box-shadow: 0 1px 0 0 var(--fire-lip);
+}
+
+:root:not([data-style]) .ui-verse-num,
+:root[data-style='blocky'] .ui-verse-num {
+	border-width: 2px;
+	box-shadow: 0 2px 0 0 var(--card-lip);
+}
+
+:root:not([data-style]) .ui-toast,
+:root[data-style='blocky'] .ui-toast {
+	border-width: 2px;
+	box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.25);
+}
+
+/* ==========================================================================
+   2. MINIMAL — Quiet Sanctuary, Hairline Borders, Editorial Serif
+   ========================================================================== */
 :root[data-style='minimal'] {
 	--radius-ui: 0.625rem;
 	--font-sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
 	--font-serif-verse: 'Newsreader', Georgia, 'Times New Roman', serif;
+	font-synthesis-weight: auto;
 
 	--bg: #faf9f6;
 	--surface: #f3f1eb;
@@ -72,7 +462,6 @@ body {
 	--accent-rec-soft: #faebeb;
 }
 
-:root[data-theme='dark'],
 :root[data-style='minimal'][data-theme='dark'] {
 	--bg: #111110;
 	--surface: #181816;
@@ -117,21 +506,17 @@ body {
 	--accent-rec-soft: rgba(222, 84, 84, 0.14);
 }
 
-:root:not([data-style]) .ui-header,
 :root[data-style='minimal'] .ui-header {
 	background-color: color-mix(in srgb, var(--bg) 86%, transparent);
 	backdrop-filter: blur(12px);
 	-webkit-backdrop-filter: blur(12px);
 }
 
-:root:not([data-style]) .ui-footer-bar,
 :root[data-style='minimal'] .ui-footer-bar {
 	background-color: transparent;
 }
 
-:root:not([data-style]) .ui-verse,
 :root[data-style='minimal'] .ui-verse,
-:root:not([data-style]) .ui-landing-quote,
 :root[data-style='minimal'] .ui-landing-quote {
 	font-family: var(--font-serif-verse);
 	font-weight: 500;
@@ -139,7 +524,6 @@ body {
 	line-height: 1.65;
 }
 
-:root:not([data-style]) .ui-landing-title,
 :root[data-style='minimal'] .ui-landing-title {
 	font-family: var(--font-serif-verse);
 	font-weight: 500;
@@ -147,15 +531,12 @@ body {
 	letter-spacing: -0.03em;
 }
 
-:root:not([data-style]) .ui-label,
 :root[data-style='minimal'] .ui-label {
 	font-weight: 600;
 	letter-spacing: 0.08em;
 }
 
-:root:not([data-style]) .ui-card,
 :root[data-style='minimal'] .ui-card,
-:root:not([data-style]) .ui-card-3d,
 :root[data-style='minimal'] .ui-card-3d {
 	background-color: var(--bg);
 	border-color: var(--border);
@@ -165,19 +546,16 @@ body {
 		box-shadow 200ms ease;
 }
 
-:root:not([data-style]) .ui-card-3d:hover,
 :root[data-style='minimal'] .ui-card-3d:hover {
 	border-color: var(--border-strong);
 }
 
-:root:not([data-style]) .ui-card-modal,
 :root[data-style='minimal'] .ui-card-modal {
 	background-color: var(--bg);
 	border-color: var(--border-strong);
 	box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.22);
 }
 
-:root:not([data-style]) .ui-btn,
 :root[data-style='minimal'] .ui-btn {
 	font-weight: 600;
 	letter-spacing: 0.02em;
@@ -189,39 +567,32 @@ body {
 		box-shadow 180ms ease;
 }
 
-:root:not([data-style]) .ui-btn-outline,
 :root[data-style='minimal'] .ui-btn-outline {
 	border-color: var(--border-strong);
 }
 
-:root:not([data-style]) .ui-btn-outline:not(:disabled):hover,
 :root[data-style='minimal'] .ui-btn-outline:not(:disabled):hover,
-:root:not([data-style]) .ui-btn-subtle:not(:disabled):hover,
 :root[data-style='minimal'] .ui-btn-subtle:not(:disabled):hover {
 	border-color: var(--border-ink);
 }
 
-:root:not([data-style]) .ui-btn:not(:disabled):active,
 :root[data-style='minimal'] .ui-btn:not(:disabled):active {
 	transform: scale(0.975);
 	filter: none;
 }
 
-:root:not([data-style]) .ui-nav,
 :root[data-style='minimal'] .ui-nav {
 	background-color: var(--surface);
 	border-color: var(--border);
 	padding: 3px;
 }
 
-:root:not([data-style]) .ui-nav-item,
 :root[data-style='minimal'] .ui-nav-item {
 	border-width: 1px;
 	font-weight: 600;
 	letter-spacing: 0.04em;
 }
 
-:root:not([data-style]) .ui-nav-active,
 :root[data-style='minimal'] .ui-nav-active {
 	background-color: var(--bg);
 	color: var(--ink);
@@ -229,7 +600,6 @@ body {
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
 }
 
-:root:not([data-style]) .ui-floating-nav,
 :root[data-style='minimal'] .ui-floating-nav {
 	background-color: color-mix(in srgb, var(--bg) 90%, transparent);
 	backdrop-filter: blur(12px);
@@ -238,7 +608,6 @@ body {
 	box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.12);
 }
 
-:root:not([data-style]) .ui-verse-pill,
 :root[data-style='minimal'] .ui-verse-pill {
 	background-color: transparent;
 	border-color: var(--border-strong);
@@ -250,27 +619,23 @@ body {
 		color 180ms ease;
 }
 
-:root:not([data-style]) .ui-verse-pill:hover,
 :root[data-style='minimal'] .ui-verse-pill:hover {
 	background-color: var(--surface);
 	border-color: var(--fire);
 	color: var(--fire);
 }
 
-:root:not([data-style]) .ui-badge,
 :root[data-style='minimal'] .ui-badge {
 	font-weight: 600;
 	letter-spacing: 0.05em;
 }
 
-:root:not([data-style]) .ui-stat-badge,
 :root[data-style='minimal'] .ui-stat-badge {
 	background-color: transparent;
 	border-color: var(--border);
 	font-weight: 600;
 }
 
-:root:not([data-style]) .ui-reader-bar,
 :root[data-style='minimal'] .ui-reader-bar {
 	background-color: var(--surface);
 	border-color: var(--border);
@@ -280,36 +645,30 @@ body {
 		background-color 180ms ease;
 }
 
-:root:not([data-style]) .ui-reader-bar:hover,
 :root[data-style='minimal'] .ui-reader-bar:hover {
 	border-color: var(--border-strong);
 }
 
-:root:not([data-style]) .ui-input,
 :root[data-style='minimal'] .ui-input {
 	background-color: var(--bg);
 	border-color: var(--border-strong);
 	font-weight: 500;
 }
 
-:root:not([data-style]) .ui-input:focus,
 :root[data-style='minimal'] .ui-input:focus {
 	background-color: var(--bg);
 	border-color: var(--ink);
 	box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
-:root:not([data-style]) .ui-progress-track,
 :root[data-style='minimal'] .ui-progress-track {
 	border-radius: 9999px;
 }
 
-:root:not([data-style]) .ui-progress-fill,
 :root[data-style='minimal'] .ui-progress-fill {
 	border-radius: 9999px;
 }
 
-:root:not([data-style]) .ui-verse-highlight,
 :root[data-style='minimal'] .ui-verse-highlight {
 	background-color: var(--fire-soft);
 	border-radius: 0.25rem;
@@ -317,18 +676,15 @@ body {
 	text-decoration-thickness: 1.5px;
 }
 
-:root:not([data-style]) .ui-verse-row,
 :root[data-style='minimal'] .ui-verse-row {
 	position: relative;
 	transition: background-color 180ms ease;
 }
 
-:root:not([data-style]) .ui-verse-row:hover,
 :root[data-style='minimal'] .ui-verse-row:hover {
 	background-color: var(--surface);
 }
 
-:root:not([data-style]) .ui-chapter-tile,
 :root[data-style='minimal'] .ui-chapter-tile {
 	border-color: var(--border);
 	font-weight: 600;
@@ -338,26 +694,25 @@ body {
 		color 180ms ease;
 }
 
-:root:not([data-style]) .ui-chapter-tile:hover,
 :root[data-style='minimal'] .ui-chapter-tile:hover {
 	border-color: var(--fire);
 	background-color: var(--fire-soft);
 	color: var(--fire);
 }
 
-:root:not([data-style]) .ui-logo-mark,
 :root[data-style='minimal'] .ui-logo-mark {
 	background-color: var(--ink);
 	color: var(--bg);
 }
 
 /* ==========================================================================
-   2. PROFESSIONAL — Studio Slate, Precision Hairlines, Refined SaaS Polish
+   3. PROFESSIONAL — Studio Slate, Precision Hairlines, Refined SaaS Polish
    ========================================================================== */
 :root[data-style='professional'] {
 	--radius-ui: 0.5rem;
 	--font-sans:
 		'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+	font-synthesis-weight: auto;
 
 	--bg: #f8fafc;
 	--surface: #ffffff;
@@ -666,353 +1021,4 @@ body {
 
 :root[data-style='professional'] .ui-landing-title {
 	letter-spacing: -0.03em;
-}
-
-/* ==========================================================================
-   3. BLOCKY — Chunky 3D Mechanical Keycaps, Brick Lips & Studio Pegboard
-   Zero-layout-shift architecture: identical border widths and weights on
-   active/inactive states; all 3D motion uses transform + box-shadow only.
-   ========================================================================== */
-:root[data-style='blocky'] {
-	--radius-ui: 0.5rem;
-	--font-sans: 'Space Grotesk', 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
-	font-synthesis-weight: none;
-
-	--bg: #edf1f6;
-	--surface: #ffffff;
-	--surface-hover: #e3e9f2;
-	--ink: #1b2432;
-	--ink-secondary: #435166;
-	--ink-muted: #64748b;
-	--border: #c5d0de;
-	--border-strong: #99a9bf;
-	--border-ink: #64748b;
-	--card-lip: #bcc8d8;
-	--track: #d5dfec;
-	--inv-bg: #1b2432;
-	--inv-ink: #ffffff;
-	--inv-hover: #2c3a4f;
-
-	--brand: #2ec434;
-	--brand-lip: #1d8f22;
-	--brand-hover: #38d43e;
-	--brand-soft: #dcfce7;
-	--brand-ink: #ffffff;
-
-	--fire: #ff7a00;
-	--fire-lip: #c45900;
-	--fire-hover: #ff8c21;
-	--fire-soft: #ffedd5;
-
-	--sky: #1692f5;
-	--sky-lip: #0c67b8;
-	--sky-hover: #2da0ff;
-	--sky-soft: #e0f2fe;
-
-	--gold: #ffb800;
-	--gold-lip: #c48800;
-	--gold-soft: #fef3c7;
-
-	--purple: #8b5cf6;
-	--purple-lip: #6535d4;
-	--purple-soft: #ede9fe;
-
-	--accent-rec: #ef4444;
-	--accent-rec-lip: #b81d1d;
-	--accent-rec-soft: #fee2e2;
-}
-
-:root[data-style='blocky'][data-theme='dark'] {
-	--bg: #121a24;
-	--surface: #1b2636;
-	--surface-hover: #233247;
-	--ink: #f1f5f9;
-	--ink-secondary: #cbd5e1;
-	--ink-muted: #8fa3bc;
-	--border: #2e4057;
-	--border-strong: #415875;
-	--border-ink: #5a7496;
-	--card-lip: #090e14;
-	--track: #253449;
-	--inv-bg: #f1f5f9;
-	--inv-ink: #121a24;
-	--inv-hover: #dbe4ef;
-
-	--brand: #32cf48;
-	--brand-lip: #1b872a;
-	--brand-hover: #44de5a;
-	--brand-soft: rgba(50, 207, 72, 0.16);
-	--brand-ink: #07200b;
-
-	--fire: #ff881a;
-	--fire-lip: #b85600;
-	--fire-hover: #ff9c40;
-	--fire-soft: rgba(255, 136, 26, 0.18);
-
-	--sky: #34a0ff;
-	--sky-lip: #0e63b0;
-	--sky-hover: #52b0ff;
-	--sky-soft: rgba(52, 160, 255, 0.18);
-
-	--gold: #ffc526;
-	--gold-lip: #b58200;
-	--gold-soft: rgba(255, 197, 38, 0.18);
-
-	--purple: #a778ff;
-	--purple-lip: #6c3ac9;
-	--purple-soft: rgba(167, 120, 255, 0.18);
-
-	--accent-rec: #f85151;
-	--accent-rec-lip: #b01e1e;
-	--accent-rec-soft: rgba(248, 81, 81, 0.18);
-}
-
-:root[data-style='blocky'] body {
-	background-image:
-		linear-gradient(color-mix(in srgb, var(--border) 32%, transparent) 1px, transparent 1px),
-		linear-gradient(90deg, color-mix(in srgb, var(--border) 32%, transparent) 1px, transparent 1px);
-	background-size: 28px 28px;
-}
-
-:root[data-style='blocky'] .ui-app-shell,
-:root[data-style='blocky'] .ui-landing-hero {
-	background-color: transparent;
-}
-
-:root[data-style='blocky'] .ui-header {
-	border-bottom-width: 2px;
-	box-shadow: 0 3px 0 0 var(--card-lip);
-	background-color: var(--surface);
-}
-
-:root[data-style='blocky'] .ui-footer-bar {
-	background-color: transparent;
-}
-
-:root[data-style='blocky'] .ui-logo-mark {
-	border-width: 2px;
-	border-color: var(--fire-lip);
-	box-shadow:
-		0 3px 0 0 var(--fire-lip),
-		inset 0 2px 0 rgba(255, 255, 255, 0.28);
-}
-
-:root[data-style='blocky'] .ui-card,
-:root[data-style='blocky'] .ui-card-3d {
-	border-width: 2px;
-	background-color: var(--surface);
-	box-shadow: 0 4px 0 0 var(--card-lip);
-	transition:
-		border-color 120ms ease,
-		box-shadow 120ms ease;
-}
-
-:root[data-style='blocky'] .ui-card-modal {
-	border-width: 2px;
-	background-color: var(--surface);
-	box-shadow: 0 7px 0 0 var(--card-lip);
-}
-
-/* Mechanical 3D Keycap Buttons (constant 2px border, transform-only press) */
-:root[data-style='blocky'] .ui-btn {
-	border-width: 2px;
-	font-weight: 700;
-	--btn-lip: var(--card-lip);
-	box-shadow:
-		0 3px 0 0 var(--btn-lip),
-		inset 0 2px 0 rgba(255, 255, 255, 0.22);
-	transition:
-		transform 75ms ease,
-		box-shadow 75ms ease,
-		background-color 110ms ease,
-		border-color 110ms ease;
-}
-
-:root[data-style='blocky'] .ui-btn-primary {
-	border-color: var(--brand-lip);
-	--btn-lip: var(--brand-lip);
-}
-
-:root[data-style='blocky'] .ui-btn-fire {
-	border-color: var(--fire-lip);
-	--btn-lip: var(--fire-lip);
-}
-
-:root[data-style='blocky'] .ui-btn-sky {
-	border-color: var(--sky-lip);
-	--btn-lip: var(--sky-lip);
-}
-
-:root[data-style='blocky'] .ui-btn-danger {
-	border-color: var(--accent-rec-lip);
-	--btn-lip: var(--accent-rec-lip);
-}
-
-:root[data-style='blocky'] .ui-btn-outline,
-:root[data-style='blocky'] .ui-btn-subtle {
-	background-color: var(--surface);
-	border-color: var(--border-strong);
-	--btn-lip: var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-btn:not(:disabled):hover {
-	transform: translateY(-1px);
-	box-shadow:
-		0 4px 0 0 var(--btn-lip),
-		inset 0 2px 0 rgba(255, 255, 255, 0.28);
-}
-
-:root[data-style='blocky'] .ui-btn:not(:disabled):active {
-	transform: translateY(2px);
-	box-shadow:
-		0 1px 0 0 var(--btn-lip),
-		inset 0 1px 0 rgba(0, 0, 0, 0.12);
-	filter: none;
-}
-
-/* Segmented Nav: locked 2px borders & 700 weight across ALL items -> 0px layout shift */
-:root[data-style='blocky'] .ui-nav {
-	border-width: 2px;
-	background-color: var(--bg);
-	box-shadow: inset 0 2px 0 0 color-mix(in srgb, var(--card-lip) 60%, transparent);
-	padding: 4px 4px 6px;
-	gap: 4px;
-}
-
-:root[data-style='blocky'] .ui-nav-item {
-	border-width: 2px;
-	border-style: solid;
-	border-color: transparent;
-	font-weight: 700;
-	transition:
-		background-color 110ms ease,
-		color 110ms ease,
-		border-color 110ms ease,
-		box-shadow 110ms ease;
-}
-
-:root[data-style='blocky'] .ui-nav-active {
-	border-color: var(--fire-lip);
-	background-color: var(--fire);
-	color: #ffffff;
-	box-shadow:
-		0 2px 0 0 var(--fire-lip),
-		inset 0 2px 0 rgba(255, 255, 255, 0.25);
-}
-
-:root[data-style='blocky'] .ui-nav-item:not(.ui-nav-active):hover {
-	background-color: var(--surface);
-	border-color: var(--border);
-	box-shadow: 0 2px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-floating-nav {
-	border-width: 2px;
-	background-color: var(--surface);
-	box-shadow: 0 4px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-verse-pill {
-	border-width: 2px;
-	border-color: var(--border-strong);
-	background-color: var(--surface);
-	box-shadow: 0 3px 0 0 var(--card-lip);
-	transition:
-		transform 80ms ease,
-		box-shadow 80ms ease;
-}
-
-:root[data-style='blocky'] .ui-verse-pill:hover {
-	transform: translateY(-1px);
-	box-shadow: 0 4px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-verse-pill:active {
-	transform: translateY(2px);
-	box-shadow: 0 1px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-badge {
-	border-width: 2px;
-	box-shadow: 0 2px 0 0 color-mix(in srgb, currentColor 30%, transparent);
-}
-
-:root[data-style='blocky'] .ui-stat-badge {
-	border-width: 2px;
-	border-color: var(--border-strong);
-	background-color: var(--surface);
-	box-shadow: 0 3px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-reader-bar {
-	border-width: 2px;
-	border-color: var(--border-strong);
-	box-shadow: 0 3px 0 0 var(--card-lip);
-	transition:
-		transform 80ms ease,
-		box-shadow 80ms ease;
-}
-
-:root[data-style='blocky'] .ui-reader-bar:hover {
-	transform: translateY(-1px);
-	box-shadow: 0 4px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-input {
-	border-width: 2px;
-	border-color: var(--border-strong);
-	box-shadow: inset 0 2px 0 0 color-mix(in srgb, var(--card-lip) 45%, transparent);
-}
-
-:root[data-style='blocky'] .ui-input:focus {
-	background-color: var(--surface);
-	border-color: var(--sky);
-	box-shadow:
-		0 0 0 3px color-mix(in srgb, var(--sky) 22%, transparent),
-		inset 0 2px 0 0 color-mix(in srgb, var(--sky) 15%, transparent);
-}
-
-:root[data-style='blocky'] .ui-progress-track {
-	border: 2px solid var(--border-strong);
-	background-color: var(--track);
-	box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.08);
-}
-
-:root[data-style='blocky'] .ui-progress-fill {
-	box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.28);
-}
-
-:root[data-style='blocky'] .ui-chapter-tile {
-	border-width: 2px;
-	border-color: var(--border-strong);
-	background-color: var(--surface);
-	box-shadow: 0 3px 0 0 var(--card-lip);
-	transition:
-		transform 75ms ease,
-		box-shadow 75ms ease,
-		background-color 100ms ease,
-		border-color 100ms ease;
-}
-
-:root[data-style='blocky'] .ui-chapter-tile:hover {
-	transform: translateY(-1px);
-	border-color: var(--fire-lip);
-	background-color: var(--fire);
-	color: #ffffff;
-	box-shadow: 0 4px 0 0 var(--fire-lip);
-}
-
-:root[data-style='blocky'] .ui-chapter-tile:active {
-	transform: translateY(2px);
-	box-shadow: 0 1px 0 0 var(--fire-lip);
-}
-
-:root[data-style='blocky'] .ui-verse-num {
-	border-width: 2px;
-	box-shadow: 0 2px 0 0 var(--card-lip);
-}
-
-:root[data-style='blocky'] .ui-toast {
-	border-width: 2px;
-	box-shadow: 0 4px 0 0 rgba(0, 0, 0, 0.25);
 }

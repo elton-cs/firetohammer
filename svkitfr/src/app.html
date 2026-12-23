@@ -24,7 +24,7 @@
 					}
 					var savedStyle = localStorage.getItem('fth_ui_style');
 					var activeStyle =
-						savedStyle === 'professional' || savedStyle === 'blocky' ? savedStyle : 'minimal';
+						savedStyle === 'minimal' || savedStyle === 'professional' ? savedStyle : 'blocky';
 					document.documentElement.setAttribute('data-style', activeStyle);
 				} catch {}
 			})();

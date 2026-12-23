@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Flame } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { statsState } from '#lib/state/stats.svelte.ts';
 	import { Button, Card } from '#lib/ui/index.ts';
@@ -27,11 +28,7 @@
 			class="ui-logo-mark animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--fire)] text-white"
 			aria-hidden="true"
 		>
-			<svg class="h-11 w-11" viewBox="0 0 24 24" fill="currentColor">
-				<path
-					d="M12 2c.7 3.2 3.2 5.3 4.8 7.5 1.3 1.8 2.2 3.6 2.2 5.5a7 7 0 1 1-14 0c0-2.1.9-3.9 2.1-5.5.4 1.5 1.4 2.4 2.6 2.4 0-3.4 1.3-6.6 2.3-9.9Z"
-				/>
-			</svg>
+			<Flame class="h-11 w-11" fill="currentColor" strokeWidth={1.75} />
 		</div>
 
 		<h1

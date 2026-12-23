@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { ChevronDown } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import {
 		acceptRecording,
@@ -402,10 +403,7 @@
 	</Card>
 {:else}
 	<div class="space-y-6">
-		<PageHeader
-			title="Admin Moderation"
-			subtitle="Review submitted recordings against NLT text and resolve user reports."
-		>
+		<PageHeader title="Admin Moderation">
 			{#snippet actions()}
 				<SegmentedNav
 					items={[
@@ -506,7 +504,7 @@
 										})}
 										class="ui-verse-pill"
 									>
-										📖 {item.book}
+										{item.book}
 										{item.chapter}:{item.verse}
 									</a>
 									<Badge
@@ -612,7 +610,7 @@
 									})}
 									class="ui-verse-pill"
 								>
-									📖 {rep.book}
+									{rep.book}
 									{rep.chapter}:{rep.verse}
 								</a>
 								<Badge variant="danger">{rep.reports.length} reports</Badge>
@@ -746,21 +744,14 @@
 										Full Bible
 									{/if}
 								</span>
-								<svg
+								<ChevronDown
 									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {expandedLiveSection ===
 									'mode'
 										? 'rotate-180'
 										: ''}"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.25"
-									stroke-linecap="round"
-									stroke-linejoin="round"
+									strokeWidth={2.25}
 									aria-hidden="true"
-								>
-									<path d="m4 6 4 4 4-4" />
-								</svg>
+								/>
 							</span>
 						</button>
 
@@ -922,21 +913,14 @@
 										120 WPM
 									{/if}
 								</span>
-								<svg
+								<ChevronDown
 									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {expandedLiveSection ===
 									'pacing'
 										? 'rotate-180'
 										: ''}"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.25"
-									stroke-linecap="round"
-									stroke-linejoin="round"
+									strokeWidth={2.25}
 									aria-hidden="true"
-								>
-									<path d="m4 6 4 4 4-4" />
-								</svg>
+								/>
 							</span>
 						</button>
 

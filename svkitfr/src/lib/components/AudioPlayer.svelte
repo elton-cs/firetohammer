@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { Pause, Play } from '@lucide/svelte';
 	import { apiUrl } from '#lib/api/index.ts';
 	import { Button } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
@@ -90,19 +91,14 @@
 		title={playing ? 'Pause' : 'Play'}
 	>
 		{#if playing}
-			<svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-				<rect x="6" y="4" width="4" height="16" rx="1" />
-				<rect x="14" y="4" width="4" height="16" rx="1" />
-			</svg>
+			<Pause class="h-4 w-4" fill="currentColor" strokeWidth={2} aria-hidden="true" />
 		{:else}
-			<svg
+			<Play
 				class="h-4 w-4 translate-x-0.5"
-				viewBox="0 0 24 24"
 				fill="currentColor"
+				strokeWidth={2}
 				aria-hidden="true"
-			>
-				<path d="M8 5v14l11-7z" />
-			</svg>
+			/>
 		{/if}
 	</Button>
 

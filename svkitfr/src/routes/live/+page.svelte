@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { Volume2, VolumeX } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { apiUrl, createVerseStreamSource, type StreamVersePayload } from '#lib/api/index.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
@@ -395,7 +396,7 @@
 			{#if autoplayBlocked && current?.recording}
 				<div class="mt-6">
 					<Button variant="primary" size="md" onclick={enableLiveAudio}>
-						🔊 TAP TO HEAR LIVE AUDIO
+						TAP TO HEAR LIVE AUDIO
 					</Button>
 				</div>
 			{/if}
@@ -418,39 +419,9 @@
 				title={audioEnabled ? 'Sound on — click to mute' : 'Muted — click to unmute'}
 			>
 				{#if audioEnabled}
-					<svg
-						class="h-5 w-5"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.25"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path
-							d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
-						/>
-						<path d="M16 9a5 5 0 0 1 0 6" />
-						<path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
-					</svg>
+					<Volume2 class="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
 				{:else}
-					<svg
-						class="h-5 w-5"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						stroke-width="2.25"
-						stroke-linecap="round"
-						stroke-linejoin="round"
-						aria-hidden="true"
-					>
-						<path
-							d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
-						/>
-						<path d="m22 9-6 6" />
-						<path d="m16 9 6 6" />
-					</svg>
+					<VolumeX class="h-5 w-5" strokeWidth={2.25} aria-hidden="true" />
 				{/if}
 			</Button>
 
@@ -533,7 +504,6 @@
 				ariaLabel={hasRecording ? 'Fan this flame' : 'Light this fire'}
 				class="w-full min-w-0 !shrink px-3 text-xs whitespace-nowrap sm:px-5 sm:text-sm"
 			>
-				{hasRecording ? '✨' : '🔥'}
 				<span class="sm:hidden">{recordLabelCompact}</span>
 				<span class="hidden sm:inline">{recordLabel}</span>
 			</Button>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { ChevronDown } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { getBooks, type BookEntry } from '#lib/api/index.ts';
 	import { Badge, Card, EmptyState, SegmentedNav } from '#lib/ui/index.ts';
@@ -85,20 +86,13 @@
 							<span class="text-sm font-extrabold">{entry.book}</span>
 							<span class="flex items-center gap-2">
 								<Badge variant={isOpen ? 'fire' : 'muted'}>{entry.chapters.length}</Badge>
-								<svg
+								<ChevronDown
 									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {isOpen
 										? 'rotate-180'
 										: ''}"
-									viewBox="0 0 16 16"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="2.25"
-									stroke-linecap="round"
-									stroke-linejoin="round"
+									strokeWidth={2.25}
 									aria-hidden="true"
-								>
-									<path d="m4 6 4 4 4-4" />
-								</svg>
+								/>
 							</span>
 						</button>
 

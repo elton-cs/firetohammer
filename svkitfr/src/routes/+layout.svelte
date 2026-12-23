@@ -1,6 +1,7 @@
 <script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import { Flame, Moon, Sun } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
@@ -74,39 +75,9 @@
 			class="h-10 !min-h-0 w-10 rounded-[var(--radius-ui)] !p-0"
 		>
 			{#if themeState.dark}
-				<svg
-					class="h-[18px] w-[18px]"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.25"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-				</svg>
+				<Moon class="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />
 			{:else}
-				<svg
-					class="h-[18px] w-[18px]"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					stroke-width="2.25"
-					stroke-linecap="round"
-					stroke-linejoin="round"
-					aria-hidden="true"
-				>
-					<circle cx="12" cy="12" r="4" />
-					<path d="M12 2v2" />
-					<path d="M12 20v2" />
-					<path d="m4.93 4.93 1.41 1.41" />
-					<path d="m17.66 17.66 1.41 1.41" />
-					<path d="M2 12h2" />
-					<path d="M20 12h2" />
-					<path d="m6.34 17.66-1.41 1.41" />
-					<path d="m19.07 4.93-1.41 1.41" />
-				</svg>
+				<Sun class="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />
 			{/if}
 		</Button>
 	</div>
@@ -132,11 +103,7 @@
 							class="ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--fire)] text-white transition-transform group-hover:scale-105"
 							aria-hidden="true"
 						>
-							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
-								<path
-									d="M12 2c.7 3.2 3.2 5.3 4.8 7.5 1.3 1.8 2.2 3.6 2.2 5.5a7 7 0 1 1-14 0c0-2.1.9-3.9 2.1-5.5.4 1.5 1.4 2.4 2.6 2.4 0-3.4 1.3-6.6 2.3-9.9Z"
-								/>
-							</svg>
+							<Flame class="h-5 w-5" fill="currentColor" strokeWidth={2} />
 						</span>
 						<span class="hidden sm:inline">Fire to Hammer</span>
 					</a>
@@ -153,39 +120,9 @@
 						class="h-10 !min-h-0 w-10 rounded-[var(--radius-ui)] !p-0"
 					>
 						{#if themeState.dark}
-							<svg
-								class="h-[18px] w-[18px]"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.25"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-							</svg>
+							<Moon class="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />
 						{:else}
-							<svg
-								class="h-[18px] w-[18px]"
-								viewBox="0 0 24 24"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2.25"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<circle cx="12" cy="12" r="4" />
-								<path d="M12 2v2" />
-								<path d="M12 20v2" />
-								<path d="m4.93 4.93 1.41 1.41" />
-								<path d="m17.66 17.66 1.41 1.41" />
-								<path d="M2 12h2" />
-								<path d="M20 12h2" />
-								<path d="m6.34 17.66-1.41 1.41" />
-								<path d="m19.07 4.93-1.41 1.41" />
-							</svg>
+							<Sun class="h-[18px] w-[18px]" strokeWidth={2.25} aria-hidden="true" />
 						{/if}
 					</Button>
 
