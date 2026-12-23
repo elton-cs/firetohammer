@@ -52,18 +52,21 @@ struct BroadcastMessage {
 
 struct OnlineUserGuard {
     counter: Arc<AtomicUsize>,
+    tx: watch::Sender<u64>,
 }
 
 impl OnlineUserGuard {
-    fn new(counter: Arc<AtomicUsize>) -> Self {
-        counter.fetch_add(1, Ordering::SeqCst);
-        Self { counter }
+    fn new(counter: Arc<AtomicUsize>, tx: watch::Sender<u64>) -> Self {
+        let count = counter.fetch_add(1, Ordering::SeqCst) + 1;
+        let _ = tx.send(count as u64);
+        Self { counter, tx }
     }
 }
 
 impl Drop for OnlineUserGuard {
     fn drop(&mut self) {
-        self.counter.fetch_sub(1, Ordering::SeqCst);
+        let count = self.counter.fetch_sub(1, Ordering::SeqCst).saturating_sub(1);
+        let _ = self.tx.send(count as u64);
     }
 }
 
@@ -84,6 +87,7 @@ pub struct VerseStreamHub {
     timing_tx: watch::Sender<TimingSource>,
     timing_config: Arc<RwLock<StreamTimingConfig>>,
     online_users: Arc<AtomicUsize>,
+    online_tx: watch::Sender<u64>,
     _shutdown: Arc<ShutdownHandle>,
 }
 
@@ -147,6 +151,7 @@ impl VerseStreamHub {
         let (timing_tx, timing_rx) = watch::channel(initial_timing_source);
         let timing_config = Arc::new(RwLock::new(initial_timing_config));
         let online_users = Arc::new(AtomicUsize::new(0));
+        let (online_tx, _) = watch::channel(0u64);
         let (shutdown_tx, mut shutdown_rx) = watch::channel(false);
 
         let listen_db = db.clone();
@@ -255,6 +260,7 @@ impl VerseStreamHub {
             timing_tx,
             timing_config,
             online_users,
+            online_tx,
             _shutdown: Arc::new(ShutdownHandle { tx: shutdown_tx }),
         }
     }
@@ -290,8 +296,9 @@ impl VerseStreamHub {
         &self,
         user_id: Option<String>,
     ) -> impl Stream<Item = StreamVersePayload> + Send + 'static + use<> {
-        let guard = OnlineUserGuard::new(Arc::clone(&self.online_users));
+        let guard = OnlineUserGuard::new(Arc::clone(&self.online_users), self.online_tx.clone());
         let rx = self.tx.subscribe();
+        let online_counter = Arc::clone(&self.online_users);
         let (initial_seq, initial_payload) = {
             let slot = self.current.read().unwrap_or_else(|e| e.into_inner());
             let mut payload = slot.payload.clone();
@@ -301,6 +308,7 @@ impl VerseStreamHub {
                 .as_millis()
                 .min(u128::from(payload.duration_ms)) as u64;
             payload.elapsed_ms = elapsed;
+            payload.online_users = online_counter.load(Ordering::SeqCst) as u64;
             (slot.seq, payload)
         };
 
@@ -308,6 +316,7 @@ impl VerseStreamHub {
             _guard: OnlineUserGuard,
             rx: broadcast::Receiver<BroadcastMessage>,
             listen_tx: mpsc::UnboundedSender<ListenItem>,
+            online_counter: Arc<AtomicUsize>,
             last_seq: u64,
             pending_initial: Option<StreamVersePayload>,
             user_id: Option<String>,
@@ -317,6 +326,7 @@ impl VerseStreamHub {
             _guard: guard,
             rx,
             listen_tx: self.listen_tx.clone(),
+            online_counter,
             last_seq: initial_seq,
             pending_initial: Some(initial_payload),
             user_id,
@@ -337,11 +347,12 @@ impl VerseStreamHub {
 
             loop {
                 match st.rx.recv().await {
-                    Ok(msg) => {
+                    Ok(mut msg) => {
                         if msg.seq <= st.last_seq {
                             continue;
                         }
                         st.last_seq = msg.seq;
+                        msg.payload.online_users = st.online_counter.load(Ordering::SeqCst) as u64;
                         record_listen(
                             &st.listen_tx,
                             st.user_id.as_deref(),
@@ -363,10 +374,104 @@ impl VerseStreamHub {
         &self,
         user_id: Option<String>,
     ) -> impl Stream<Item = Result<Event, Infallible>> + Send + 'static + use<> {
-        use futures_util::StreamExt;
-        self.subscribe_payloads(user_id).map(|payload| {
-            let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
-            Ok(Event::default().data(json))
+        let guard = OnlineUserGuard::new(Arc::clone(&self.online_users), self.online_tx.clone());
+        let rx = self.tx.subscribe();
+        let online_rx = self.online_tx.subscribe();
+        let online_counter = Arc::clone(&self.online_users);
+        let (initial_seq, initial_payload) = {
+            let slot = self.current.read().unwrap_or_else(|e| e.into_inner());
+            let mut payload = slot.payload.clone();
+            let elapsed = slot
+                .started_at
+                .elapsed()
+                .as_millis()
+                .min(u128::from(payload.duration_ms)) as u64;
+            payload.elapsed_ms = elapsed;
+            payload.online_users = online_counter.load(Ordering::SeqCst) as u64;
+            (slot.seq, payload)
+        };
+
+        struct SseState {
+            _guard: OnlineUserGuard,
+            rx: broadcast::Receiver<BroadcastMessage>,
+            online_rx: watch::Receiver<u64>,
+            online_counter: Arc<AtomicUsize>,
+            listen_tx: mpsc::UnboundedSender<ListenItem>,
+            last_seq: u64,
+            last_online: u64,
+            pending_initial: Option<StreamVersePayload>,
+            user_id: Option<String>,
+        }
+
+        let initial_online = initial_payload.online_users;
+        let state = SseState {
+            _guard: guard,
+            rx,
+            online_rx,
+            online_counter,
+            listen_tx: self.listen_tx.clone(),
+            last_seq: initial_seq,
+            last_online: initial_online,
+            pending_initial: Some(initial_payload),
+            user_id,
+        };
+
+        futures_util::stream::unfold(state, |mut st| async move {
+            if let Some(payload) = st.pending_initial.take() {
+                record_listen(
+                    &st.listen_tx,
+                    st.user_id.as_deref(),
+                    &payload.book,
+                    payload.chapter,
+                    payload.verse,
+                )
+                .await;
+                let json = serde_json::to_string(&payload).unwrap_or_else(|_| "{}".to_string());
+                return Some((Ok(Event::default().data(json)), st));
+            }
+
+            loop {
+                tokio::select! {
+                    recv_res = st.rx.recv() => {
+                        match recv_res {
+                            Ok(mut msg) => {
+                                if msg.seq <= st.last_seq {
+                                    continue;
+                                }
+                                st.last_seq = msg.seq;
+                                let count = st.online_counter.load(Ordering::SeqCst) as u64;
+                                msg.payload.online_users = count;
+                                st.last_online = count;
+                                record_listen(
+                                    &st.listen_tx,
+                                    st.user_id.as_deref(),
+                                    &msg.payload.book,
+                                    msg.payload.chapter,
+                                    msg.payload.verse,
+                                )
+                                .await;
+                                let json = serde_json::to_string(&msg.payload)
+                                    .unwrap_or_else(|_| "{}".to_string());
+                                return Some((Ok(Event::default().data(json)), st));
+                            }
+                            Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                            Err(broadcast::error::RecvError::Closed) => return None,
+                        }
+                    }
+                    changed_res = st.online_rx.changed() => {
+                        if changed_res.is_err() {
+                            return None;
+                        }
+                        let count = *st.online_rx.borrow_and_update();
+                        if count == st.last_online {
+                            continue;
+                        }
+                        st.last_online = count;
+                        let json = serde_json::json!({ "online_users": count }).to_string();
+                        return Some((Ok(Event::default().event("online").data(json)), st));
+                    }
+                }
+            }
         })
     }
 }
@@ -402,6 +507,9 @@ fn build_slot_payload(
     let verse = bible
         .at_index(index)
         .expect("bible catalog must contain at least one verse");
+    let recording_count = db
+        .count_accepted_recordings_for_verse(&verse.book, verse.chapter, verse.verse)
+        .unwrap_or(0);
     let recording = db
         .random_accepted_stream_recording(&verse.book, verse.chapter, verse.verse)
         .ok()
@@ -419,6 +527,8 @@ fn build_slot_payload(
         elapsed_ms: 0,
         duration_ms,
         timing_mode: timing.mode(),
+        recording_count,
+        online_users: 0,
         recording,
     }
 }

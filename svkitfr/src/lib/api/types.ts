@@ -117,6 +117,8 @@ export interface StreamVersePayload {
 	elapsed_ms: number;
 	duration_ms: number;
 	timing_mode?: StreamTimingMode;
+	recording_count?: number;
+	online_users?: number;
 	recording: StreamRecordingPayload | null;
 }
 

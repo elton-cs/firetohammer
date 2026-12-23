@@ -108,27 +108,22 @@
 					<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
 
 					<div
-						class="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border)] pt-3"
+						class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3"
 					>
-						<div
-							class="flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]"
+						<a
+							href={resolve('/users/[id]', { id: item.reader.id })}
+							class="flex min-w-0 flex-1 items-center gap-2.5 text-xs font-extrabold text-[var(--ink)] transition-colors hover:text-[var(--sky)]"
 						>
 							<span
-								class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sky)] text-xs font-extrabold text-white"
+								class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--sky)] text-xs font-extrabold text-white"
 								aria-hidden="true"
 							>
 								{(item.reader.name?.trim()?.[0] ?? 'R').toUpperCase()}
 							</span>
 							<span class="min-w-0 break-words">
-								Read by
-								<a
-									href={resolve('/users/[id]', { id: item.reader.id })}
-									class="ml-1 font-extrabold text-[var(--ink)] underline-offset-2 hover:text-[var(--sky)] hover:underline"
-								>
-									{formatReaderLabel(item.reader)}
-								</a>
+								{formatReaderLabel(item.reader)}
 							</span>
-						</div>
+						</a>
 
 						<VoteBar
 							recordingId={item.id}

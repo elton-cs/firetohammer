@@ -166,7 +166,7 @@
 </script>
 
 <Card elevated padding="md" class="space-y-4">
-	<div class="flex items-center justify-between gap-2 border-b-2 border-[var(--border)] pb-3">
+	<div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
 		<span class="ui-label text-[var(--ink)]">Audio Recorder (WebM)</span>
 		<span class="shrink-0 text-xs font-bold whitespace-nowrap text-[var(--ink-muted)] tabular-nums">
 			{formatDurationMs(elapsedMs)} / 01:00 max
@@ -192,7 +192,7 @@
 	</div>
 
 	{#if previewUrl && audioBlob}
-		<div class="space-y-3 border-t-2 border-[var(--border)] pt-4">
+		<div class="space-y-3 border-t border-[var(--border)] pt-4">
 			<div class="flex items-center justify-between">
 				<span class="ui-label">Preview</span>
 				<span class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">

@@ -99,7 +99,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <div class="space-y-6 pb-24">
-	<div class="space-y-3 border-b-2 border-[var(--border)] pb-4">
+	<div class="space-y-3 border-b border-[var(--border)] pb-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h1 class="text-xl font-extrabold tracking-wide uppercase sm:text-2xl">
 				📖 {book}
@@ -123,7 +123,7 @@
 	{:else if errorMsg}
 		<EmptyState variant="error" message={errorMsg} />
 	{:else if chapterData}
-		<Card elevated padding="none" class="divide-y-2 divide-[var(--border)] overflow-hidden">
+		<Card elevated padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
 			{#each chapterData.verses as item (item.verse)}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
@@ -133,7 +133,7 @@
 					class="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)] sm:px-5"
 				>
 					<span
-						class="mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-extrabold text-[var(--ink-muted)] tabular-nums"
+						class="mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold text-[var(--ink-muted)] tabular-nums"
 					>
 						{item.verse}
 					</span>
@@ -155,7 +155,7 @@
 >
 	<nav
 		aria-label="Chapter navigation"
-		class="pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--bg)] p-1 shadow-lg"
+		class="pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1 shadow-md"
 	>
 		{#if prevTarget}
 			<a
@@ -165,7 +165,7 @@
 				})}
 				aria-label={`Previous chapter (${prevTarget.book} ${prevTarget.chapter})`}
 				title={`${prevTarget.book} ${prevTarget.chapter}`}
-				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border-2 border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				<svg
 					class="h-4 w-4 shrink-0"
@@ -184,7 +184,7 @@
 		{/if}
 		<a
 			href={resolve('/read')}
-			class="inline-flex min-w-0 items-center justify-center rounded-xl border-2 border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+			class="inline-flex min-w-0 items-center justify-center rounded-xl border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 		>
 			BOOKS
 		</a>
@@ -196,7 +196,7 @@
 				})}
 				aria-label={`Next chapter (${nextTarget.book} ${nextTarget.chapter})`}
 				title={`${nextTarget.book} ${nextTarget.chapter}`}
-				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border-2 border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				NEXT
 				<svg

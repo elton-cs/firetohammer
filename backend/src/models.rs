@@ -379,6 +379,10 @@ pub struct StreamVersePayload {
     pub duration_ms: u64,
     #[serde(default)]
     pub timing_mode: StreamTimingMode,
+    #[serde(default)]
+    pub recording_count: u64,
+    #[serde(default)]
+    pub online_users: u64,
     pub recording: Option<StreamRecordingPayload>,
 }
 

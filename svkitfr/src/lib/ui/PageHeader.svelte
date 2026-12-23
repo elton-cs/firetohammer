@@ -20,7 +20,7 @@
 </script>
 
 <div
-	class="flex flex-col gap-4 border-b-2 border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between"
+	class="flex flex-col gap-4 border-b border-[var(--border)] pb-4 sm:flex-row sm:items-end sm:justify-between"
 >
 	<div class="flex flex-wrap items-center gap-3">
 		{#if backHref}

@@ -55,7 +55,7 @@
 				: 'max-w-md'} p-5 sm:p-6"
 		>
 			<div
-				class="mb-5 flex items-center justify-between gap-3 border-b-2 border-[var(--border)] pb-3"
+				class="mb-5 flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3"
 			>
 				{#if headerLeft}
 					{@render headerLeft()}

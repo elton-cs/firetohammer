@@ -254,34 +254,6 @@
 	}
 
 	let randomizing = $state(false);
-	let justSubmitted = $state(false);
-
-	async function jumpToRandomUnrecorded() {
-		if (randomizing || recState === 'recording' || submitting) return;
-		randomizing = true;
-		justSubmitted = false;
-		message = '';
-		try {
-			const v = await getRandomUnrecordedVerse();
-			selectedBookName = v.book;
-			selectedChapter = v.chapter;
-			selectedVerse = v.verse;
-			verseText = v.text;
-			recordingsCount = 0;
-			verseListenCount = null;
-			clearDraft();
-			if (pickerOpen) {
-				draftBookName = v.book;
-				draftChapter = v.chapter;
-				draftVerse = v.verse;
-			}
-			void loadVerseDetails(v.book, v.chapter, v.verse);
-		} catch {
-			// Keep current verse if no unrecorded verse is returned.
-		} finally {
-			randomizing = false;
-		}
-	}
 
 	async function randomizeDraft() {
 		if (!pickerOpen || randomizing || recState === 'recording') return;
@@ -496,14 +468,12 @@
 		if (!draftBlob || submitting) return;
 		submitting = true;
 		message = '';
-		justSubmitted = false;
 		const wasUnrecorded = recordingsCount === 0;
 		try {
 			await uploadRecording(selectedBookName, selectedChapter, selectedVerse, draftBlob);
 			const ref = `${selectedBookName.toUpperCase()} ${selectedChapter}:${selectedVerse}`;
 			confirmOpen = false;
 			clearDraft();
-			justSubmitted = true;
 			message = `Recording submitted — ${ref}`;
 			gamificationState.recordSubmission(wasUnrecorded);
 			void loadVerseDetails(selectedBookName, selectedChapter, selectedVerse);
@@ -525,15 +495,14 @@
 	});
 
 	const pillBtn =
-		'duo-press flex h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-3 text-xs font-extrabold tracking-wide uppercase transition-all disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2 sm:px-5 sm:text-sm';
-	const recordBtn = `${pillBtn} border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105`;
-	const recordingBtn = `${recordBtn} ring-4 ring-[var(--accent-rec-soft)] animate-pulse`;
-	const submitBtn = `${pillBtn} border-[var(--brand-lip)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
+		'duo-press flex h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 text-xs font-extrabold tracking-wide uppercase transition-all disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:px-5 sm:text-sm';
+	const recordBtn = `${pillBtn} bg-[var(--accent-rec)] text-white hover:brightness-105`;
+	const recordingBtn = `${recordBtn} animate-pulse`;
+	const submitBtn = `${pillBtn} bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
 	const submittingBtn = `${submitBtn} animate-pulse`;
 	const actionBtn =
-		'duo-press grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] transition-all hover:border-[var(--sky)] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2 sm:w-12';
-	const selectClass =
-		'ui-input ui-select pr-10 font-bold uppercase focus:border-[var(--sky)]';
+		'duo-press grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] transition-all hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:w-12';
+	const selectClass = 'ui-input ui-select pr-10 font-bold uppercase';
 </script>
 
 <svelte:head>
@@ -562,23 +531,6 @@
 		</button>
 	</div>
 
-	{#if justSubmitted}
-		<div
-			class="flex shrink-0 flex-col gap-2 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-2.5 text-xs font-extrabold text-[var(--brand-lip)] sm:flex-row sm:items-center sm:justify-between sm:text-sm dark:text-[var(--brand)]"
-		>
-			<span>🎉 Fire lit! Thank you for lending your voice to Scripture.</span>
-			<Button
-				variant="primary"
-				size="xs"
-				onclick={jumpToRandomUnrecorded}
-				disabled={randomizing}
-				class="w-full sm:w-auto"
-			>
-				Next Unrecorded Verse →
-			</Button>
-		</div>
-	{/if}
-
 	<div class="flex min-h-0 flex-1 items-center justify-center py-2">
 		<div class="max-h-full w-full overflow-y-auto px-1 py-2 text-center">
 			<button
@@ -604,7 +556,7 @@
 				aria-label="Choose verse"
 				class="ui-card-modal relative mx-auto w-full max-w-md p-3.5 sm:p-4"
 			>
-				<div class="mb-2.5 flex items-center justify-between border-b-2 border-[var(--border)] pb-2">
+				<div class="mb-2.5 flex items-center justify-between border-b border-[var(--border)] pb-2">
 					<h2 class="text-xs font-extrabold tracking-wide uppercase sm:text-sm">Choose Verse</h2>
 					<Button
 						variant="subtle"
@@ -922,7 +874,7 @@
 			</p>
 
 			<blockquote
-				class="space-y-1.5 rounded-r-xl border-l-4 border-[var(--accent-rec)] bg-[var(--accent-rec-soft)] py-3 pr-3 pl-3.5 text-sm font-bold text-[var(--accent-rec)] sm:text-base"
+				class="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--accent-rec-soft)] p-3.5 text-sm font-bold text-[var(--accent-rec)] sm:text-base"
 			>
 				<p class="italic">
 					&ldquo;And I tell you this, you must give an account on judgment day for every idle word

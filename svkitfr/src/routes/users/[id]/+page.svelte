@@ -38,10 +38,10 @@
 	{:else if profile}
 		<Card elevated padding="none" class="overflow-hidden">
 			<div
-				class="flex items-center gap-4 border-b-2 border-[var(--border)] bg-[var(--surface)] p-5"
+				class="flex items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] p-5"
 			>
 				<div
-					class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--sky-lip)] bg-[var(--sky)] text-xl font-extrabold text-white"
+					class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--sky)] text-xl font-extrabold text-white"
 					aria-hidden="true"
 				>
 					{(profile.name?.trim()?.[0] ?? 'R').toUpperCase()}
@@ -56,7 +56,7 @@
 				</div>
 			</div>
 
-			<div class="divide-y-2 divide-[var(--border)]">
+			<div class="divide-y divide-[var(--border)]">
 				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
 					<span class="ui-label shrink-0">Country</span>
 					<span class="font-bold">{profile.country ?? '—'}</span>

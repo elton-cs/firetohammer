@@ -2,32 +2,26 @@
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { resolve } from '$app/paths';
-	import {
-		apiUrl,
-		createVerseStreamSource,
-		getVerse,
-		type StreamVersePayload
-	} from '#lib/api/index.ts';
+	import { apiUrl, createVerseStreamSource, type StreamVersePayload } from '#lib/api/index.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
-	import { statsState } from '#lib/state/stats.svelte.ts';
 	import { Button, StatBadge } from '#lib/ui/index.ts';
 
 	let current = $state<StreamVersePayload | null>(null);
 	let streamError = $state<string | null>(null);
+	let liveOnlineUsers = $state<number | null>(null);
 
 	// Live audio playback state
 	let audioEnabled = $state(true);
 	let autoplayBlocked = $state(false);
+	let audioLoadError = $state(false);
 	let audioEl = $state<HTMLAudioElement | null>(null);
-	let audioCurrentSec = $state(0);
-	let audioDurationSec = $state(0);
+	let audioPlaying = $state(false);
 	let lastPlayedKey = '';
 	let lastHeardVerseKey = '';
 	let streamReceivedAt = 0;
 	let playAbort: AbortController | null = null;
-	let rafId: number | null = null;
 	let activeWordIndex = $state<number | null>(null);
-	let unrecordedProgressPct = $state(0);
+	let progressPct = $state(0);
 
 	const verseTokens = $derived.by(() => {
 		if (!current) return [];
@@ -44,34 +38,13 @@
 		verseTokens.reduce((count, token) => count + (token.wordIndex !== null ? 1 : 0), 0)
 	);
 
-	function stopProgressLoop() {
-		if (rafId !== null) {
-			cancelAnimationFrame(rafId);
-			rafId = null;
-		}
-	}
-
-	function startProgressLoop() {
-		stopProgressLoop();
-		const tick = () => {
-			if (!audioEl || audioEl.paused || audioEl.ended) {
-				rafId = null;
-				return;
-			}
-			audioCurrentSec = audioEl.currentTime;
-			rafId = requestAnimationFrame(tick);
-		};
-		rafId = requestAnimationFrame(tick);
-	}
-
 	const recordHref = $derived(
 		current
 			? `${resolve('/record')}?book=${encodeURIComponent(current.book)}&chapter=${current.chapter}&verse=${current.verse}`
 			: resolve('/record')
 	);
 
-	let verseRecordingCount = $state<number | null>(null);
-	let lastFetchedVerseKey = '';
+	const verseRecordingCount = $derived(current?.recording_count ?? null);
 
 	const hasRecording = $derived(
 		Boolean(current?.recording) || (verseRecordingCount !== null && verseRecordingCount > 0)
@@ -80,13 +53,13 @@
 		hasRecording ? 'FAN THIS FLAME (+25 XP)' : 'LIGHT THIS FIRE (+35 XP)'
 	);
 	const recordLabelCompact = $derived(hasRecording ? 'FAN FLAME' : 'LIGHT FIRE');
-	const listenersCount = $derived(statsState.stats?.online_users ?? null);
+	const listenersCount = $derived(liveOnlineUsers ?? current?.online_users ?? null);
 	const readerSubtitle = $derived.by(() => {
 		const reader = current?.recording?.reader;
 		if (!reader) return null;
 		const name = reader.name?.trim() || `Reader ${reader.id.slice(0, 6)}`;
 		const country = reader.country?.trim();
-		return country ? `${name} • ${country}` : name;
+		return country ? `${name}, ${country}` : name;
 	});
 	const readerInitial = $derived.by(() => {
 		const reader = current?.recording?.reader;
@@ -94,13 +67,10 @@
 		const name = reader.name?.trim();
 		return name ? name[0].toUpperCase() : 'R';
 	});
-	const audioProgressPct = $derived.by(() => {
-		if (!current?.recording) return 0;
-		const total = audioDurationSec > 0 ? audioDurationSec : current.recording.duration_ms / 1000;
-		if (total <= 0) return 0;
-		return Math.min(100, Math.max(0, (audioCurrentSec / total) * 100));
-	});
-	const progressPct = $derived(current?.recording ? audioProgressPct : unrecordedProgressPct);
+	const hasLiveReader = $derived(Boolean(current?.recording && readerSubtitle));
+	const isWaveformActive = $derived(
+		hasLiveReader && audioEnabled && !autoplayBlocked && !audioLoadError && audioPlaying
+	);
 	const isLongVerse = $derived((current?.text.length ?? 0) > 220);
 
 	$effect(() => {
@@ -111,46 +81,57 @@
 			lastHeardVerseKey = key;
 			gamificationState.recordVerseHeard();
 		}
-		if (lastFetchedVerseKey === key) return;
-		lastFetchedVerseKey = key;
-		void getVerse(verse.book, verse.chapter, verse.verse)
-			.then((res) => {
-				if (lastFetchedVerseKey === key) {
-					verseRecordingCount = res.recording_count;
-				}
-			})
-			.catch(() => {
-				// Keep previous or fallback value if lookup fails.
-			});
 	});
 
+	// Single unified progress loop: stays synced with active audio when playing,
+	// and seamlessly tracks the live stream clock when muted, loading, errored, or unrecorded.
 	$effect(() => {
 		const verse = current;
 		const wordCount = verseWordCount;
-		if (!verse || verse.recording) {
+		if (!verse) {
 			activeWordIndex = null;
-			unrecordedProgressPct = 0;
+			progressPct = 0;
 			return;
 		}
 
 		let paceRaf: number | null = null;
-		const updatePacing = () => {
-			const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
-			const durationMs = Math.max(1, verse.duration_ms);
-			const elapsedMs = Math.max(0, Math.min(durationMs, verse.elapsed_ms + driftMs));
-			unrecordedProgressPct = Math.min(100, Math.max(0, (elapsedMs / durationMs) * 100));
-			if (verse.timing_mode === 'wpm' && wordCount > 0) {
-				const clampedForWord = Math.min(durationMs - 1, elapsedMs);
-				activeWordIndex = Math.min(
-					wordCount - 1,
-					Math.floor((clampedForWord / durationMs) * wordCount)
-				);
-			} else {
+		const updateProgress = () => {
+			const rec = verse.recording;
+			const useAudioClock =
+				Boolean(rec) &&
+				audioEl !== null &&
+				!audioEl.paused &&
+				!audioEl.ended &&
+				!audioLoadError;
+
+			if (useAudioClock && rec && audioEl) {
+				const audioDur =
+					Number.isFinite(audioEl.duration) && audioEl.duration > 0
+						? audioEl.duration
+						: rec.duration_ms / 1000;
+				const totalSec = Math.max(0.001, audioDur);
+				progressPct = Math.min(100, Math.max(0, (audioEl.currentTime / totalSec) * 100));
 				activeWordIndex = null;
+			} else {
+				const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
+				const durationMs = Math.max(1, verse.duration_ms);
+				const elapsedMs = Math.max(0, Math.min(durationMs, verse.elapsed_ms + driftMs));
+				progressPct = Math.min(100, Math.max(0, (elapsedMs / durationMs) * 100));
+
+				if (!rec && verse.timing_mode === 'wpm' && wordCount > 0) {
+					const clampedForWord = Math.min(durationMs - 1, elapsedMs);
+					activeWordIndex = Math.min(
+						wordCount - 1,
+						Math.floor((clampedForWord / durationMs) * wordCount)
+					);
+				} else {
+					activeWordIndex = null;
+				}
 			}
-			paceRaf = requestAnimationFrame(updatePacing);
+
+			paceRaf = requestAnimationFrame(updateProgress);
 		};
-		updatePacing();
+		updateProgress();
 
 		return () => {
 			if (paceRaf !== null) {
@@ -170,6 +151,9 @@
 			try {
 				const payload = JSON.parse(event.data) as StreamVersePayload;
 				current = payload;
+				if (typeof payload.online_users === 'number') {
+					liveOnlineUsers = payload.online_users;
+				}
 				streamReceivedAt = performance.now();
 				streamError = null;
 			} catch {
@@ -177,12 +161,22 @@
 			}
 		};
 
+		source.addEventListener('online', (event: MessageEvent<string>) => {
+			try {
+				const data = JSON.parse(event.data) as { online_users?: number };
+				if (typeof data.online_users === 'number') {
+					liveOnlineUsers = data.online_users;
+				}
+			} catch {
+				// Ignore malformed online event frames
+			}
+		});
+
 		source.onerror = () => {
 			streamError = 'Reconnecting to live stream...';
 		};
 
 		return () => {
-			stopProgressLoop();
 			playAbort?.abort();
 			source.close();
 		};
@@ -191,7 +185,8 @@
 	function currentElapsedSec(): number {
 		if (!current) return 0;
 		const driftMs = streamReceivedAt > 0 ? performance.now() - streamReceivedAt : 0;
-		return Math.max(0, Math.min(current.duration_ms, current.elapsed_ms + driftMs)) / 1000;
+		const durationMs = Math.max(1, current.duration_ms);
+		return Math.max(0, Math.min(durationMs, current.elapsed_ms + driftMs)) / 1000;
 	}
 
 	function startAudioForCurrent(rec: NonNullable<StreamVersePayload['recording']>) {
@@ -199,24 +194,32 @@
 		playAbort?.abort();
 		playAbort = new AbortController();
 		const { signal } = playAbort;
+		audioLoadError = false;
 
 		const playNow = () => {
-			if (!audioEl || !audioEnabled || signal.aborted) return;
+			if (!audioEl || signal.aborted) return;
+			audioEl.muted = !audioEnabled;
 			void audioEl.play().then(
 				() => {
-					if (!signal.aborted) autoplayBlocked = false;
+					if (!signal.aborted) {
+						autoplayBlocked = false;
+						audioPlaying = true;
+					}
 				},
 				() => {
 					if (!signal.aborted) {
-						autoplayBlocked = true;
-						audioEnabled = false;
+						audioPlaying = false;
+						if (audioEnabled) {
+							autoplayBlocked = true;
+							audioEnabled = false;
+						}
 					}
 				}
 			);
 		};
 
 		const seekAndPlay = () => {
-			if (!audioEl || !audioEnabled || signal.aborted) return;
+			if (!audioEl || signal.aborted) return;
 			const targetSec = currentElapsedSec();
 			const knownDurationSec =
 				Number.isFinite(audioEl.duration) && audioEl.duration > 0
@@ -225,6 +228,7 @@
 
 			if (targetSec > 0.15) {
 				if (knownDurationSec > 0 && targetSec >= knownDurationSec - 0.1) {
+					audioPlaying = false;
 					return;
 				}
 				audioEl.currentTime = targetSec;
@@ -237,6 +241,8 @@
 		};
 
 		audioEl.pause();
+		audioPlaying = false;
+		audioEl.muted = !audioEnabled;
 		audioEl.src = apiUrl(rec.audio_url);
 		audioEl.load();
 
@@ -247,28 +253,32 @@
 		}
 	}
 
+	// Keep muted state synchronized without pausing/reloading the audio element
+	$effect(() => {
+		if (audioEl) {
+			audioEl.muted = !audioEnabled;
+		}
+	});
+
+	// Load/start audio whenever the live recording changes (independent of mute state)
 	$effect(() => {
 		const verse = current;
 		const rec = verse?.recording ?? null;
 		if (!audioEl) return;
 
-		if (!audioEnabled || !rec || !verse) {
-			stopProgressLoop();
+		if (!rec || !verse) {
 			playAbort?.abort();
 			audioEl.pause();
-			if (!rec) {
-				lastPlayedKey = '';
-				audioCurrentSec = 0;
-				audioDurationSec = 0;
-			}
+			audioPlaying = false;
+			audioLoadError = false;
+			autoplayBlocked = false;
+			lastPlayedKey = '';
 			return;
 		}
 
 		const key = `${verse.book}:${verse.chapter}:${verse.verse}:${rec.id}`;
 		if (lastPlayedKey !== key) {
 			lastPlayedKey = key;
-			audioDurationSec = rec.duration_ms / 1000;
-			audioCurrentSec = currentElapsedSec();
 			startAudioForCurrent(rec);
 		}
 	});
@@ -276,8 +286,33 @@
 	function enableLiveAudio() {
 		audioEnabled = true;
 		autoplayBlocked = false;
-		if (current?.recording && audioEl) {
-			lastPlayedKey = `${current.book}:${current.chapter}:${current.verse}:${current.recording.id}`;
+		if (!audioEl || !current?.recording) return;
+		audioEl.muted = false;
+
+		const key = `${current.book}:${current.chapter}:${current.verse}:${current.recording.id}`;
+		if (lastPlayedKey === key && audioEl.src && !audioLoadError) {
+			// Already loaded: just resume/sync cleanly to live stream position without reloading
+			if (audioEl.paused || audioEl.ended) {
+				const targetSec = currentElapsedSec();
+				const knownDurationSec =
+					Number.isFinite(audioEl.duration) && audioEl.duration > 0
+						? audioEl.duration
+						: current.recording.duration_ms / 1000;
+				if (knownDurationSec > 0 && targetSec < knownDurationSec - 0.1) {
+					audioEl.currentTime = targetSec;
+					void audioEl.play().then(
+						() => {
+							audioPlaying = true;
+						},
+						() => {
+							autoplayBlocked = true;
+							audioEnabled = false;
+						}
+					);
+				}
+			}
+		} else {
+			lastPlayedKey = key;
 			startAudioForCurrent(current.recording);
 		}
 	}
@@ -285,6 +320,9 @@
 	function toggleAudio() {
 		if (audioEnabled) {
 			audioEnabled = false;
+			if (audioEl) {
+				audioEl.muted = true;
+			}
 		} else {
 			enableLiveAudio();
 		}
@@ -302,24 +340,13 @@
 <audio
 	bind:this={audioEl}
 	preload="auto"
-	onloadedmetadata={() => {
-		if (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
-			audioDurationSec = audioEl.duration;
-		}
-	}}
-	onplay={startProgressLoop}
-	onplaying={startProgressLoop}
-	onpause={stopProgressLoop}
-	onseeked={() => {
-		if (audioEl) {
-			audioCurrentSec = audioEl.currentTime;
-		}
-	}}
-	onended={() => {
-		stopProgressLoop();
-		if (audioDurationSec > 0) {
-			audioCurrentSec = audioDurationSec;
-		}
+	onplay={() => (audioPlaying = true)}
+	onplaying={() => (audioPlaying = true)}
+	onpause={() => (audioPlaying = false)}
+	onended={() => (audioPlaying = false)}
+	onerror={() => {
+		audioPlaying = false;
+		audioLoadError = true;
 	}}
 ></audio>
 
@@ -352,7 +379,7 @@
 					{#if activeWordIndex !== null}
 						{#each verseTokens as token, i (i)}
 							{#if token.wordIndex === activeWordIndex}<span
-									class="rounded-lg bg-[var(--gold-soft)] px-1.5 py-0.5 text-[var(--ink)] underline decoration-[var(--fire)] decoration-2 underline-offset-4"
+									class="rounded-xl bg-[var(--gold-soft)] px-1.5 py-0.5 text-[var(--ink)] underline decoration-[var(--fire)] decoration-2 underline-offset-4"
 								>
 									{token.text}
 								</span>{:else}{token.text}{/if}
@@ -431,26 +458,51 @@
 				{/if}
 			</Button>
 
-			{#if current && current.recording && readerSubtitle}
+			{#if current}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -->
 				<a
-					href={resolve('/users/[id]', { id: current.recording.reader.id })}
-					class="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface)] px-4 text-left text-xs font-bold text-[var(--ink-secondary)] transition-colors hover:border-[var(--sky)] hover:text-[var(--ink)] sm:text-sm"
+					href={hasLiveReader && current.recording
+						? resolve('/users/[id]', { id: current.recording.reader.id })
+						: recordHref}
+					class="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-left text-xs font-extrabold transition-colors hover:bg-[var(--surface-hover)] sm:text-sm {hasLiveReader
+						? 'text-[var(--ink)]'
+						: 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}"
 				>
-					<span class="flex h-4 shrink-0 items-end gap-0.5" aria-hidden="true">
-						<span class="animate-eq-1 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-						<span class="animate-eq-2 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-						<span class="animate-eq-3 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-						<span class="animate-eq-4 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-					</span>
-					<span
-						class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--sky)] text-[11px] font-extrabold text-white"
-					>
-						{readerInitial}
-					</span>
+					{#if hasLiveReader}
+						<span
+							class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[var(--sky)] text-xs font-extrabold text-white"
+							aria-hidden="true"
+						>
+							{readerInitial}
+						</span>
+					{/if}
 					<span class="min-w-0 truncate">
-						Read by <strong class="text-[var(--ink)]">{readerSubtitle}</strong>
+						{hasLiveReader ? readerSubtitle : 'No voices yet. Be the first.'}
+					</span>
+					<span class="ml-auto flex h-4 shrink-0 items-end gap-0.5" aria-hidden="true">
+						<span
+							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
+								? 'animate-eq-1 h-full'
+								: 'h-1'}"
+						></span>
+						<span
+							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
+								? 'animate-eq-2 h-full'
+								: 'h-1'}"
+						></span>
+						<span
+							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
+								? 'animate-eq-3 h-full'
+								: 'h-1'}"
+						></span>
+						<span
+							class="w-1 rounded-[2px] bg-[var(--fire)] {isWaveformActive
+								? 'animate-eq-4 h-full'
+								: 'h-1'}"
+						></span>
 					</span>
 				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
 		</div>
 

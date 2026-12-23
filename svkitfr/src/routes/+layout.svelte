@@ -68,7 +68,7 @@
 			? 'h-dvh overflow-hidden'
 			: 'min-h-dvh'}"
 	>
-		<header class="sticky top-0 z-40 shrink-0 border-b-2 border-[var(--border)] bg-[var(--bg)]">
+		<header class="sticky top-0 z-40 shrink-0 border-b border-[var(--border)] bg-[var(--bg)]">
 			<div
 				class="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 sm:py-3 md:grid-cols-[1fr_auto_1fr]"
 			>
@@ -78,7 +78,7 @@
 						class="group flex items-center gap-2.5 text-base font-extrabold tracking-wide uppercase"
 					>
 						<span
-							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--fire-lip)] bg-[var(--fire)] text-white shadow-sm transition-transform group-hover:scale-105"
+							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--fire)] text-white transition-transform group-hover:scale-105"
 							aria-hidden="true"
 						>
 							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">

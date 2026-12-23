@@ -68,7 +68,7 @@
 		{#if filteredBooks.length === 0}
 			<EmptyState message="No books match your search." />
 		{:else}
-			<Card elevated padding="none" class="divide-y-2 divide-[var(--border)] overflow-hidden">
+			<Card elevated padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
 				<div class="flex items-center justify-between bg-[var(--surface)] px-5 py-3">
 					<span class="ui-label">Books</span>
 					<span class="ui-label">Chapters</span>
@@ -104,7 +104,7 @@
 
 						{#if isOpen}
 							<div
-								class="grid grid-cols-5 gap-2 border-t-2 border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-8 md:grid-cols-12"
+								class="grid grid-cols-5 gap-2 border-t border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-8 md:grid-cols-12"
 							>
 								{#each entry.chapters as verseCount, idx (idx)}
 									{@const chapterNum = idx + 1}
@@ -114,7 +114,7 @@
 											chapter: String(chapterNum)
 										})}
 										title="{entry.book} {chapterNum} ({verseCount} verses)"
-										class="duo-press flex h-10 items-center justify-center rounded-xl border-2 border-b-4 border-[var(--border-strong)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:border-[var(--fire)] hover:bg-[var(--fire-soft)] hover:text-[var(--fire-lip)] active:translate-y-[2px] active:border-b-2 dark:hover:text-[var(--fire)]"
+										class="duo-press flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:bg-[var(--fire-soft)] hover:text-[var(--fire-lip)] dark:hover:text-[var(--fire)]"
 									>
 										{chapterNum}
 									</a>

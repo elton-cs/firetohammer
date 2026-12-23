@@ -535,7 +535,7 @@
 							<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
 
 							<div
-								class="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border)] pt-3"
+								class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3"
 							>
 								<span class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
 									{item.likes} likes · {item.dislikes} dislikes · {item.reports} reports
@@ -623,7 +623,7 @@
 							<AudioPlayer src={rep.audio_url} compact />
 
 							<div
-								class="divide-y-2 divide-[var(--border)] overflow-hidden rounded-xl border-2 border-[var(--border)] bg-[var(--surface)]"
+								class="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
 							>
 								{#each rep.reports as detail, idx (idx)}
 									<div
@@ -644,7 +644,7 @@
 								{/each}
 							</div>
 
-							<div class="flex flex-wrap justify-end gap-2 border-t-2 border-[var(--border)] pt-3">
+							<div class="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] pt-3">
 								<Button
 									variant="primary"
 									size="sm"
@@ -727,7 +727,7 @@
 					</Card>
 				{/if}
 
-				<Card elevated padding="none" class="divide-y-2 divide-[var(--border)] overflow-hidden">
+				<Card elevated padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
 					<div>
 						<button
 							type="button"
@@ -765,7 +765,7 @@
 						</button>
 
 						{#if expandedLiveSection === 'mode'}
-							<div class="border-t-2 border-[var(--border)] bg-[var(--surface)] p-5">
+							<div class="border-t border-[var(--border)] bg-[var(--surface)] p-5">
 								<form onsubmit={handleSaveLiveFeed} class="space-y-5">
 									<div class="space-y-2">
 										<p class="ui-label">Stream Mode</p>
@@ -797,7 +797,7 @@
 
 									{#if draftMode === 'range'}
 										<div
-											class="space-y-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--bg)] p-4"
+											class="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4"
 										>
 											<div class="flex flex-wrap items-center justify-between gap-2">
 												<p class="ui-label">Start Chapter</p>
@@ -838,7 +838,7 @@
 												</Field>
 											</div>
 
-											<div class="border-t-2 border-[var(--border)] pt-4">
+											<div class="border-t border-[var(--border)] pt-4">
 												<p class="ui-label mb-3">End Chapter</p>
 												<div class="grid gap-3 sm:grid-cols-2">
 													<Field id="live-end-book" label="Book">
@@ -889,7 +889,7 @@
 										<p class="ui-alert-success">{liveSuccess}</p>
 									{/if}
 
-									<div class="flex justify-end border-t-2 border-[var(--border)] pt-4">
+									<div class="flex justify-end border-t border-[var(--border)] pt-4">
 										<Button
 											type="submit"
 											variant="primary"
@@ -941,7 +941,7 @@
 						</button>
 
 						{#if expandedLiveSection === 'pacing'}
-							<div class="border-t-2 border-[var(--border)] bg-[var(--surface)] p-5">
+							<div class="border-t border-[var(--border)] bg-[var(--surface)] p-5">
 								<form onsubmit={handleSaveTiming} class="space-y-5">
 									<p class="text-xs font-semibold text-[var(--ink-secondary)]">
 										Controls how long verses without an accepted recording stay on screen in the
@@ -1010,7 +1010,7 @@
 										<p class="ui-alert-success">{timingSuccess}</p>
 									{/if}
 
-									<div class="flex justify-end border-t-2 border-[var(--border)] pt-4">
+									<div class="flex justify-end border-t border-[var(--border)] pt-4">
 										<Button type="submit" variant="primary" disabled={timingSaving}>
 											{timingSaving ? 'Updating...' : 'Apply Pacing'}
 										</Button>

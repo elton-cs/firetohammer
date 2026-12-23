@@ -18,7 +18,7 @@
 
 {#if total > limit}
 	<div
-		class="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--border)] pt-5"
+		class="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-5"
 	>
 		<Button
 			variant="subtle"

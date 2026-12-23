@@ -47,7 +47,7 @@
 </script>
 
 <span
-	class="inline-flex items-center justify-between gap-1.5 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--bg)] px-3 py-1.5 text-xs font-extrabold whitespace-nowrap text-[var(--ink)] sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm {label
+	class="inline-flex h-[42px] items-center justify-between gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-extrabold whitespace-nowrap text-[var(--ink)] sm:gap-2 sm:px-3.5 sm:text-sm {label
 		? ''
 		: 'min-w-0 sm:min-w-28'} {flip ? 'flex-row-reverse' : ''}"
 	title={defaultTitle}
@@ -55,7 +55,7 @@
 	<span class="sr-only">{defaultTitle}:</span>
 	{#if icon === 'listeners'}
 		<svg
-			class="h-4 w-4 shrink-0 text-[var(--sky)]"
+			class="h-[18px] w-[18px] shrink-0 text-[var(--sky)]"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
@@ -71,7 +71,7 @@
 		</svg>
 	{:else if icon === 'listens'}
 		<svg
-			class="h-4 w-4 shrink-0 text-[var(--sky)]"
+			class="h-[18px] w-[18px] shrink-0 text-[var(--sky)]"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"
@@ -86,7 +86,7 @@
 		</svg>
 	{:else if icon === 'my-flames' || icon === 'our-fires'}
 		<svg
-			class="h-4 w-4 shrink-0 text-[var(--fire)]"
+			class="h-[18px] w-[18px] shrink-0 text-[var(--fire)]"
 			viewBox="0 0 24 24"
 			fill="currentColor"
 			aria-hidden="true"
@@ -97,7 +97,7 @@
 		</svg>
 	{:else}
 		<svg
-			class="h-4 w-4 shrink-0 {isFire ? 'text-[var(--fire)]' : 'text-[var(--sky)]'}"
+			class="h-[18px] w-[18px] shrink-0 {isFire ? 'text-[var(--fire)]' : 'text-[var(--sky)]'}"
 			viewBox="0 0 24 24"
 			fill="none"
 			stroke="currentColor"

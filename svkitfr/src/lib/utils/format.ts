@@ -8,11 +8,9 @@ export function formatDurationMs(ms: number): string {
 }
 
 export function formatReaderLabel(reader: PublicUserProfile): string {
-	const parts: string[] = [];
-	parts.push(reader.name?.trim() || `Reader ${reader.id.slice(0, 6)}`);
-	if (reader.country) parts.push(reader.country);
-	if (reader.gender) parts.push(reader.gender);
-	return parts.join(' · ');
+	const name = reader.name?.trim() || `Reader ${reader.id.slice(0, 6)}`;
+	const base = reader.country ? `${name}, ${reader.country}` : name;
+	return reader.gender ? `${base} · ${reader.gender}` : base;
 }
 
 export function formatDateShort(iso: string): string {

@@ -145,11 +145,11 @@
 {:else}
 	<div class="space-y-8">
 		<header
-			class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[var(--border)] pb-6"
+			class="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border)] pb-6"
 		>
 			<div class="flex min-w-0 items-center gap-3">
 				<div
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--sky-lip)] bg-[var(--sky)] text-lg font-extrabold text-white"
+					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--sky)] text-lg font-extrabold text-white"
 					aria-hidden="true"
 				>
 					{authState.user.username[0].toUpperCase()}
@@ -230,7 +230,7 @@
 		</section>
 
 		{#if stats}
-			<section class="space-y-4 border-b-2 border-[var(--border)] pb-6">
+			<section class="space-y-4 border-b border-[var(--border)] pb-6">
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
 						<span class="ui-label">🔥 Fires Coverage</span>
@@ -275,7 +275,7 @@
 		{/if}
 
 		<section class="space-y-8">
-			<form onsubmit={saveProfile} class="space-y-3 border-b-2 border-[var(--border)] pb-8">
+			<form onsubmit={saveProfile} class="space-y-3 border-b border-[var(--border)] pb-8">
 				<div
 					class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-[1.5fr_1fr_1fr_auto] md:items-end"
 				>
@@ -404,7 +404,7 @@
 								<AudioPlayer src={rec.audio_url} durationMs={rec.duration_ms} compact />
 
 								<div
-									class="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border)] pt-3 text-xs"
+									class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3 text-xs"
 								>
 									<span class="font-bold text-[var(--ink-muted)] tabular-nums">
 										{rec.likes} likes · {rec.dislikes} dislikes

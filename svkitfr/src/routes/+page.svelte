@@ -24,7 +24,7 @@
 >
 	<div class="mx-auto flex w-full max-w-2xl flex-col items-center">
 		<div
-			class="animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-3xl border-2 border-b-4 border-[var(--fire-lip)] bg-[var(--fire)] text-white shadow-md"
+			class="animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--fire)] text-white"
 			aria-hidden="true"
 		>
 			<svg class="h-11 w-11" viewBox="0 0 24 24" fill="currentColor">
@@ -38,11 +38,7 @@
 			Fire to Hammer
 		</h1>
 
-		<Card
-			elevated
-			padding="lg"
-			class="mt-8 w-full border-l-4 border-l-[var(--fire)] !p-5 text-left sm:!p-7"
-		>
+		<Card elevated padding="lg" class="mt-8 w-full !p-5 text-left sm:!p-7">
 			<p class="text-base leading-relaxed font-bold text-[var(--ink)] sm:text-lg">
 				&ldquo;Does not my word burn like fire?&rdquo; says the LORD. &ldquo;Is it not like a mighty
 				hammer that smashes a rock to pieces?&rdquo;

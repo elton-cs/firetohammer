@@ -11,15 +11,17 @@
 
 :root {
 	color-scheme: light;
+	--radius-ui: 0.75rem;
 	--bg: #ffffff;
-	--surface: #f7f7f7;
-	--surface-hover: #efefef;
+	--surface: #ffffff;
+	--surface-hover: #f5f5f5;
 	--ink: #3c3c3c;
 	--ink-secondary: #585858;
 	--ink-muted: #777777;
-	--border: #e5e5e5;
-	--border-strong: #d4d4d4;
-	--border-ink: #3c3c3c;
+	--border: transparent;
+	--border-strong: transparent;
+	--border-ink: transparent;
+	--track: rgba(0, 0, 0, 0.08);
 	--inv-bg: #3c3c3c;
 	--inv-ink: #ffffff;
 	--inv-hover: #2b2b2b;
@@ -57,14 +59,15 @@
 [data-theme='dark'] {
 	color-scheme: dark;
 	--bg: #131f24;
-	--surface: #1b2b34;
-	--surface-hover: #233642;
+	--surface: #131f24;
+	--surface-hover: #1b2b34;
 	--ink: #f1f7f9;
 	--ink-secondary: #cbd9e0;
 	--ink-muted: #8fa3ad;
-	--border: #2b3e49;
-	--border-strong: #37464f;
-	--border-ink: #f1f7f9;
+	--border: transparent;
+	--border-strong: transparent;
+	--border-ink: transparent;
+	--track: rgba(255, 255, 255, 0.12);
 	--inv-bg: #f1f7f9;
 	--inv-ink: #131f24;
 	--inv-hover: #dce7ec;
@@ -143,30 +146,28 @@ select.ui-select::picker-icon {
 	}
 
 	.ui-card {
-		border: 2px solid var(--border);
-		border-radius: 1.25rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--bg);
 	}
 
 	.ui-card-3d {
-		border: 2px solid var(--border);
-		border-bottom-width: 4px;
-		border-radius: 1.25rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--bg);
 	}
 
 	.ui-card-modal {
-		border: 2px solid var(--border-strong);
-		border-bottom-width: 4px;
-		border-radius: 1.5rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--bg);
 	}
 
 	.ui-input {
 		width: 100%;
 		min-height: 2.625rem;
-		border: 2px solid var(--border-strong);
-		border-radius: 0.875rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--surface);
 		color: var(--ink);
 		padding: 0.55rem 0.9rem;
@@ -179,8 +180,7 @@ select.ui-select::picker-icon {
 	}
 
 	.ui-input:focus {
-		border-color: var(--fire);
-		background-color: var(--bg);
+		background-color: var(--surface-hover);
 	}
 
 	.ui-input:disabled {
@@ -197,8 +197,8 @@ select.ui-select::picker-icon {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;
-		border: 2px solid var(--border-strong);
-		border-radius: 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--surface);
 		padding: 0.25rem 0.75rem;
 		font-size: 0.75rem;
@@ -213,13 +213,13 @@ select.ui-select::picker-icon {
 	}
 
 	.ui-verse-pill:hover {
-		border-color: var(--fire);
+		background-color: var(--surface-hover);
 		color: var(--fire);
 	}
 
 	.ui-alert-error {
-		border: 2px solid var(--accent-rec);
-		border-radius: 0.875rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--accent-rec-soft);
 		padding: 0.625rem 0.875rem;
 		font-size: 0.75rem;
@@ -228,8 +228,8 @@ select.ui-select::picker-icon {
 	}
 
 	.ui-alert-success {
-		border: 2px solid var(--brand);
-		border-radius: 0.875rem;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-ui);
 		background-color: var(--brand-soft);
 		padding: 0.625rem 0.875rem;
 		font-size: 0.75rem;
@@ -246,42 +246,33 @@ select.ui-select::picker-icon {
 		height: 0.75rem;
 		width: 100%;
 		overflow: hidden;
-		border-radius: 9999px;
-		background-color: var(--border);
+		border: 0;
+		border-radius: var(--radius-ui);
+		background-color: var(--track);
 	}
 
 	.ui-progress-fill {
 		position: relative;
 		height: 100%;
-		border-radius: 9999px;
+		border-radius: var(--radius-ui);
 		background-color: var(--brand);
-		transition: width 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
-	}
-
-	.ui-progress-fill::after {
-		content: '';
-		position: absolute;
-		top: 2px;
-		left: 6px;
-		right: 6px;
-		height: 3px;
-		border-radius: 9999px;
-		background-color: rgba(255, 255, 255, 0.35);
+		transition: width 220ms ease;
 	}
 }
 
-/* Tactile 3D Duolingo-style push animation */
+/* Flat 2D press interaction */
 .duo-press {
 	transition:
 		transform 80ms ease,
-		border-bottom-width 80ms ease,
+		filter 120ms ease,
 		background-color 140ms ease,
 		border-color 140ms ease,
 		color 140ms ease;
 }
 
 .duo-press:not(:disabled):active {
-	transform: translateY(2px);
+	transform: scale(0.985);
+	filter: brightness(0.96);
 }
 
 @keyframes float-slow {
