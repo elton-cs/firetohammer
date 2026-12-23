@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { slide } from 'svelte/transition';
 	import { page } from '$app/state';
 	import {
 		createVerseStreamSource,
@@ -14,7 +15,7 @@
 	} from '#lib/api/index.ts';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
-	import { Button, Card, Modal, StatBadge } from '#lib/ui/index.ts';
+	import { Button, Modal, StatBadge } from '#lib/ui/index.ts';
 	import { formatDurationMs } from '#lib/utils/format.ts';
 
 	const MAX_DURATION_MS = 60_000;
@@ -58,6 +59,13 @@
 	const displayedBookName = $derived(pickerOpen ? draftBook.book : selectedBook.book);
 	const displayedChapter = $derived(pickerOpen ? draftChapter : selectedChapter);
 	const displayedVerseNumber = $derived(pickerOpen ? draftVerse : selectedVerse);
+	const isLongVerse = $derived(verseText.length > 220);
+	const verseTextClass = $derived.by(() => {
+		if (pickerOpen && isLongVerse) return 'text-sm leading-normal sm:text-base sm:leading-relaxed';
+		if (pickerOpen) return 'text-base leading-relaxed sm:text-xl';
+		if (isLongVerse) return 'text-base leading-relaxed sm:text-xl';
+		return 'ui-verse';
+	});
 
 	$effect(() => {
 		if (!pickerOpen) return;
@@ -516,15 +524,16 @@
 		};
 	});
 
-	const circleBtn =
-		'duo-press grid shrink-0 cursor-pointer place-items-center rounded-full border-2 border-b-4 transition-all disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2';
-	const filledCircle = `${circleBtn} h-12 w-12 border-[var(--brand-lip)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
-	const recordCircle = `${circleBtn} h-14 w-14 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105`;
-	const recordingCircle = `${circleBtn} h-14 w-14 border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white ring-4 ring-[var(--accent-rec-soft)] animate-pulse`;
-	const submittingCircle = `${filledCircle} animate-pulse`;
-	const outlineCircle = `${circleBtn} h-11 w-11 border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] hover:border-[var(--sky)] hover:bg-[var(--surface-hover)]`;
+	const pillBtn =
+		'duo-press flex h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-b-4 px-3 text-xs font-extrabold tracking-wide uppercase transition-all disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2 sm:px-5 sm:text-sm';
+	const recordBtn = `${pillBtn} border-[var(--accent-rec-lip)] bg-[var(--accent-rec)] text-white hover:brightness-105`;
+	const recordingBtn = `${recordBtn} ring-4 ring-[var(--accent-rec-soft)] animate-pulse`;
+	const submitBtn = `${pillBtn} border-[var(--brand-lip)] bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
+	const submittingBtn = `${submitBtn} animate-pulse`;
+	const actionBtn =
+		'duo-press grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center rounded-2xl border-2 border-b-4 border-[var(--border-strong)] bg-[var(--bg)] text-[var(--ink)] transition-all hover:border-[var(--sky)] hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 active:translate-y-[2px] active:border-b-2 sm:w-12';
 	const selectClass =
-		'appearance-none rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] py-2 text-sm font-bold text-[var(--ink)] uppercase outline-none focus:border-[var(--sky)] disabled:opacity-40';
+		'ui-input ui-select pr-10 font-bold uppercase focus:border-[var(--sky)]';
 </script>
 
 <svelte:head>
@@ -536,56 +545,66 @@
 
 <svelte:window onkeydown={onPickerKeydown} />
 
-<div class="flex h-[calc(100dvh-10rem)] min-h-0 flex-1 flex-col gap-2 md:h-[calc(100dvh-8.5rem)]">
+<div class="flex min-h-0 flex-1 flex-col gap-3">
+	<!-- Top Fixed Verse Reference -->
+	<div class="flex min-h-8 shrink-0 justify-center">
+		<button
+			type="button"
+			onclick={openVersePicker}
+			disabled={!ready || recState === 'recording'}
+			class="ui-verse-pill cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+			aria-haspopup="dialog"
+			aria-expanded={pickerOpen}
+			title="Change verse"
+		>
+			{displayedBookName}
+			{displayedChapter}:{displayedVerseNumber}
+		</button>
+	</div>
+
 	{#if justSubmitted}
 		<div
-			class="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-2 text-xs font-extrabold text-[var(--brand-lip)] sm:text-sm dark:text-[var(--brand)]"
+			class="flex shrink-0 flex-col gap-2 rounded-2xl border-2 border-[var(--brand)] bg-[var(--brand-soft)] px-4 py-2.5 text-xs font-extrabold text-[var(--brand-lip)] sm:flex-row sm:items-center sm:justify-between sm:text-sm dark:text-[var(--brand)]"
 		>
 			<span>🎉 Fire lit! Thank you for lending your voice to Scripture.</span>
-			<Button variant="primary" size="xs" onclick={jumpToRandomUnrecorded} disabled={randomizing}>
+			<Button
+				variant="primary"
+				size="xs"
+				onclick={jumpToRandomUnrecorded}
+				disabled={randomizing}
+				class="w-full sm:w-auto"
+			>
 				Next Unrecorded Verse →
 			</Button>
 		</div>
 	{/if}
 
-	<div class="flex min-h-0 flex-1 items-center justify-center py-1">
-		<Card elevated padding="md" class="max-h-full w-full overflow-y-auto text-center">
+	<div class="flex min-h-0 flex-1 items-center justify-center py-2">
+		<div class="max-h-full w-full overflow-y-auto px-1 py-2 text-center">
 			<button
 				type="button"
 				onclick={openVersePicker}
 				disabled={!ready || recState === 'recording'}
-				class="w-full cursor-pointer disabled:cursor-not-allowed"
+				class="block w-full cursor-pointer pb-1 disabled:cursor-not-allowed"
 				aria-haspopup="dialog"
 				aria-expanded={pickerOpen}
 				title="Change verse"
 			>
-				<span
-					class="mb-2.5 inline-flex items-center rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3 py-0.5 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase"
-				>
-					{displayedBookName}
-					{displayedChapter}:{displayedVerseNumber}
-				</span>
-				<span
-					class="block text-base leading-relaxed font-bold text-[var(--ink)] sm:text-xl md:text-2xl"
-				>
+				<span class="mx-auto block max-w-3xl font-bold text-[var(--ink)] {verseTextClass}">
 					{verseText}
 				</span>
 			</button>
-		</Card>
+		</div>
 	</div>
 
-	<div
-		class="grid shrink-0 transition-all duration-300 ease-out {pickerOpen
-			? 'grid-rows-[1fr] pt-2 opacity-100'
-			: 'grid-rows-[0fr] opacity-0'}"
-	>
-		<div class="min-h-0 overflow-hidden px-1" inert={!pickerOpen}>
+	{#if pickerOpen}
+		<div class="shrink-0 px-1 py-1" transition:slide={{ duration: 200 }}>
 			<div
 				role="dialog"
 				aria-label="Choose verse"
-				class="ui-card-modal relative mx-auto mb-2 w-full max-w-md p-4 sm:p-5"
+				class="ui-card-modal relative mx-auto w-full max-w-md p-3.5 sm:p-4"
 			>
-				<div class="mb-3 flex items-center justify-between border-b-2 border-[var(--border)] pb-2">
+				<div class="mb-2.5 flex items-center justify-between border-b-2 border-[var(--border)] pb-2">
 					<h2 class="text-xs font-extrabold tracking-wide uppercase sm:text-sm">Choose Verse</h2>
 					<Button
 						variant="subtle"
@@ -593,7 +612,7 @@
 						onclick={cancelVersePicker}
 						ariaLabel="Cancel"
 						title="Cancel"
-						class="h-7 w-7 !p-0"
+						class="h-8 !min-h-0 w-8 !p-0"
 					>
 						<svg
 							class="h-3.5 w-3.5"
@@ -609,7 +628,7 @@
 					</Button>
 				</div>
 
-				<div class="flex flex-col gap-3">
+				<div class="flex flex-col gap-2.5">
 					<label class="flex flex-col gap-1">
 						<span class="ui-label">Book</span>
 						<span class="relative block w-full">
@@ -625,7 +644,7 @@
 								{/each}
 							</select>
 							<svg
-								class="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
+								class="pointer-events-none absolute top-1/2 right-3.5 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
 								viewBox="0 0 16 16"
 								fill="none"
 								stroke="currentColor"
@@ -647,14 +666,14 @@
 									value={draftChapter}
 									onchange={onDraftChapterChange}
 									disabled={recState === 'recording'}
-									class="{selectClass} w-full text-center"
+									class="{selectClass} w-full pr-9 pl-3 text-center"
 								>
 									{#each draftChapterOptions as ch (ch)}
 										<option value={ch}>{ch}</option>
 									{/each}
 								</select>
 								<svg
-									class="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
+									class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
 									viewBox="0 0 16 16"
 									fill="none"
 									stroke="currentColor"
@@ -675,14 +694,14 @@
 									value={draftVerse}
 									onchange={onDraftVerseChange}
 									disabled={recState === 'recording'}
-									class="{selectClass} w-full text-center"
+									class="{selectClass} w-full pr-9 pl-3 text-center"
 								>
 									{#each draftVerseOptions as v (v)}
 										<option value={v}>{v}</option>
 									{/each}
 								</select>
 								<svg
-									class="pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
+									class="pointer-events-none absolute top-1/2 right-3 h-4 w-4 -translate-y-1/2 text-[var(--ink)]"
 									viewBox="0 0 16 16"
 									fill="none"
 									stroke="currentColor"
@@ -733,34 +752,56 @@
 				</div>
 			</div>
 		</div>
-	</div>
+	{/if}
 
-	<footer class="relative flex shrink-0 flex-col items-center pt-2 pb-5">
-		<div class="flex min-h-12 w-full items-center justify-between gap-3">
-			<StatBadge
-				icon="listeners"
-				value={userVerseStats ? userVerseStats.listen_count : null}
-				total={verseListenCount}
-				title="Listens"
-			/>
+	<footer
+		class="-mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+	>
+		{#if statusLine}
+			<p class="mb-3 text-center text-xs font-bold text-[var(--ink-muted)] tabular-nums sm:text-sm">
+				{statusLine}
+			</p>
+		{/if}
 
-			<div class="flex items-center gap-3">
+		<div class="grid min-h-12 w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
+			<div class="shrink-0">
+				<StatBadge
+					icon="listeners"
+					value={userVerseStats ? userVerseStats.listen_count : null}
+					total={verseListenCount}
+					title="Listens"
+				/>
+			</div>
+
+			<div class="flex min-w-0 items-center justify-center gap-1.5 sm:gap-2">
 				{#if recState !== 'recorded'}
 					<button
 						type="button"
 						onclick={toggleRecord}
-						class={recState === 'recording' ? recordingCircle : recordCircle}
+						class={recState === 'recording' ? recordingBtn : recordBtn}
 						aria-label={recState === 'recording' ? 'Stop recording' : 'Record'}
 						title={recState === 'recording' ? 'Stop recording' : 'Record'}
 					>
 						{#if recState === 'recording'}
-							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-								<rect x="6.5" y="6.5" width="11" height="11" rx="1.5" />
+							<svg
+								class="h-4 w-4 shrink-0"
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								aria-hidden="true"
+							>
+								<rect x="5.5" y="5.5" width="13" height="13" rx="2" />
 							</svg>
+							<span>Stop</span>
 						{:else}
-							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<svg
+								class="h-4 w-4 shrink-0"
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								aria-hidden="true"
+							>
 								<circle cx="12" cy="12" r="6" />
 							</svg>
+							<span>Record</span>
 						{/if}
 					</button>
 				{:else}
@@ -768,16 +809,16 @@
 						type="button"
 						onclick={rerecord}
 						disabled={!draftBlob || submitting}
-						class={outlineCircle}
+						class={actionBtn}
 						aria-label="Re-record"
 						title="Re-record"
 					>
 						<svg
-							class="h-5 w-5"
+							class="h-4 w-4 sm:h-5 sm:w-5"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
-							stroke-width="2"
+							stroke-width="2.25"
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							aria-hidden="true"
@@ -791,18 +832,23 @@
 						type="button"
 						onclick={togglePlay}
 						disabled={!draftBlob || submitting}
-						class={outlineCircle}
+						class={actionBtn}
 						aria-label={isPlaying ? 'Pause recording' : 'Play recording'}
 						title={isPlaying ? 'Pause' : 'Play'}
 					>
 						{#if isPlaying}
-							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<svg
+								class="h-4 w-4 sm:h-5 sm:w-5"
+								viewBox="0 0 24 24"
+								fill="currentColor"
+								aria-hidden="true"
+							>
 								<rect x="6" y="4" width="4" height="16" rx="1" />
 								<rect x="14" y="4" width="4" height="16" rx="1" />
 							</svg>
 						{:else}
 							<svg
-								class="h-5 w-5 translate-x-0.5"
+								class="h-4 w-4 translate-x-0.5 sm:h-5 sm:w-5"
 								viewBox="0 0 24 24"
 								fill="currentColor"
 								aria-hidden="true"
@@ -816,40 +862,37 @@
 						type="button"
 						onclick={requestSubmit}
 						disabled={!draftBlob || submitting}
-						class={submitting ? submittingCircle : filledCircle}
+						class={submitting ? submittingBtn : submitBtn}
 						aria-label={submitting ? 'Submitting' : 'Submit recording'}
 						title={submitting ? 'Submitting…' : 'Submit'}
 					>
 						<svg
-							class="h-5 w-5"
+							class="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
-							stroke-width="2.5"
+							stroke-width="2.75"
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							aria-hidden="true"
 						>
 							<path d="M20 6 9 17l-5-5" />
 						</svg>
+						<span class="hidden sm:inline">{submitting ? 'Submitting…' : 'Submit'}</span>
 					</button>
 				{/if}
 			</div>
 
-			<StatBadge
-				icon="our-fires"
-				value={userVerseStats ? userVerseStats.recording_count : null}
-				total={recordingsCount}
-				flip
-				title="Fires"
-			/>
+			<div class="shrink-0">
+				<StatBadge
+					icon="our-fires"
+					value={userVerseStats ? userVerseStats.recording_count : null}
+					total={recordingsCount}
+					flip
+					title="Fires"
+				/>
+			</div>
 		</div>
-
-		<p
-			class="pointer-events-none absolute inset-x-0 bottom-0 h-5 text-center text-sm text-[var(--ink-muted)]"
-		>
-			{statusLine}
-		</p>
 	</footer>
 
 	<audio
@@ -866,14 +909,12 @@
 		onClose={closeConfirmModal}
 		showClose={false}
 		ariaLabel="Confirm recording submission"
+		title="Confirm Recording?"
 	>
-		{#snippet headerLeft()}
-			<h2 class="text-base font-bold tracking-wide uppercase">Confirm Recording?</h2>
-		{/snippet}
 		<div class="space-y-4">
-			<p class="text-base text-[var(--ink)]">
+			<p class="text-sm font-semibold text-[var(--ink)] sm:text-base">
 				Submit your recording of
-				<span class="font-bold uppercase">
+				<span class="font-extrabold uppercase">
 					{selectedBook.book}
 					{selectedChapter}:{selectedVerse}
 				</span>
@@ -881,13 +922,13 @@
 			</p>
 
 			<blockquote
-				class="space-y-1.5 border-l-2 border-[var(--accent-rec)] pl-3 text-base font-bold text-[var(--accent-rec)]"
+				class="space-y-1.5 rounded-r-xl border-l-4 border-[var(--accent-rec)] bg-[var(--accent-rec-soft)] py-3 pr-3 pl-3.5 text-sm font-bold text-[var(--accent-rec)] sm:text-base"
 			>
 				<p class="italic">
 					&ldquo;And I tell you this, you must give an account on judgment day for every idle word
 					you speak.&rdquo;
 				</p>
-				<footer class="text-sm font-bold text-[var(--accent-rec)] not-italic">
+				<footer class="text-xs font-extrabold text-[var(--accent-rec)] not-italic sm:text-sm">
 					&mdash; Matthew 12:36 (NLT)
 				</footer>
 			</blockquote>
@@ -898,7 +939,7 @@
 					size="md"
 					onclick={closeConfirmModal}
 					disabled={submitting}
-					class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
+					class="flex-1 uppercase"
 				>
 					Back
 				</Button>
@@ -907,7 +948,7 @@
 					size="md"
 					onclick={submit}
 					disabled={submitting}
-					class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
+					class="flex-1 uppercase"
 				>
 					{submitting ? 'Submitting…' : 'Confirm'}
 				</Button>

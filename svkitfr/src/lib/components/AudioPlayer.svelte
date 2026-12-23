@@ -110,18 +110,18 @@
 		type="button"
 		onclick={handleSeek}
 		aria-label="Seek audio"
-		class="group relative flex h-6 flex-1 cursor-pointer items-center"
+		class="group relative flex h-8 flex-1 cursor-pointer items-center"
 	>
 		<span class="ui-progress-track">
 			<span class="ui-progress-fill block" style:width="{progressPct}%"></span>
 		</span>
 	</button>
 
-	<span class="text-xs font-medium text-[var(--ink-muted)]">
+	<span class="shrink-0 text-xs font-bold whitespace-nowrap text-[var(--ink-muted)] tabular-nums">
 		{formatDurationMs(currentMs)} / {formatDurationMs(totalMs)}
 	</span>
 </div>
 
 {#if errorMsg}
-	<p class="mt-1 text-xs text-[var(--ink-muted)]">{errorMsg}</p>
+	<p class="mt-1 text-xs font-bold text-[var(--accent-rec)]">{errorMsg}</p>
 {/if}

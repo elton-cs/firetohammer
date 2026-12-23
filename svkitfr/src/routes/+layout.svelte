@@ -32,6 +32,9 @@
 	}
 
 	const isLanding = $derived(page.url.pathname === '/');
+	const isViewportLocked = $derived(
+		page.url.pathname === '/live' || page.url.pathname === '/record'
+	);
 
 	const navItems = $derived.by((): SegmentedItem[] => {
 		const items: SegmentedItem[] = [
@@ -60,10 +63,14 @@
 {#if isLanding}
 	{@render children()}
 {:else}
-	<div class="flex min-h-screen flex-col bg-[var(--bg)] text-[var(--ink)]">
-		<header class="sticky top-0 z-40 border-b-2 border-[var(--border)] bg-[var(--bg)]">
+	<div
+		class="flex flex-col bg-[var(--bg)] text-[var(--ink)] {isViewportLocked
+			? 'h-dvh overflow-hidden'
+			: 'min-h-dvh'}"
+	>
+		<header class="sticky top-0 z-40 shrink-0 border-b-2 border-[var(--border)] bg-[var(--bg)]">
 			<div
-				class="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3 px-4 py-3 sm:px-6 md:grid-cols-[1fr_auto_1fr]"
+				class="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 sm:py-3 md:grid-cols-[1fr_auto_1fr]"
 			>
 				<div class="flex items-center gap-2.5 justify-self-start">
 					<a
@@ -71,7 +78,7 @@
 						class="group flex items-center gap-2.5 text-base font-extrabold tracking-wide uppercase"
 					>
 						<span
-							class="flex h-9 w-9 items-center justify-center rounded-xl border-2 border-[var(--fire-lip)] bg-[var(--fire)] text-white shadow-sm transition-transform group-hover:scale-105"
+							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 border-[var(--fire-lip)] bg-[var(--fire)] text-white shadow-sm transition-transform group-hover:scale-105"
 							aria-hidden="true"
 						>
 							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
@@ -87,14 +94,14 @@
 				<div class="flex items-center gap-2 justify-self-end md:order-3">
 					<Button
 						variant="subtle"
-						size="md"
+						size="sm"
 						onclick={() => themeState.toggle()}
 						ariaLabel={themeState.dark ? 'Switch to light theme' : 'Switch to dark theme'}
-						class="h-[38px] w-[38px] rounded-xl !p-0 sm:h-[42px] sm:w-[42px]"
+						class="h-10 !min-h-0 w-10 rounded-xl !p-0"
 					>
 						{#if themeState.dark}
 							<svg
-								class="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+								class="h-[18px] w-[18px]"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -107,7 +114,7 @@
 							</svg>
 						{:else}
 							<svg
-								class="h-4 w-4 sm:h-[18px] sm:w-[18px]"
+								class="h-[18px] w-[18px]"
 								viewBox="0 0 24 24"
 								fill="none"
 								stroke="currentColor"
@@ -134,19 +141,19 @@
 					{:else if authState.user}
 						<Button
 							variant="outline"
-							size="md"
+							size="sm"
 							active={isActive('/profile')}
 							href={resolve('/profile')}
-							class="h-[38px] rounded-xl !px-3.5 !py-0 text-xs sm:h-[42px] sm:text-sm"
+							class="h-10 !min-h-0 max-w-[140px] rounded-xl px-3.5 text-xs sm:max-w-none sm:text-sm"
 						>
-							@{authState.user.username}
+							<span class="truncate">@{authState.user.username}</span>
 						</Button>
 					{:else}
 						<Button
 							variant="fire"
-							size="md"
+							size="sm"
 							onclick={() => authState.openModal('login')}
-							class="h-[38px] rounded-xl !px-4 !py-0 text-xs sm:h-[42px] sm:text-sm"
+							class="h-10 !min-h-0 rounded-xl px-4 text-xs sm:text-sm"
 						>
 							Login
 						</Button>
@@ -162,7 +169,11 @@
 			</div>
 		</header>
 
-		<main class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+		<main
+			class="mx-auto flex w-full max-w-5xl flex-1 flex-col px-4 sm:px-6 {isViewportLocked
+				? 'min-h-0 overflow-hidden pt-5 pb-0 sm:pt-8 sm:pb-0'
+				: 'py-5 sm:py-8'}"
+		>
 			{@render children()}
 		</main>
 	</div>

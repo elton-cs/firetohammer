@@ -21,8 +21,8 @@
 
 	const segmentBase = $derived(
 		size === 'sm'
-			? 'rounded-xl px-3 py-1.5 text-center text-xs transition-all whitespace-nowrap'
-			: 'rounded-xl px-3.5 py-2 text-center text-xs sm:text-sm transition-all whitespace-nowrap'
+			? 'min-w-0 rounded-xl px-2 py-1.5 text-center text-[11px] sm:px-3 sm:text-xs transition-all whitespace-nowrap'
+			: 'min-w-0 rounded-xl px-2 py-2 text-center text-[11px] sm:px-3.5 sm:text-sm transition-all whitespace-nowrap'
 	);
 	const activeClass = $derived(
 		`${segmentBase} border-2 border-[var(--fire)] bg-[var(--fire-soft)] font-extrabold text-[var(--fire-lip)] dark:text-[var(--fire)]`

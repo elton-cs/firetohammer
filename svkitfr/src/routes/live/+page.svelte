@@ -10,7 +10,7 @@
 	} from '#lib/api/index.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
-	import { Button, Card, StatBadge } from '#lib/ui/index.ts';
+	import { Button, StatBadge } from '#lib/ui/index.ts';
 
 	let current = $state<StreamVersePayload | null>(null);
 	let streamError = $state<string | null>(null);
@@ -79,6 +79,7 @@
 	const recordLabel = $derived(
 		hasRecording ? 'FAN THIS FLAME (+25 XP)' : 'LIGHT THIS FIRE (+35 XP)'
 	);
+	const recordLabelCompact = $derived(hasRecording ? 'FAN FLAME' : 'LIGHT FIRE');
 	const listenersCount = $derived(statsState.stats?.online_users ?? null);
 	const readerSubtitle = $derived.by(() => {
 		const reader = current?.recording?.reader;
@@ -100,6 +101,7 @@
 		return Math.min(100, Math.max(0, (audioCurrentSec / total) * 100));
 	});
 	const progressPct = $derived(current?.recording ? audioProgressPct : unrecordedProgressPct);
+	const isLongVerse = $derived((current?.text.length ?? 0) > 220);
 
 	$effect(() => {
 		const verse = current;
@@ -321,26 +323,31 @@
 	}}
 ></audio>
 
-<div class="flex flex-1 flex-col gap-5">
-	<!-- Center Stage -->
-	<div class="flex flex-1 items-center justify-center py-2">
-		<Card elevated padding="lg" class="w-full max-w-3xl text-center">
-			{#if current}
-				<div class="mb-5 flex justify-center">
-					<a
-						href={resolve('/read/[book]/[chapter]', {
-							book: current.book,
-							chapter: String(current.chapter)
-						})}
-						class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--fire)] hover:text-[var(--fire)]"
-					>
-						{current.book}
-						{current.chapter}:{current.verse}
-					</a>
-				</div>
-			{/if}
+<div class="flex min-h-0 flex-1 flex-col gap-3">
+	<!-- Top Fixed Verse Reference -->
+	<div class="flex min-h-8 shrink-0 justify-center">
+		{#if current}
+			<a
+				href={resolve('/read/[book]/[chapter]', {
+					book: current.book,
+					chapter: String(current.chapter)
+				})}
+				class="ui-verse-pill"
+			>
+				{current.book}
+				{current.chapter}:{current.verse}
+			</a>
+		{/if}
+	</div>
 
-			<p class="ui-verse mx-auto max-w-2xl">
+	<!-- Center Stage -->
+	<div class="flex min-h-0 flex-1 items-center justify-center py-2">
+		<div class="max-h-full w-full overflow-y-auto px-1 py-2 text-center">
+			<p
+				class="mx-auto max-w-3xl font-bold text-[var(--ink)] {isLongVerse
+					? 'text-base leading-relaxed sm:text-xl'
+					: 'ui-verse'}"
+			>
 				{#if current}
 					{#if activeWordIndex !== null}
 						{#each verseTokens as token, i (i)}
@@ -369,35 +376,15 @@
 					</Button>
 				</div>
 			{/if}
-
-			{#if current && current.recording && readerSubtitle}
-				<div class="mt-6 flex justify-center">
-					<a
-						href={resolve('/users/[id]', { id: current.recording.reader.id })}
-						class="inline-flex items-center gap-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-bold text-[var(--ink-secondary)] transition-colors hover:border-[var(--sky)] hover:text-[var(--ink)]"
-					>
-						<span class="flex h-4 items-end gap-0.5" aria-hidden="true">
-							<span class="animate-eq-1 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-							<span class="animate-eq-2 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-							<span class="animate-eq-3 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-							<span class="animate-eq-4 h-full w-1 rounded-full bg-[var(--brand)]"></span>
-						</span>
-						<span
-							class="flex h-6 w-6 items-center justify-center rounded-full bg-[var(--sky)] text-[11px] font-extrabold text-white"
-						>
-							{readerInitial}
-						</span>
-						<span>Read by <strong class="text-[var(--ink)]">{readerSubtitle}</strong></span>
-					</a>
-				</div>
-			{/if}
-		</Card>
+		</div>
 	</div>
 
 	<!-- Bottom Progress & Record CTA -->
-	<footer class="relative flex flex-col items-center pt-2 pb-4">
-		<!-- Sound Toggle -->
-		<div class="mb-3 flex w-full items-center justify-start">
+	<footer
+		class="-mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+	>
+		<!-- Sound Toggle & Reader Info -->
+		<div class="mb-3 flex w-full items-center gap-2 sm:gap-3">
 			<Button
 				circle
 				variant={audioEnabled ? 'outline' : 'subtle'}
@@ -443,6 +430,28 @@
 					</svg>
 				{/if}
 			</Button>
+
+			{#if current && current.recording && readerSubtitle}
+				<a
+					href={resolve('/users/[id]', { id: current.recording.reader.id })}
+					class="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--surface)] px-4 text-left text-xs font-bold text-[var(--ink-secondary)] transition-colors hover:border-[var(--sky)] hover:text-[var(--ink)] sm:text-sm"
+				>
+					<span class="flex h-4 shrink-0 items-end gap-0.5" aria-hidden="true">
+						<span class="animate-eq-1 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+						<span class="animate-eq-2 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+						<span class="animate-eq-3 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+						<span class="animate-eq-4 h-full w-1 rounded-full bg-[var(--brand)]"></span>
+					</span>
+					<span
+						class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--sky)] text-[11px] font-extrabold text-white"
+					>
+						{readerInitial}
+					</span>
+					<span class="min-w-0 truncate">
+						Read by <strong class="text-[var(--ink)]">{readerSubtitle}</strong>
+					</span>
+				</a>
+			{/if}
 		</div>
 
 		{#if current}
@@ -463,8 +472,10 @@
 			</div>
 		{/if}
 
-		<div class="flex min-h-12 w-full flex-wrap items-center justify-between gap-3">
-			<StatBadge icon="listeners" value={listenersCount} />
+		<div class="grid min-h-12 w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
+			<div class="shrink-0">
+				<StatBadge icon="listeners" value={listenersCount} />
+			</div>
 
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<Button
@@ -472,14 +483,17 @@
 				size="md"
 				href={recordHref}
 				ariaLabel={hasRecording ? 'Fan this flame' : 'Light this fire'}
-				class="flex-1 sm:flex-initial"
+				class="w-full min-w-0 !shrink px-3 text-xs whitespace-nowrap sm:px-5 sm:text-sm"
 			>
 				{hasRecording ? '✨' : '🔥'}
-				{recordLabel}
+				<span class="sm:hidden">{recordLabelCompact}</span>
+				<span class="hidden sm:inline">{recordLabel}</span>
 			</Button>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 
-			<StatBadge icon="our-fires" value={verseRecordingCount} flip />
+			<div class="shrink-0">
+				<StatBadge icon="our-fires" value={verseRecordingCount} flip />
+			</div>
 		</div>
 	</footer>
 </div>

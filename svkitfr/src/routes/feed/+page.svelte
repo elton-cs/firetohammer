@@ -76,7 +76,7 @@
 	}
 </script>
 
-<div class="space-y-6 pb-20">
+<div class="space-y-6 pb-24">
 	{#if loading}
 		<EmptyState variant="muted" message="Loading community recordings..." />
 	{:else if errorMsg}
@@ -93,7 +93,7 @@
 								book: item.book,
 								chapter: String(item.chapter)
 							})}
-							class="inline-flex items-center gap-1.5 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs font-extrabold tracking-wide text-[var(--ink)] uppercase transition-colors hover:border-[var(--fire)] hover:text-[var(--fire)]"
+							class="ui-verse-pill"
 						>
 							📖 {item.book}
 							{item.chapter}:{item.verse}
@@ -110,14 +110,16 @@
 					<div
 						class="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border)] pt-3"
 					>
-						<div class="flex items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]">
+						<div
+							class="flex min-w-0 flex-1 items-center gap-2 text-xs font-semibold text-[var(--ink-secondary)]"
+						>
 							<span
-								class="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--sky)] text-xs font-extrabold text-white"
+								class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sky)] text-xs font-extrabold text-white"
 								aria-hidden="true"
 							>
 								{(item.reader.name?.trim()?.[0] ?? 'R').toUpperCase()}
 							</span>
-							<span>
+							<span class="min-w-0 break-words">
 								Read by
 								<a
 									href={resolve('/users/[id]', { id: item.reader.id })}
@@ -145,7 +147,9 @@
 	{/if}
 </div>
 
-<div class="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
+<div
+	class="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4"
+>
 	<SegmentedNav
 		items={[
 			{ id: 'newest', label: 'NEWEST' },

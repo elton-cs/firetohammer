@@ -37,13 +37,13 @@
 	}: Props = $props();
 
 	const base =
-		'duo-press inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border-2 border-b-4 font-extrabold tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0 active:border-b-2';
+		'duo-press inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border-2 border-b-4 text-center font-extrabold tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 disabled:active:translate-y-0 active:border-b-2';
 
 	const sizeMap: Record<Size, string> = {
-		xs: 'rounded-xl px-3 py-1.5 text-xs',
-		sm: 'rounded-xl px-4 py-2 text-xs',
-		md: 'rounded-2xl px-5 py-2.5 text-sm',
-		lg: 'rounded-2xl px-8 py-3.5 text-base'
+		xs: 'min-h-8 rounded-xl px-3 py-1 text-xs',
+		sm: 'min-h-9 rounded-xl px-4 py-1.5 text-xs',
+		md: 'min-h-[42px] rounded-2xl px-5 py-2 text-sm',
+		lg: 'min-h-13 rounded-2xl px-8 py-3 text-base'
 	};
 
 	const circleSizeMap: Record<Size, string> = {

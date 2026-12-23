@@ -17,18 +17,21 @@
 </script>
 
 {#if total > limit}
-	<div class="flex items-center justify-between border-t border-[var(--border)] pt-5">
+	<div
+		class="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[var(--border)] pt-5"
+	>
 		<Button
 			variant="subtle"
 			size="sm"
 			disabled={!hasPrev}
 			onclick={() => onPageChange(Math.max(0, offset - limit))}
 		>
-			← Previous
+			← <span class="sm:hidden">Prev</span><span class="hidden sm:inline">Previous</span>
 		</Button>
 
-		<span class="ui-label">
-			Page {currentPage} of {totalPages} · {total} total
+		<span class="ui-label tabular-nums">
+			<span class="sm:hidden">{currentPage} / {totalPages}</span>
+			<span class="hidden sm:inline">Page {currentPage} of {totalPages} · {total} total</span>
 		</span>
 
 		<Button

@@ -42,7 +42,7 @@
 
 <Modal open={Boolean(recordingId)} {onClose} ariaLabel="Report recording" title="Report Recording">
 	{#if done}
-		<p class="mb-5 text-sm text-[var(--ink-secondary)]">
+		<p class="mb-5 text-sm font-semibold text-[var(--ink-secondary)]">
 			Report submitted. Thank you for helping keep recordings accurate.
 		</p>
 		<Button variant="primary" onclick={onClose} class="w-full">Done</Button>
@@ -59,12 +59,12 @@
 			</Field>
 
 			{#if errorMsg}
-				<p class="rounded-lg border border-[var(--border-ink)] px-3 py-2 text-xs">{errorMsg}</p>
+				<p class="ui-alert-error" role="alert">{errorMsg}</p>
 			{/if}
 
-			<div class="flex justify-end gap-2">
-				<Button variant="subtle" size="md" onclick={onClose}>Cancel</Button>
-				<Button type="submit" variant="primary" size="md" disabled={busy}>
+			<div class="flex gap-3 pt-1">
+				<Button variant="subtle" size="md" onclick={onClose} class="flex-1">Cancel</Button>
+				<Button type="submit" variant="primary" size="md" disabled={busy} class="flex-1">
 					{busy ? 'Submitting...' : 'Submit Report'}
 				</Button>
 			</div>

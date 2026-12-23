@@ -23,23 +23,44 @@
 		headerLeft = undefined,
 		children
 	}: Props = $props();
+	function handleKeydown(e: KeyboardEvent) {
+		if (open && e.key === 'Escape') {
+			e.preventDefault();
+			onClose();
+		}
+	}
+
+	function handleBackdropClick(e: MouseEvent) {
+		if (e.target === e.currentTarget) {
+			onClose();
+		}
+	}
 </script>
 
+<svelte:window onkeydown={handleKeydown} />
+
 {#if open}
+	<!-- svelte-ignore a11y_click_events_have_key_events -->
 	<div
-		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+		class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
 		role="dialog"
 		aria-modal="true"
 		aria-label={ariaLabel}
+		tabindex="-1"
+		onclick={handleBackdropClick}
 	>
-		<div class="ui-card-modal w-full {maxWidth === 'sm' ? 'max-w-sm' : 'max-w-md'} p-6">
+		<div
+			class="ui-card-modal max-h-[90dvh] w-full overflow-y-auto {maxWidth === 'sm'
+				? 'max-w-sm'
+				: 'max-w-md'} p-5 sm:p-6"
+		>
 			<div
-				class="mb-5 flex items-center justify-between gap-3 border-b border-[var(--border)] pb-3"
+				class="mb-5 flex items-center justify-between gap-3 border-b-2 border-[var(--border)] pb-3"
 			>
 				{#if headerLeft}
 					{@render headerLeft()}
 				{:else if title}
-					<h2 class="text-sm font-bold tracking-wide uppercase">{title}</h2>
+					<h2 class="text-sm font-extrabold tracking-wide uppercase sm:text-base">{title}</h2>
 				{:else}
 					<span></span>
 				{/if}
@@ -50,14 +71,14 @@
 						size="xs"
 						onclick={onClose}
 						ariaLabel="Close dialog"
-						class="h-7 w-7 !p-0"
+						class="h-9 !min-h-0 w-9 !p-0"
 					>
 						<svg
 							class="h-4 w-4"
 							viewBox="0 0 24 24"
 							fill="none"
 							stroke="currentColor"
-							stroke-width="2"
+							stroke-width="2.5"
 							stroke-linecap="round"
 							stroke-linejoin="round"
 							aria-hidden="true"

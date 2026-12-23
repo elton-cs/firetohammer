@@ -122,26 +122,28 @@
 				/>
 			</Field>
 
-			<Field id="auth-gender" label="Gender">
-				<select id="auth-gender" bind:value={gender} required class="ui-input">
-					<option value="">-</option>
-					<option value="male">Male</option>
-					<option value="female">Female</option>
-				</select>
-			</Field>
+			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<Field id="auth-gender" label="Gender">
+					<select id="auth-gender" bind:value={gender} required class="ui-input">
+						<option value="">-</option>
+						<option value="male">Male</option>
+						<option value="female">Female</option>
+					</select>
+				</Field>
 
-			<Field id="auth-country" label="Country">
-				<select id="auth-country" bind:value={country} required class="ui-input">
-					<option value="">-</option>
-					{#each COUNTRIES as item (item)}
-						<option value={item}>{item}</option>
-					{/each}
-				</select>
-			</Field>
+				<Field id="auth-country" label="Country">
+					<select id="auth-country" bind:value={country} required class="ui-input">
+						<option value="">-</option>
+						{#each COUNTRIES as item (item)}
+							<option value={item}>{item}</option>
+						{/each}
+					</select>
+				</Field>
+			</div>
 		{/if}
 
 		{#if errorMsg}
-			<p class="rounded-lg border border-[var(--border-ink)] px-3 py-2 text-xs">
+			<p class="ui-alert-error" role="alert">
 				{errorMsg}
 			</p>
 		{/if}

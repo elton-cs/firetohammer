@@ -12,7 +12,7 @@
 
 {#if gamificationState.toasts.length > 0}
 	<div
-		class="pointer-events-none fixed top-20 right-4 z-50 flex flex-col items-end gap-2 sm:right-6"
+		class="pointer-events-none fixed top-28 right-4 z-50 flex flex-col items-end gap-2 sm:right-6 md:top-20"
 		aria-live="polite"
 	>
 		{#each gamificationState.toasts as toast (toast.id)}

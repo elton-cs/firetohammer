@@ -165,10 +165,10 @@
 	}
 </script>
 
-<Card padding="md" class="space-y-4">
-	<div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-		<span class="ui-label font-bold text-[var(--ink)]">Audio Recorder (WebM)</span>
-		<span class="text-xs text-[var(--ink-muted)]">
+<Card elevated padding="md" class="space-y-4">
+	<div class="flex items-center justify-between gap-2 border-b-2 border-[var(--border)] pb-3">
+		<span class="ui-label text-[var(--ink)]">Audio Recorder (WebM)</span>
+		<span class="shrink-0 text-xs font-bold whitespace-nowrap text-[var(--ink-muted)] tabular-nums">
 			{formatDurationMs(elapsedMs)} / 01:00 max
 		</span>
 	</div>
@@ -187,15 +187,17 @@
 			</Button>
 		{:else}
 			<Button variant="danger" size="md" onclick={stopRecording}>Stop Recording</Button>
-			<span class="text-xs font-medium text-[var(--ink-muted)]">Recording...</span>
+			<span class="text-xs font-bold text-[var(--accent-rec)]">Recording...</span>
 		{/if}
 	</div>
 
 	{#if previewUrl && audioBlob}
-		<div class="space-y-3 border-t border-[var(--border)] pt-4">
+		<div class="space-y-3 border-t-2 border-[var(--border)] pt-4">
 			<div class="flex items-center justify-between">
 				<span class="ui-label">Preview</span>
-				<span class="text-xs text-[var(--ink-muted)]">{(audioBlob.size / 1024).toFixed(1)} KB</span>
+				<span class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
+					{(audioBlob.size / 1024).toFixed(1)} KB
+				</span>
 			</div>
 			<audio src={previewUrl} controls class="w-full"></audio>
 			<Button variant="primary" size="md" disabled={uploading} onclick={submit} class="w-full">
@@ -205,12 +207,10 @@
 	{/if}
 
 	{#if errorMsg}
-		<p class="rounded-lg border border-[var(--border-ink)] p-3 text-xs">{errorMsg}</p>
+		<p class="ui-alert-error" role="alert">{errorMsg}</p>
 	{/if}
 
 	{#if successMsg}
-		<p class="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 text-xs">
-			{successMsg}
-		</p>
+		<p class="ui-alert-success">{successMsg}</p>
 	{/if}
 </Card>

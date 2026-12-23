@@ -391,9 +391,9 @@
 {#if authState.loading}
 	<EmptyState variant="muted" message="Checking permissions..." />
 {:else if authState.user?.role !== 'admin'}
-	<Card padding="lg" class="mx-auto max-w-md space-y-3 text-center">
-		<h1 class="text-lg font-bold tracking-wide uppercase">Admin Access Required</h1>
-		<p class="text-xs text-[var(--ink-secondary)]">
+	<Card elevated padding="lg" class="mx-auto max-w-md space-y-4 text-center">
+		<h1 class="text-lg font-extrabold tracking-wide uppercase">Admin Access Required</h1>
+		<p class="text-sm font-semibold text-[var(--ink-secondary)]">
 			You must be signed in as an administrator to review recordings and reports.
 		</p>
 		{#if !authState.user}
@@ -416,12 +416,17 @@
 					activeId={activeTab}
 					onSelect={(id) => (activeTab = id as 'recordings' | 'reports' | 'live')}
 					ariaLabel="Moderation sections"
+					class="w-full sm:w-auto"
 				/>
 			{/snippet}
 		</PageHeader>
 
 		{#if activeTab === 'recordings'}
-			<Card padding="sm" class="grid gap-3 bg-[var(--surface)] sm:grid-cols-5">
+			<Card
+				elevated
+				padding="sm"
+				class="grid grid-cols-2 gap-3 bg-[var(--surface)] sm:grid-cols-3 lg:grid-cols-5"
+			>
 				<Field id="adm-status" label="Status">
 					<select
 						id="adm-status"
@@ -491,34 +496,33 @@
 			{:else}
 				<div class="space-y-4">
 					{#each recordings as item (item.id)}
-						<Card padding="md" class="space-y-3">
+						<Card elevated padding="md" class="space-y-3">
 							<div class="flex flex-wrap items-center justify-between gap-2">
-								<div class="flex items-center gap-2">
+								<div class="flex flex-wrap items-center gap-2">
 									<a
 										href={resolve('/read/[book]/[chapter]', {
 											book: item.book,
 											chapter: String(item.chapter)
 										})}
-										class="ui-label font-bold text-[var(--ink)] hover:underline"
+										class="ui-verse-pill"
 									>
-										{item.book}
+										📖 {item.book}
 										{item.chapter}:{item.verse}
 									</a>
 									<Badge
-										variant={item.status === 'pending' ? 'outline' : 'solid'}
-										class={item.status === 'accepted'
-											? '!border-green-600 !bg-green-600 !text-white'
+										variant={item.status === 'accepted'
+											? 'brand'
 											: item.status === 'rejected'
-												? '!border-[var(--accent-rec)] !bg-[var(--accent-rec)] !text-white'
-												: ''}
+												? 'danger'
+												: 'gold'}
 									>
 										{item.status}
 									</Badge>
 								</div>
-								<div class="flex items-center gap-3 text-xs text-[var(--ink-muted)]">
+								<div class="flex items-center gap-3 text-xs font-bold text-[var(--ink-muted)]">
 									<a
 										href={resolve('/users/[id]', { id: item.user_id })}
-										class="underline-offset-2 hover:text-[var(--ink)] hover:underline"
+										class="underline-offset-2 hover:text-[var(--sky)] hover:underline"
 									>
 										User {item.user_id.slice(0, 8)}
 									</a>
@@ -526,14 +530,14 @@
 								</div>
 							</div>
 
-							<p class="text-base leading-relaxed font-medium">“{item.text}”</p>
+							<p class="text-base leading-relaxed font-bold">“{item.text}”</p>
 
 							<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
 
 							<div
-								class="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-3"
+								class="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border)] pt-3"
 							>
-								<span class="text-xs text-[var(--ink-secondary)]">
+								<span class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
 									{item.likes} likes · {item.dislikes} dislikes · {item.reports} reports
 								</span>
 
@@ -541,40 +545,40 @@
 									{#if item.status !== 'accepted'}
 										<Button
 											variant="primary"
-											size="md"
+											size="sm"
 											disabled={actionBusyId === item.id}
 											onclick={() => handleAccept(item.id)}
-											class="h-[38px] rounded-xl !px-4 !py-0 text-xs uppercase sm:h-[42px] sm:text-sm"
+											class="uppercase"
 										>
-											ACCEPT
+											Accept
 										</Button>
 									{/if}
 									{#if item.status !== 'rejected'}
 										<Button
 											variant="outline"
-											size="md"
+											size="sm"
 											disabled={actionBusyId === item.id}
 											onclick={() => {
 												rejectingId = item.id;
 												rejectReason = '';
 											}}
-											class="h-[38px] rounded-xl !px-4 !py-0 text-xs uppercase sm:h-[42px] sm:text-sm"
+											class="uppercase"
 										>
-											REJECT
+											Reject
 										</Button>
 									{/if}
 									<Button
-										variant="outline"
-										size="md"
+										variant="danger"
+										size="sm"
 										disabled={actionBusyId === item.id}
 										onclick={() =>
 											(deletingTarget = {
 												id: item.id,
 												label: `${item.book} ${item.chapter}:${item.verse}`
 											})}
-										class="h-[38px] rounded-xl !px-4 !py-0 text-xs !text-[var(--accent-rec)] uppercase sm:h-[42px] sm:text-sm"
+										class="uppercase"
 									>
-										DELETE
+										Delete
 									</Button>
 								</div>
 							</div>
@@ -599,77 +603,79 @@
 			{:else}
 				<div class="space-y-4">
 					{#each reports as rep (rep.recording_id)}
-						<Card padding="md" class="space-y-3">
+						<Card elevated padding="md" class="space-y-3">
 							<div class="flex flex-wrap items-center justify-between gap-2">
 								<a
 									href={resolve('/read/[book]/[chapter]', {
 										book: rep.book,
 										chapter: String(rep.chapter)
 									})}
-									class="ui-label font-bold text-[var(--ink)] hover:underline"
+									class="ui-verse-pill"
 								>
-									{rep.book}
+									📖 {rep.book}
 									{rep.chapter}:{rep.verse}
 								</a>
-								<Badge variant="solid">{rep.reports.length} reports</Badge>
+								<Badge variant="danger">{rep.reports.length} reports</Badge>
 							</div>
 
-							<p class="text-base leading-relaxed font-medium">“{rep.text}”</p>
+							<p class="text-base leading-relaxed font-bold">“{rep.text}”</p>
 
 							<AudioPlayer src={rep.audio_url} compact />
 
 							<div
-								class="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+								class="divide-y-2 divide-[var(--border)] overflow-hidden rounded-xl border-2 border-[var(--border)] bg-[var(--surface)]"
 							>
 								{#each rep.reports as detail, idx (idx)}
 									<div
-										class="flex flex-wrap items-baseline justify-between gap-2 px-3 py-2 text-xs"
+										class="flex flex-wrap items-baseline justify-between gap-2 px-3.5 py-2.5 text-xs"
 									>
-										<div>
-											<span class="text-[var(--ink-muted)]">
+										<div class="min-w-0 flex-1">
+											<span class="font-bold text-[var(--ink-muted)]">
 												{detail.user_id.slice(0, 8)}
 											</span>
-											<span class="ml-2 text-[var(--ink)]">
+											<span class="ml-2 font-semibold text-[var(--ink)]">
 												{detail.reason ?? '(No reason provided)'}
 											</span>
 										</div>
-										<span class="text-[var(--ink-muted)]">
+										<span class="shrink-0 font-bold text-[var(--ink-muted)]">
 											{formatDateShort(detail.created_at)}
 										</span>
 									</div>
 								{/each}
 							</div>
 
-							<div class="flex flex-wrap justify-end gap-2 border-t border-[var(--border)] pt-3">
+							<div class="flex flex-wrap justify-end gap-2 border-t-2 border-[var(--border)] pt-3">
 								<Button
 									variant="primary"
-									size="xs"
+									size="sm"
 									disabled={actionBusyId === rep.recording_id}
 									onclick={() => handleDismissReports(rep.recording_id)}
+									class="uppercase"
 								>
-									Dismiss Reports
+									Dismiss
 								</Button>
 								<Button
 									variant="outline"
-									size="xs"
+									size="sm"
 									disabled={actionBusyId === rep.recording_id}
 									onclick={() => {
 										rejectingId = rep.recording_id;
 										rejectReason = '';
 									}}
+									class="uppercase"
 								>
-									Reject Recording
+									Reject
 								</Button>
 								<Button
-									variant="outline"
-									size="xs"
+									variant="danger"
+									size="sm"
 									disabled={actionBusyId === rep.recording_id}
 									onclick={() =>
 										(deletingTarget = {
 											id: rep.recording_id,
 											label: `${rep.book} ${rep.chapter}:${rep.verse}`
 										})}
-									class="!text-[var(--accent-rec)]"
+									class="uppercase"
 								>
 									Delete
 								</Button>
@@ -693,14 +699,13 @@
 			<div class="space-y-4">
 				{#if streamRange}
 					<Card
+						elevated
 						padding="md"
 						class="flex flex-wrap items-center justify-between gap-3 bg-[var(--surface)]"
 					>
 						<div class="space-y-1">
-							<p class="ui-label text-[10px] tracking-[0.14em] text-[var(--ink-muted)] uppercase">
-								Currently Streaming
-							</p>
-							<p class="text-base font-bold text-[var(--ink)]">
+							<p class="ui-label">Currently Streaming</p>
+							<p class="text-base font-extrabold text-[var(--ink)]">
 								{#if streamRange.mode === 'full'}
 									Full Bible (Genesis 1 – Revelation 22)
 								{:else if streamRange.start && streamRange.end}
@@ -714,7 +719,7 @@
 								{/if}
 							</p>
 						</div>
-						<Badge variant="solid">
+						<Badge variant="fire">
 							{streamRange.chapter_count.toLocaleString()}
 							{streamRange.chapter_count === 1 ? 'chapter' : 'chapters'} · {streamRange.verse_count.toLocaleString()}
 							{streamRange.verse_count === 1 ? 'verse' : 'verses'}
@@ -722,32 +727,48 @@
 					</Card>
 				{/if}
 
-				<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
+				<Card elevated padding="none" class="divide-y-2 divide-[var(--border)] overflow-hidden">
 					<div>
 						<button
 							type="button"
+							aria-expanded={expandedLiveSection === 'mode'}
 							onclick={() => (expandedLiveSection = expandedLiveSection === 'mode' ? null : 'mode')}
-							class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+							class="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-4 text-left transition-colors hover:bg-[var(--surface-hover)]"
 						>
-							<span class="text-sm font-bold">Range</span>
-							<span class="ui-label">
-								{#if streamRange?.mode === 'range' && streamRange.start && streamRange.end}
-									{streamRange.start.book}
-									{streamRange.start.chapter} – {streamRange.end.book}
-									{streamRange.end.chapter}
-								{:else}
-									Full Bible
-								{/if}
+							<span class="text-sm font-extrabold">Range</span>
+							<span class="flex items-center gap-2">
+								<span class="ui-label">
+									{#if streamRange?.mode === 'range' && streamRange.start && streamRange.end}
+										{streamRange.start.book}
+										{streamRange.start.chapter} – {streamRange.end.book}
+										{streamRange.end.chapter}
+									{:else}
+										Full Bible
+									{/if}
+								</span>
+								<svg
+									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {expandedLiveSection ===
+									'mode'
+										? 'rotate-180'
+										: ''}"
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.25"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="m4 6 4 4 4-4" />
+								</svg>
 							</span>
 						</button>
 
 						{#if expandedLiveSection === 'mode'}
-							<div class="border-t border-[var(--border)] bg-[var(--surface)] p-5">
+							<div class="border-t-2 border-[var(--border)] bg-[var(--surface)] p-5">
 								<form onsubmit={handleSaveLiveFeed} class="space-y-5">
 									<div class="space-y-2">
-										<p class="ui-label text-[11px] font-bold tracking-[0.12em] uppercase">
-											Stream Mode
-										</p>
+										<p class="ui-label">Stream Mode</p>
 										<div class="flex flex-wrap gap-2">
 											<Button
 												type="button"
@@ -776,10 +797,10 @@
 
 									{#if draftMode === 'range'}
 										<div
-											class="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4"
+											class="space-y-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--bg)] p-4"
 										>
 											<div class="flex flex-wrap items-center justify-between gap-2">
-												<p class="ui-label text-xs font-bold uppercase">Start Chapter</p>
+												<p class="ui-label">Start Chapter</p>
 												<Button
 													type="button"
 													variant="outline"
@@ -817,8 +838,8 @@
 												</Field>
 											</div>
 
-											<div class="border-t border-[var(--border)] pt-4">
-												<p class="ui-label mb-3 text-xs font-bold uppercase">End Chapter</p>
+											<div class="border-t-2 border-[var(--border)] pt-4">
+												<p class="ui-label mb-3">End Chapter</p>
 												<div class="grid gap-3 sm:grid-cols-2">
 													<Field id="live-end-book" label="Book">
 														<select
@@ -850,11 +871,11 @@
 									{/if}
 
 									{#if draftRangeInvalid}
-										<p class="text-xs font-medium text-[var(--accent-rec)]">
+										<p class="ui-alert-error" role="alert">
 											Start chapter must not come after end chapter.
 										</p>
 									{:else if draftCounts !== null}
-										<p class="text-xs text-[var(--ink-secondary)]">
+										<p class="text-xs font-bold text-[var(--ink-secondary)] tabular-nums">
 											Selection covers {draftCounts.chapters.toLocaleString()}
 											{draftCounts.chapters === 1 ? 'chapter' : 'chapters'} ({draftCounts.verses.toLocaleString()}
 											{draftCounts.verses === 1 ? 'verse' : 'verses'}).
@@ -862,13 +883,13 @@
 									{/if}
 
 									{#if liveError}
-										<p class="text-xs font-medium text-[var(--accent-rec)]">{liveError}</p>
+										<p class="ui-alert-error" role="alert">{liveError}</p>
 									{/if}
 									{#if liveSuccess}
-										<p class="text-xs font-medium text-[var(--ink)]">{liveSuccess}</p>
+										<p class="ui-alert-success">{liveSuccess}</p>
 									{/if}
 
-									<div class="flex justify-end border-t border-[var(--border)] pt-4">
+									<div class="flex justify-end border-t-2 border-[var(--border)] pt-4">
 										<Button
 											type="submit"
 											variant="primary"
@@ -885,26 +906,44 @@
 					<div>
 						<button
 							type="button"
+							aria-expanded={expandedLiveSection === 'pacing'}
 							onclick={() =>
 								(expandedLiveSection = expandedLiveSection === 'pacing' ? null : 'pacing')}
-							class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+							class="flex w-full cursor-pointer items-center justify-between gap-2 px-5 py-4 text-left transition-colors hover:bg-[var(--surface-hover)]"
 						>
-							<span class="text-sm font-bold">Pacing</span>
-							<span class="ui-label">
-								{#if streamTiming}
-									{streamTiming.mode === 'wpm'
-										? `${streamTiming.wpm} WPM`
-										: `${streamTiming.fixed_seconds}s fixed`}
-								{:else}
-									120 WPM
-								{/if}
+							<span class="text-sm font-extrabold">Pacing</span>
+							<span class="flex items-center gap-2">
+								<span class="ui-label tabular-nums">
+									{#if streamTiming}
+										{streamTiming.mode === 'wpm'
+											? `${streamTiming.wpm} WPM`
+											: `${streamTiming.fixed_seconds}s fixed`}
+									{:else}
+										120 WPM
+									{/if}
+								</span>
+								<svg
+									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {expandedLiveSection ===
+									'pacing'
+										? 'rotate-180'
+										: ''}"
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.25"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="m4 6 4 4 4-4" />
+								</svg>
 							</span>
 						</button>
 
 						{#if expandedLiveSection === 'pacing'}
-							<div class="border-t border-[var(--border)] bg-[var(--surface)] p-5">
+							<div class="border-t-2 border-[var(--border)] bg-[var(--surface)] p-5">
 								<form onsubmit={handleSaveTiming} class="space-y-5">
-									<p class="text-xs text-[var(--ink-secondary)]">
+									<p class="text-xs font-semibold text-[var(--ink-secondary)]">
 										Controls how long verses without an accepted recording stay on screen in the
 										Listen tab.
 									</p>
@@ -965,13 +1004,13 @@
 									</div>
 
 									{#if timingError}
-										<p class="text-xs font-medium text-[var(--accent-rec)]">{timingError}</p>
+										<p class="ui-alert-error" role="alert">{timingError}</p>
 									{/if}
 									{#if timingSuccess}
-										<p class="text-xs font-medium text-[var(--ink)]">{timingSuccess}</p>
+										<p class="ui-alert-success">{timingSuccess}</p>
 									{/if}
 
-									<div class="flex justify-end border-t border-[var(--border)] pt-4">
+									<div class="flex justify-end border-t-2 border-[var(--border)] pt-4">
 										<Button type="submit" variant="primary" disabled={timingSaving}>
 											{timingSaving ? 'Updating...' : 'Apply Pacing'}
 										</Button>
@@ -993,9 +1032,9 @@
 	title="Delete Recording?"
 >
 	<div class="space-y-4">
-		<p class="text-sm text-[var(--ink-secondary)]">
+		<p class="text-sm font-semibold text-[var(--ink-secondary)]">
 			Permanently delete the recording for
-			<span class="font-bold text-[var(--ink)]">{deletingTarget?.label}</span>? This cannot be
+			<span class="font-extrabold text-[var(--ink)]">{deletingTarget?.label}</span>? This cannot be
 			undone.
 		</p>
 
@@ -1005,7 +1044,7 @@
 				size="md"
 				disabled={actionBusyId !== null}
 				onclick={() => (deletingTarget = null)}
-				class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
+				class="flex-1 uppercase"
 			>
 				Cancel
 			</Button>
@@ -1014,7 +1053,7 @@
 				size="md"
 				disabled={actionBusyId !== null}
 				onclick={() => void handleDelete()}
-				class="h-11 flex-1 text-sm font-bold tracking-wide uppercase"
+				class="flex-1 uppercase"
 			>
 				{actionBusyId !== null ? 'Deleting...' : 'Confirm Delete'}
 			</Button>
@@ -1039,9 +1078,17 @@
 				class="ui-input"></textarea>
 		</Field>
 
-		<div class="flex justify-end gap-2">
-			<Button variant="subtle" size="md" onclick={() => (rejectingId = null)}>Cancel</Button>
-			<Button type="submit" variant="primary" size="md" disabled={actionBusyId !== null}>
+		<div class="flex gap-3 pt-1">
+			<Button variant="subtle" size="md" onclick={() => (rejectingId = null)} class="flex-1">
+				Cancel
+			</Button>
+			<Button
+				type="submit"
+				variant="danger"
+				size="md"
+				disabled={actionBusyId !== null}
+				class="flex-1"
+			>
 				Confirm Reject
 			</Button>
 		</div>

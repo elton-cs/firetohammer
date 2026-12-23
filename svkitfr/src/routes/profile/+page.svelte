@@ -135,9 +135,9 @@
 {#if authState.loading}
 	<EmptyState variant="muted" message="Loading session..." />
 {:else if !authState.user}
-	<Card padding="lg" class="mx-auto max-w-md space-y-4 text-center">
-		<h1 class="text-lg font-bold tracking-wide uppercase">Login Required</h1>
-		<p class="text-xs text-[var(--ink-secondary)]">
+	<Card elevated padding="lg" class="mx-auto max-w-md space-y-4 text-center">
+		<h1 class="text-lg font-extrabold tracking-wide uppercase">Login Required</h1>
+		<p class="text-sm font-semibold text-[var(--ink-secondary)]">
 			Log in or create an account to manage your profile, view stats, and track your recordings.
 		</p>
 		<Button variant="primary" onclick={() => authState.openModal('login')}>Login / Register</Button>
@@ -147,44 +147,37 @@
 		<header
 			class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-[var(--border)] pb-6"
 		>
-			<div class="flex items-center gap-3">
+			<div class="flex min-w-0 items-center gap-3">
 				<div
-					class="flex h-12 w-12 items-center justify-center rounded-2xl border-2 border-[var(--sky-lip)] bg-[var(--sky)] text-lg font-extrabold text-white"
+					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--sky-lip)] bg-[var(--sky)] text-lg font-extrabold text-white"
 					aria-hidden="true"
 				>
 					{authState.user.username[0].toUpperCase()}
 				</div>
-				<div>
-					<div class="flex items-center gap-2">
-						<h1 class="text-xl font-extrabold tracking-wide uppercase">
+				<div class="min-w-0">
+					<div class="flex flex-wrap items-center gap-2">
+						<h1 class="truncate text-xl font-extrabold tracking-wide uppercase">
 							@{authState.user.username}
 						</h1>
 						{#if authState.user?.role === 'admin'}
-							<Badge variant="solid" class="!border-purple-600 !bg-purple-600 !text-white">
-								ADMIN
-							</Badge>
+							<Badge variant="purple">ADMIN</Badge>
 						{/if}
 					</div>
-					<p class="text-xs font-bold text-[var(--ink-muted)]">
+					<p class="text-xs font-bold text-[var(--ink-muted)] tabular-nums">
 						🔥 {gamificationState.streak} day streak • ⚡ {gamificationState.xp.toLocaleString()} Total
 						XP
 					</p>
 				</div>
 			</div>
 
-			<Button
-				variant="subtle"
-				size="md"
-				onclick={() => authState.logout()}
-				class="h-[38px] rounded-xl !px-4 !py-0 text-xs uppercase sm:h-[42px] sm:text-sm"
-			>
-				LOGOUT
+			<Button variant="subtle" size="md" onclick={() => authState.logout()} class="uppercase">
+				Logout
 				<svg
 					class="h-4 w-4"
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2"
+					stroke-width="2.25"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"
@@ -239,50 +232,50 @@
 		{#if stats}
 			<section class="space-y-4 border-b-2 border-[var(--border)] pb-6">
 				<div class="space-y-1.5">
-					<div class="flex items-center justify-between text-xs font-bold">
+					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
 						<span class="ui-label">🔥 Fires Coverage</span>
-						<span class="text-[var(--ink-secondary)]">
+						<span class="text-[var(--ink-secondary)] tabular-nums">
 							{stats.unique_recordings.toLocaleString()} / {stats.total_verses.toLocaleString()} verses
 							({formatPct(firePct)})
 						</span>
 					</div>
 					<div
-						class="ui-progress-track !h-3.5 !rounded-full"
+						class="ui-progress-track h-3.5"
 						role="progressbar"
 						aria-label="Fires"
 						aria-valuemin={0}
 						aria-valuemax={100}
 						aria-valuenow={Math.round(firePct)}
 					>
-						<div class="ui-progress-fill !bg-[var(--fire)]" style:width="{firePct}%"></div>
+						<div class="ui-progress-fill bg-[var(--fire)]" style:width="{firePct}%"></div>
 					</div>
 				</div>
 
 				<div class="space-y-1.5">
-					<div class="flex items-center justify-between text-xs font-bold">
+					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
 						<span class="ui-label">🎧 Listens Coverage</span>
-						<span class="text-[var(--ink-secondary)]">
+						<span class="text-[var(--ink-secondary)] tabular-nums">
 							{stats.unique_listens.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({formatPct(
 								listenPct
 							)})
 						</span>
 					</div>
 					<div
-						class="ui-progress-track !h-3.5 !rounded-full"
+						class="ui-progress-track h-3.5"
 						role="progressbar"
 						aria-label="Listens"
 						aria-valuemin={0}
 						aria-valuemax={100}
 						aria-valuenow={Math.round(listenPct)}
 					>
-						<div class="ui-progress-fill !bg-[var(--sky)]" style:width="{listenPct}%"></div>
+						<div class="ui-progress-fill bg-[var(--sky)]" style:width="{listenPct}%"></div>
 					</div>
 				</div>
 			</section>
 		{/if}
 
 		<section class="space-y-8">
-			<form onsubmit={saveProfile} class="space-y-3 border-b border-[var(--border)] pb-8">
+			<form onsubmit={saveProfile} class="space-y-3 border-b-2 border-[var(--border)] pb-8">
 				<div
 					class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-[1.5fr_1fr_1fr_auto] md:items-end"
 				>
@@ -325,28 +318,26 @@
 						variant="primary"
 						size="md"
 						disabled={saving}
-						class="col-span-2 h-[38px] rounded-xl !px-5 !py-0 text-xs uppercase sm:col-span-1 md:col-span-1"
+						class="col-span-2 uppercase sm:col-span-1 md:col-span-1"
 					>
 						{saving ? 'Saving...' : 'Save'}
 					</Button>
 				</div>
 
 				{#if saveErr}
-					<p class="rounded-lg border border-[var(--border-ink)] px-2.5 py-1.5 text-xs">
+					<p class="ui-alert-error" role="alert">
 						{saveErr}
 					</p>
 				{:else if saveMsg}
-					<p
-						class="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
-					>
+					<p class="ui-alert-success">
 						{saveMsg}
 					</p>
 				{/if}
 			</form>
 
 			<div class="space-y-4">
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<h2 class="ui-label font-bold text-[var(--ink)]">My Recordings</h2>
+				<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<h2 class="ui-label text-[var(--ink)]">My Recordings</h2>
 					<SegmentedNav
 						size="sm"
 						items={[
@@ -361,6 +352,7 @@
 							offset = 0;
 						}}
 						ariaLabel="Filter recordings by status"
+						class="w-full sm:w-auto"
 					/>
 				</div>
 
@@ -369,43 +361,42 @@
 				{:else if recordings.length === 0}
 					<EmptyState message="No recordings found for this filter." />
 				{:else}
-					<div class="space-y-3">
+					<div class="space-y-4">
 						{#each recordings as rec (rec.id)}
-							<Card padding="sm" class="space-y-3">
+							<Card elevated padding="md" class="space-y-3">
 								<div class="flex flex-wrap items-center justify-between gap-2">
-									<div class="flex items-center gap-2">
+									<div class="flex flex-wrap items-center gap-2">
 										<a
 											href={resolve('/read/[book]/[chapter]', {
 												book: rec.book,
 												chapter: String(rec.chapter)
 											})}
-											class="ui-label font-bold text-[var(--ink)] hover:underline"
+											class="ui-verse-pill"
 										>
-											{rec.book}
+											📖 {rec.book}
 											{rec.chapter}:{rec.verse}
 										</a>
 										<Badge
-											variant={rec.status === 'pending' ? 'outline' : 'solid'}
-											class={rec.status === 'accepted'
-												? '!border-green-600 !bg-green-600 !text-white'
+											variant={rec.status === 'accepted'
+												? 'brand'
 												: rec.status === 'rejected'
-													? '!border-[var(--accent-rec)] !bg-[var(--accent-rec)] !text-white'
-													: ''}
+													? 'danger'
+													: 'gold'}
 										>
 											{rec.status}
 										</Badge>
 									</div>
-									<span class="text-xs text-[var(--ink-muted)]">
+									<span class="text-xs font-bold text-[var(--ink-muted)]">
 										{formatDateShort(rec.created_at)}
 									</span>
 								</div>
 
-								<p class="text-sm leading-relaxed text-[var(--ink-secondary)]">
+								<p class="text-base leading-relaxed font-bold">
 									“{rec.text}”
 								</p>
 
 								{#if rec.rejection_reason}
-									<p class="rounded-lg border border-[var(--border-ink)] p-2.5 text-xs">
+									<p class="ui-alert-error">
 										Rejection reason: {rec.rejection_reason}
 									</p>
 								{/if}
@@ -413,15 +404,15 @@
 								<AudioPlayer src={rec.audio_url} durationMs={rec.duration_ms} compact />
 
 								<div
-									class="flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-xs"
+									class="flex flex-wrap items-center justify-between gap-3 border-t-2 border-[var(--border)] pt-3 text-xs"
 								>
-									<span class="text-[var(--ink-muted)]">
+									<span class="font-bold text-[var(--ink-muted)] tabular-nums">
 										{rec.likes} likes · {rec.dislikes} dislikes
 									</span>
 
 									{#if confirmingDeleteId === rec.id}
 										<div class="flex items-center gap-2">
-											<Button variant="primary" size="xs" onclick={() => handleDelete(rec.id)}>
+											<Button variant="danger" size="xs" onclick={() => handleDelete(rec.id)}>
 												Confirm Delete
 											</Button>
 											<Button

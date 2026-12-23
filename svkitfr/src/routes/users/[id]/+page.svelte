@@ -28,7 +28,7 @@
 	});
 </script>
 
-<div class="mx-auto max-w-lg space-y-6">
+<div class="mx-auto w-full max-w-lg space-y-6">
 	<PageHeader title="Reader Profile" />
 
 	{#if loading}
@@ -36,22 +36,41 @@
 	{:else if errorMsg}
 		<EmptyState variant="error" message={errorMsg} />
 	{:else if profile}
-		<Card padding="none" class="divide-y divide-[var(--border)] overflow-hidden">
-			<div class="flex justify-between px-5 py-3.5 text-sm">
-				<span class="ui-label">Name</span>
-				<span class="font-bold">{profile.name ?? 'Anonymous Reader'}</span>
+		<Card elevated padding="none" class="overflow-hidden">
+			<div
+				class="flex items-center gap-4 border-b-2 border-[var(--border)] bg-[var(--surface)] p-5"
+			>
+				<div
+					class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-[var(--sky-lip)] bg-[var(--sky)] text-xl font-extrabold text-white"
+					aria-hidden="true"
+				>
+					{(profile.name?.trim()?.[0] ?? 'R').toUpperCase()}
+				</div>
+				<div class="min-w-0">
+					<h2 class="truncate text-lg font-extrabold text-[var(--ink)]">
+						{profile.name ?? 'Anonymous Reader'}
+					</h2>
+					<p class="text-xs font-bold text-[var(--ink-muted)]">
+						{profile.country ?? 'Location unset'}
+					</p>
+				</div>
 			</div>
-			<div class="flex justify-between px-5 py-3.5 text-sm">
-				<span class="ui-label">Country</span>
-				<span>{profile.country ?? '—'}</span>
-			</div>
-			<div class="flex justify-between px-5 py-3.5 text-sm">
-				<span class="ui-label">Gender</span>
-				<span class="capitalize">{profile.gender ?? '—'}</span>
-			</div>
-			<div class="flex justify-between px-5 py-3.5 text-xs">
-				<span class="ui-label">Reader ID</span>
-				<span class="text-[var(--ink-secondary)]">{profile.id}</span>
+
+			<div class="divide-y-2 divide-[var(--border)]">
+				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
+					<span class="ui-label shrink-0">Country</span>
+					<span class="font-bold">{profile.country ?? '—'}</span>
+				</div>
+				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-sm">
+					<span class="ui-label shrink-0">Gender</span>
+					<span class="font-bold capitalize">{profile.gender ?? '—'}</span>
+				</div>
+				<div class="flex items-center justify-between gap-4 px-5 py-3.5 text-xs">
+					<span class="ui-label shrink-0">Reader ID</span>
+					<span class="min-w-0 text-right font-bold break-all text-[var(--ink-secondary)]">
+						{profile.id}
+					</span>
+				</div>
 			</div>
 		</Card>
 	{/if}

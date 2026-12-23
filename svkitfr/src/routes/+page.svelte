@@ -38,7 +38,11 @@
 			Fire to Hammer
 		</h1>
 
-		<Card elevated padding="md" class="mt-8 w-full border-l-4 border-l-[var(--fire)] text-left">
+		<Card
+			elevated
+			padding="lg"
+			class="mt-8 w-full border-l-4 border-l-[var(--fire)] !p-5 text-left sm:!p-7"
+		>
 			<p class="text-base leading-relaxed font-bold text-[var(--ink)] sm:text-lg">
 				&ldquo;Does not my word burn like fire?&rdquo; says the LORD. &ldquo;Is it not like a mighty
 				hammer that smashes a rock to pieces?&rdquo;

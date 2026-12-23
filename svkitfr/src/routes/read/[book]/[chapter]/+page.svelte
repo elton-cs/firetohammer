@@ -98,10 +98,10 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div class="space-y-6 pb-20">
+<div class="space-y-6 pb-24">
 	<div class="space-y-3 border-b-2 border-[var(--border)] pb-4">
 		<div class="flex flex-wrap items-center justify-between gap-2">
-			<h1 class="text-xl font-extrabold tracking-wide uppercase">
+			<h1 class="text-xl font-extrabold tracking-wide uppercase sm:text-2xl">
 				📖 {book}
 				{chapter}
 			</h1>
@@ -130,20 +130,18 @@
 					href="{resolve('/record')}?book={encodeURIComponent(
 						book
 					)}&chapter={chapter}&verse={item.verse}"
-					class="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
+					class="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)] sm:px-5"
 				>
 					<span
-						class="mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-extrabold text-[var(--ink-muted)]"
+						class="mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--surface)] text-xs font-extrabold text-[var(--ink-muted)] tabular-nums"
 					>
 						{item.verse}
 					</span>
-					<span class="flex-1 text-base leading-relaxed font-semibold">
+					<span class="min-w-0 flex-1 text-base leading-relaxed font-semibold">
 						{item.text}
 					</span>
 					{#if item.recording_count > 0}
-						<Badge variant="fire" class="shrink-0">🔥 {item.recording_count}</Badge>
-					{:else}
-						<Badge variant="muted" class="shrink-0">+ Speak</Badge>
+						<Badge variant="fire" class="mt-0.5 shrink-0">🔥 {item.recording_count}</Badge>
 					{/if}
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
@@ -152,10 +150,12 @@
 	{/if}
 </div>
 
-<div class="pointer-events-none fixed inset-x-0 bottom-5 z-30 flex justify-center px-4">
+<div
+	class="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 flex justify-center px-4"
+>
 	<nav
 		aria-label="Chapter navigation"
-		class="pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-1 shadow-lg"
+		class="pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-2xl border-2 border-b-4 border-[var(--border)] bg-[var(--bg)] p-1 shadow-lg"
 	>
 		{#if prevTarget}
 			<a
@@ -165,14 +165,14 @@
 				})}
 				aria-label={`Previous chapter (${prevTarget.book} ${prevTarget.chapter})`}
 				title={`${prevTarget.book} ${prevTarget.chapter}`}
-				class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:text-sm"
+				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border-2 border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				<svg
-					class="h-4 w-4 sm:h-5 sm:w-5"
+					class="h-4 w-4 shrink-0"
 					viewBox="0 0 16 16"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2"
+					stroke-width="2.5"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"
@@ -184,7 +184,7 @@
 		{/if}
 		<a
 			href={resolve('/read')}
-			class="inline-flex items-center justify-center rounded-lg px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:text-sm"
+			class="inline-flex min-w-0 items-center justify-center rounded-xl border-2 border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 		>
 			BOOKS
 		</a>
@@ -196,15 +196,15 @@
 				})}
 				aria-label={`Next chapter (${nextTarget.book} ${nextTarget.chapter})`}
 				title={`${nextTarget.book} ${nextTarget.chapter}`}
-				class="inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-center text-xs font-medium whitespace-nowrap text-[var(--ink-muted)] transition-colors hover:text-[var(--ink)] sm:text-sm"
+				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border-2 border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				NEXT
 				<svg
-					class="h-4 w-4 sm:h-5 sm:w-5"
+					class="h-4 w-4 shrink-0"
 					viewBox="0 0 16 16"
 					fill="none"
 					stroke="currentColor"
-					stroke-width="2"
+					stroke-width="2.5"
 					stroke-linecap="round"
 					stroke-linejoin="round"
 					aria-hidden="true"

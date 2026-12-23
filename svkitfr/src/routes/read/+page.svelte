@@ -40,7 +40,7 @@
 	<EmptyState variant="error" message={errorMsg} />
 {:else}
 	<div class="space-y-4">
-		<div class="flex flex-wrap items-center justify-between gap-3">
+		<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 			<SegmentedNav
 				size="sm"
 				items={[
@@ -51,6 +51,7 @@
 				activeId={testament}
 				onSelect={(id) => (testament = id as TestamentFilter)}
 				ariaLabel="Filter by testament"
+				class="w-full sm:w-auto"
 			/>
 
 			<div class="w-full sm:w-64">
@@ -77,16 +78,33 @@
 					<div>
 						<button
 							type="button"
+							aria-expanded={isOpen}
 							onclick={() => (expandedBook = expandedBook === entry.book ? null : entry.book)}
 							class="flex w-full cursor-pointer items-center justify-between px-5 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
 						>
 							<span class="text-sm font-extrabold">{entry.book}</span>
-							<Badge variant={isOpen ? 'fire' : 'muted'}>{entry.chapters.length}</Badge>
+							<span class="flex items-center gap-2">
+								<Badge variant={isOpen ? 'fire' : 'muted'}>{entry.chapters.length}</Badge>
+								<svg
+									class="h-4 w-4 text-[var(--ink-muted)] transition-transform duration-150 {isOpen
+										? 'rotate-180'
+										: ''}"
+									viewBox="0 0 16 16"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.25"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<path d="m4 6 4 4 4-4" />
+								</svg>
+							</span>
 						</button>
 
 						{#if isOpen}
 							<div
-								class="grid grid-cols-6 gap-2 border-t-2 border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-10 md:grid-cols-12"
+								class="grid grid-cols-5 gap-2 border-t-2 border-[var(--border)] bg-[var(--surface)] p-4 sm:grid-cols-8 md:grid-cols-12"
 							>
 								{#each entry.chapters as verseCount, idx (idx)}
 									{@const chapterNum = idx + 1}
