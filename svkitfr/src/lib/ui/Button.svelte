@@ -37,7 +37,7 @@
 	}: Props = $props();
 
 	const base =
-		'ui-btn duo-press inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-[var(--border)] text-center font-extrabold tracking-wide transition-all disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100';
+		'ui-btn duo-press inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 border border-[var(--border)] text-center font-extrabold tracking-wide transition-[transform,background-color,border-color,color,box-shadow,filter] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100';
 
 	const sizeMap: Record<Size, string> = {
 		xs: 'min-h-8 rounded-[var(--radius-ui)] px-3 py-1 text-xs',

@@ -8,7 +8,7 @@
 		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
 			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
 		/>
 		<script>
 			(function () {
@@ -23,15 +23,9 @@
 						document.documentElement.setAttribute('data-theme', 'dark');
 					}
 					var savedStyle = localStorage.getItem('fth_ui_style');
-					if (
-						savedStyle === 'brutalist' ||
-						savedStyle === 'minimal' ||
-						savedStyle === 'colorful' ||
-						savedStyle === 'blocky' ||
-						savedStyle === 'professional'
-					) {
-						document.documentElement.setAttribute('data-style', savedStyle);
-					}
+					var activeStyle =
+						savedStyle === 'professional' || savedStyle === 'blocky' ? savedStyle : 'minimal';
+					document.documentElement.setAttribute('data-style', activeStyle);
 				} catch {}
 			})();
 		</script>

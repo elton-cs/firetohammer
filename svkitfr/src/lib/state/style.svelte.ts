@@ -1,5 +1,4 @@
-export type AppStyle =
-	'original' | 'brutalist' | 'minimal' | 'colorful' | 'blocky' | 'professional';
+export type AppStyle = 'minimal' | 'professional' | 'blocky';
 
 export interface StyleDefinition {
 	id: AppStyle;
@@ -12,44 +11,12 @@ export interface StyleDefinition {
 
 export const APP_STYLES: readonly StyleDefinition[] = [
 	{
-		id: 'original',
-		name: 'Original',
-		shortName: 'Original',
-		tagline: 'Clean borderless baseline',
-		swatches: ['#ff9600', '#58cc02', '#1cb0f6'],
-		radiusPreview: '6px'
-	},
-	{
-		id: 'brutalist',
-		name: 'Brutalist',
-		shortName: 'Brutalist',
-		tagline: 'Raw ink borders, hard shadows, sharp press',
-		swatches: ['#ff3d00', '#ffe600', '#111111'],
-		radiusPreview: '0px'
-	},
-	{
 		id: 'minimal',
 		name: 'Minimal',
 		shortName: 'Minimal',
 		tagline: 'Quiet editorial paper & serif scripture',
-		swatches: ['#c2591a', '#e7e3da', '#2d2a26'],
+		swatches: ['#b8561e', '#e7e3da', '#1c1917'],
 		radiusPreview: '5px'
-	},
-	{
-		id: 'colorful',
-		name: 'Colorful',
-		shortName: 'Colorful',
-		tagline: 'Radiant gradients, soft glows, springy motion',
-		swatches: ['#ff5e62', '#8b5cf6', '#06d6a0'],
-		radiusPreview: '999px'
-	},
-	{
-		id: 'blocky',
-		name: 'Blocky',
-		shortName: 'Blocky',
-		tagline: 'Chunky 3D keycaps & tactile brick lips',
-		swatches: ['#ff7a00', '#2ec434', '#1692f5'],
-		radiusPreview: '4px'
 	},
 	{
 		id: 'professional',
@@ -58,10 +25,19 @@ export const APP_STYLES: readonly StyleDefinition[] = [
 		tagline: 'Crisp studio slate & refined elevation',
 		swatches: ['#2563eb', '#d97706', '#0f172a'],
 		radiusPreview: '4px'
+	},
+	{
+		id: 'blocky',
+		name: 'Blocky',
+		shortName: 'Blocky',
+		tagline: 'Chunky 3D keycaps & tactile brick lips',
+		swatches: ['#ff7a00', '#2ec434', '#1692f5'],
+		radiusPreview: '4px'
 	}
 ] as const;
 
 export const STYLE_STORAGE_KEY = 'fth_ui_style';
+export const DEFAULT_STYLE: AppStyle = 'minimal';
 
 const VALID_STYLES = new Set<string>(APP_STYLES.map((s) => s.id));
 
@@ -70,7 +46,7 @@ function isAppStyle(value: string | null): value is AppStyle {
 }
 
 class StyleState {
-	current = $state<AppStyle>('original');
+	current = $state<AppStyle>(DEFAULT_STYLE);
 	lastChangedAt = $state(0);
 
 	currentMeta = $derived(APP_STYLES.find((s) => s.id === this.current) ?? APP_STYLES[0]);
@@ -81,7 +57,8 @@ class StyleState {
 		if (isAppStyle(saved)) {
 			this.current = saved;
 		} else {
-			this.current = 'original';
+			this.current = DEFAULT_STYLE;
+			localStorage.setItem(STYLE_STORAGE_KEY, DEFAULT_STYLE);
 		}
 		this.apply();
 	}
@@ -110,11 +87,7 @@ class StyleState {
 
 	private apply() {
 		if (typeof document === 'undefined') return;
-		if (this.current === 'original') {
-			document.documentElement.removeAttribute('data-style');
-		} else {
-			document.documentElement.setAttribute('data-style', this.current);
-		}
+		document.documentElement.setAttribute('data-style', this.current);
 	}
 }
 

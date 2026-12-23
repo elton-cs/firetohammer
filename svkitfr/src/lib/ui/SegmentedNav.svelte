@@ -21,8 +21,8 @@
 
 	const segmentBase = $derived(
 		size === 'sm'
-			? 'ui-nav-item min-w-0 rounded-[var(--radius-ui)] px-2 py-1.5 text-center text-[11px] sm:px-3 sm:text-xs transition-all whitespace-nowrap'
-			: 'ui-nav-item min-w-0 rounded-[var(--radius-ui)] px-2 py-2 text-center text-[11px] sm:px-3.5 sm:text-sm transition-all whitespace-nowrap'
+			? 'ui-nav-item min-w-0 rounded-[var(--radius-ui)] px-2 py-1.5 text-center text-[11px] sm:px-3 sm:text-xs transition-[background-color,color,border-color,box-shadow] whitespace-nowrap'
+			: 'ui-nav-item min-w-0 rounded-[var(--radius-ui)] px-2 py-2 text-center text-[11px] sm:px-3.5 sm:text-sm transition-[background-color,color,border-color,box-shadow] whitespace-nowrap'
 	);
 	const activeClass = $derived(
 		`${segmentBase} ui-nav-active border border-[var(--border)] bg-[var(--fire-soft)] font-extrabold text-[var(--fire-lip)] dark:text-[var(--fire)]`

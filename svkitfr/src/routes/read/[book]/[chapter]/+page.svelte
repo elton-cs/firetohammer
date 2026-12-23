@@ -165,7 +165,7 @@
 				})}
 				aria-label={`Previous chapter (${prevTarget.book} ${prevTarget.chapter})`}
 				title={`${prevTarget.book} ${prevTarget.chapter}`}
-				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				<svg
 					class="h-4 w-4 shrink-0"
@@ -184,7 +184,7 @@
 		{/if}
 		<a
 			href={resolve('/read')}
-			class="ui-nav-item inline-flex min-w-0 items-center justify-center rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+			class="ui-nav-item inline-flex min-w-0 items-center justify-center rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 		>
 			BOOKS
 		</a>
@@ -196,7 +196,7 @@
 				})}
 				aria-label={`Next chapter (${nextTarget.book} ${nextTarget.chapter})`}
 				title={`${nextTarget.book} ${nextTarget.chapter}`}
-				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-[background-color,color,border-color,box-shadow] hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				NEXT
 				<svg
