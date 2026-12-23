@@ -20,11 +20,11 @@
 </svelte:head>
 
 <main
-	class="flex min-h-dvh flex-col items-center justify-center bg-[var(--bg)] px-4 py-12 text-center text-[var(--ink)] sm:px-6"
+	class="ui-landing-hero relative flex min-h-dvh flex-col items-center justify-center bg-[var(--bg)] px-4 py-12 text-center text-[var(--ink)] sm:px-6"
 >
 	<div class="mx-auto flex w-full max-w-2xl flex-col items-center">
 		<div
-			class="animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--fire)] text-white"
+			class="ui-logo-mark animate-float mb-6 flex h-20 w-20 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--fire)] text-white"
 			aria-hidden="true"
 		>
 			<svg class="h-11 w-11" viewBox="0 0 24 24" fill="currentColor">
@@ -34,12 +34,14 @@
 			</svg>
 		</div>
 
-		<h1 class="text-4xl font-extrabold tracking-tight uppercase sm:text-5xl md:text-6xl">
+		<h1
+			class="ui-landing-title text-4xl font-extrabold tracking-tight uppercase sm:text-5xl md:text-6xl"
+		>
 			Fire to Hammer
 		</h1>
 
 		<Card elevated padding="lg" class="mt-8 w-full !p-5 text-left sm:!p-7">
-			<p class="text-base leading-relaxed font-bold text-[var(--ink)] sm:text-lg">
+			<p class="ui-landing-quote text-base leading-relaxed font-bold text-[var(--ink)] sm:text-lg">
 				&ldquo;Does not my word burn like fire?&rdquo; says the LORD. &ldquo;Is it not like a mighty
 				hammer that smashes a rock to pieces?&rdquo;
 			</p>

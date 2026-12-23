@@ -35,7 +35,7 @@
 
 <span
 	{title}
-	class="inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-extrabold tracking-wide whitespace-nowrap uppercase {variantMap[
+	class="ui-badge inline-flex items-center gap-1.5 rounded-[var(--radius-ui)] border px-2.5 py-1 text-xs font-extrabold tracking-wide whitespace-nowrap uppercase {variantMap[
 		variant
 	]} {className}"
 >

@@ -114,7 +114,7 @@
 											chapter: String(chapterNum)
 										})}
 										title="{entry.book} {chapterNum} ({verseCount} verses)"
-										class="duo-press flex h-10 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:bg-[var(--fire-soft)] hover:text-[var(--fire-lip)] dark:hover:text-[var(--fire)]"
+										class="ui-chapter-tile duo-press flex h-10 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold transition-colors hover:bg-[var(--fire-soft)] hover:text-[var(--fire-lip)] dark:hover:text-[var(--fire)]"
 									>
 										{chapterNum}
 									</a>

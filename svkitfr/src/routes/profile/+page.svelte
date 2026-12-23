@@ -149,7 +149,7 @@
 		>
 			<div class="flex min-w-0 items-center gap-3">
 				<div
-					class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--sky)] text-lg font-extrabold text-white"
+					class="ui-avatar flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--sky)] text-lg font-extrabold text-white"
 					aria-hidden="true"
 				>
 					{authState.user.username[0].toUpperCase()}
@@ -391,7 +391,7 @@
 									</span>
 								</div>
 
-								<p class="text-base leading-relaxed font-bold">
+								<p class="ui-landing-quote text-base leading-relaxed font-bold">
 									“{rec.text}”
 								</p>
 

@@ -110,7 +110,7 @@
 		type="button"
 		onclick={handleSeek}
 		aria-label="Seek audio"
-		class="group relative flex h-8 flex-1 cursor-pointer items-center"
+		class="ui-seek-btn group relative flex h-8 flex-1 cursor-pointer items-center"
 	>
 		<span class="ui-progress-track">
 			<span class="ui-progress-fill block" style:width="{progressPct}%"></span>

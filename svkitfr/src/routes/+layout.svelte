@@ -5,10 +5,12 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import AuthModal from '#lib/components/AuthModal.svelte';
+	import StyleSwitcher from '#lib/components/StyleSwitcher.svelte';
 	import XpToast from '#lib/components/XpToast.svelte';
 	import { authState } from '#lib/state/auth.svelte.ts';
 	import { gamificationState } from '#lib/state/gamification.svelte.ts';
 	import { statsState } from '#lib/state/stats.svelte.ts';
+	import { styleState } from '#lib/state/style.svelte.ts';
 	import { themeState } from '#lib/state/theme.svelte.ts';
 	import { Button, SegmentedNav, type SegmentedItem } from '#lib/ui/index.ts';
 	import type { LayoutProps } from './$types';
@@ -17,6 +19,7 @@
 
 	onMount(() => {
 		themeState.init();
+		styleState.init();
 		gamificationState.init();
 		void authState.init();
 		statsState.startPolling();
@@ -61,14 +64,62 @@
 </svelte:head>
 
 {#if isLanding}
+	<div class="fixed top-4 right-4 z-40 flex items-center gap-2 sm:top-5 sm:right-6">
+		<StyleSwitcher showLabelOnMobile globalShortcuts />
+		<Button
+			variant="subtle"
+			size="sm"
+			onclick={() => themeState.toggle()}
+			ariaLabel={themeState.dark ? 'Switch to light theme' : 'Switch to dark theme'}
+			class="h-10 !min-h-0 w-10 rounded-[var(--radius-ui)] !p-0"
+		>
+			{#if themeState.dark}
+				<svg
+					class="h-[18px] w-[18px]"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.25"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+				</svg>
+			{:else}
+				<svg
+					class="h-[18px] w-[18px]"
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="2.25"
+					stroke-linecap="round"
+					stroke-linejoin="round"
+					aria-hidden="true"
+				>
+					<circle cx="12" cy="12" r="4" />
+					<path d="M12 2v2" />
+					<path d="M12 20v2" />
+					<path d="m4.93 4.93 1.41 1.41" />
+					<path d="m17.66 17.66 1.41 1.41" />
+					<path d="M2 12h2" />
+					<path d="M20 12h2" />
+					<path d="m6.34 17.66-1.41 1.41" />
+					<path d="m19.07 4.93-1.41 1.41" />
+				</svg>
+			{/if}
+		</Button>
+	</div>
 	{@render children()}
 {:else}
 	<div
-		class="flex flex-col bg-[var(--bg)] text-[var(--ink)] {isViewportLocked
+		class="ui-app-shell flex flex-col bg-[var(--bg)] text-[var(--ink)] {isViewportLocked
 			? 'h-dvh overflow-hidden'
 			: 'min-h-dvh'}"
 	>
-		<header class="sticky top-0 z-40 shrink-0 border-b border-[var(--border)] bg-[var(--bg)]">
+		<header
+			class="ui-header sticky top-0 z-40 shrink-0 border-b border-[var(--border)] bg-[var(--bg)]"
+		>
 			<div
 				class="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 sm:py-3 md:grid-cols-[1fr_auto_1fr]"
 			>
@@ -78,7 +129,7 @@
 						class="group flex items-center gap-2.5 text-base font-extrabold tracking-wide uppercase"
 					>
 						<span
-							class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--fire)] text-white transition-transform group-hover:scale-105"
+							class="ui-logo-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--fire)] text-white transition-transform group-hover:scale-105"
 							aria-hidden="true"
 						>
 							<svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
@@ -92,12 +143,14 @@
 				</div>
 
 				<div class="flex items-center gap-2 justify-self-end md:order-3">
+					<StyleSwitcher globalShortcuts />
+
 					<Button
 						variant="subtle"
 						size="sm"
 						onclick={() => themeState.toggle()}
 						ariaLabel={themeState.dark ? 'Switch to light theme' : 'Switch to dark theme'}
-						class="h-10 !min-h-0 w-10 rounded-xl !p-0"
+						class="h-10 !min-h-0 w-10 rounded-[var(--radius-ui)] !p-0"
 					>
 						{#if themeState.dark}
 							<svg
@@ -144,7 +197,7 @@
 							size="sm"
 							active={isActive('/profile')}
 							href={resolve('/profile')}
-							class="h-10 !min-h-0 max-w-[140px] rounded-xl px-3.5 text-xs sm:max-w-none sm:text-sm"
+							class="h-10 !min-h-0 max-w-[140px] rounded-[var(--radius-ui)] px-3.5 text-xs sm:max-w-none sm:text-sm"
 						>
 							<span class="truncate">@{authState.user.username}</span>
 						</Button>
@@ -153,7 +206,7 @@
 							variant="fire"
 							size="sm"
 							onclick={() => authState.openModal('login')}
-							class="h-10 !min-h-0 rounded-xl px-4 text-xs sm:text-sm"
+							class="h-10 !min-h-0 rounded-[var(--radius-ui)] px-4 text-xs sm:text-sm"
 						>
 							Login
 						</Button>

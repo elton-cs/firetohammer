@@ -130,14 +130,14 @@
 					href="{resolve('/record')}?book={encodeURIComponent(
 						book
 					)}&chapter={chapter}&verse={item.verse}"
-					class="flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)] sm:px-5"
+					class="ui-verse-row flex w-full items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[var(--surface-hover)] sm:px-5"
 				>
 					<span
-						class="mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold text-[var(--ink-muted)] tabular-nums"
+						class="ui-verse-num mt-0.5 flex h-6 w-7 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] text-xs font-extrabold text-[var(--ink-muted)] tabular-nums"
 					>
 						{item.verse}
 					</span>
-					<span class="min-w-0 flex-1 text-base leading-relaxed font-semibold">
+					<span class="ui-landing-quote min-w-0 flex-1 text-base leading-relaxed font-semibold">
 						{item.text}
 					</span>
 					{#if item.recording_count > 0}
@@ -155,7 +155,7 @@
 >
 	<nav
 		aria-label="Chapter navigation"
-		class="pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-1 shadow-md"
+		class="ui-floating-nav ui-nav pointer-events-auto inline-grid auto-cols-fr grid-flow-col items-center gap-1 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] p-1 shadow-md"
 	>
 		{#if prevTarget}
 			<a
@@ -165,7 +165,7 @@
 				})}
 				aria-label={`Previous chapter (${prevTarget.book} ${prevTarget.chapter})`}
 				title={`${prevTarget.book} ${prevTarget.chapter}`}
-				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				<svg
 					class="h-4 w-4 shrink-0"
@@ -184,7 +184,7 @@
 		{/if}
 		<a
 			href={resolve('/read')}
-			class="inline-flex min-w-0 items-center justify-center rounded-xl border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+			class="ui-nav-item inline-flex min-w-0 items-center justify-center rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 		>
 			BOOKS
 		</a>
@@ -196,7 +196,7 @@
 				})}
 				aria-label={`Next chapter (${nextTarget.book} ${nextTarget.chapter})`}
 				title={`${nextTarget.book} ${nextTarget.chapter}`}
-				class="inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
+				class="ui-nav-item inline-flex min-w-0 items-center justify-center gap-1 rounded-[var(--radius-ui)] border border-transparent px-3 py-2 text-center text-xs font-extrabold whitespace-nowrap text-[var(--ink-muted)] transition-all hover:bg-[var(--surface-hover)] hover:text-[var(--ink)] sm:px-4 sm:text-sm"
 			>
 				NEXT
 				<svg

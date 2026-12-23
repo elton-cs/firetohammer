@@ -495,13 +495,13 @@
 	});
 
 	const pillBtn =
-		'duo-press flex h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border)] px-3 text-xs font-extrabold tracking-wide uppercase transition-all disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:px-5 sm:text-sm';
-	const recordBtn = `${pillBtn} bg-[var(--accent-rec)] text-white hover:brightness-105`;
+		'ui-btn duo-press flex h-[42px] min-w-0 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-ui)] border border-[var(--border)] px-3 text-xs font-extrabold tracking-wide uppercase transition-all disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:px-5 sm:text-sm';
+	const recordBtn = `${pillBtn} ui-btn-danger bg-[var(--accent-rec)] text-white hover:brightness-105`;
 	const recordingBtn = `${recordBtn} animate-pulse`;
-	const submitBtn = `${pillBtn} bg-[var(--brand)] text-white hover:bg-[var(--brand-hover)]`;
+	const submitBtn = `${pillBtn} ui-btn-primary bg-[var(--brand)] text-[var(--brand-ink)] hover:bg-[var(--brand-hover)]`;
 	const submittingBtn = `${submitBtn} animate-pulse`;
 	const actionBtn =
-		'duo-press grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center rounded-xl border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] transition-all hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:w-12';
+		'ui-btn ui-btn-outline duo-press grid h-[42px] w-10 shrink-0 cursor-pointer place-items-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] text-[var(--ink)] transition-all hover:bg-[var(--surface-hover)] disabled:cursor-not-allowed disabled:opacity-45 disabled:active:scale-100 sm:w-12';
 	const selectClass = 'ui-input ui-select pr-10 font-bold uppercase';
 </script>
 
@@ -707,7 +707,7 @@
 	{/if}
 
 	<footer
-		class="-mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+		class="ui-footer-bar -mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
 	>
 		{#if statusLine}
 			<p class="mb-3 text-center text-xs font-bold text-[var(--ink-muted)] tabular-nums sm:text-sm">
@@ -874,7 +874,7 @@
 			</p>
 
 			<blockquote
-				class="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--accent-rec-soft)] p-3.5 text-sm font-bold text-[var(--accent-rec)] sm:text-base"
+				class="space-y-1.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--accent-rec-soft)] p-3.5 text-sm font-bold text-[var(--accent-rec)] sm:text-base"
 			>
 				<p class="italic">
 					&ldquo;And I tell you this, you must give an account on judgment day for every idle word

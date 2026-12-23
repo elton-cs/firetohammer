@@ -103,7 +103,7 @@
 						</span>
 					</div>
 
-					<p class="text-base leading-relaxed font-bold">“{item.text}”</p>
+					<p class="ui-landing-quote text-base leading-relaxed font-bold">“{item.text}”</p>
 
 					<AudioPlayer src={item.audio_url} durationMs={item.duration_ms} compact />
 
@@ -115,7 +115,7 @@
 							class="flex min-w-0 flex-1 items-center gap-2.5 text-xs font-extrabold text-[var(--ink)] transition-colors hover:text-[var(--sky)]"
 						>
 							<span
-								class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--sky)] text-xs font-extrabold text-white"
+								class="ui-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--sky)] text-xs font-extrabold text-white"
 								aria-hidden="true"
 							>
 								{(item.reader.name?.trim()?.[0] ?? 'R').toUpperCase()}
@@ -154,7 +154,7 @@
 		activeId={sort}
 		onSelect={(id) => changeSort(id as FeedSort)}
 		ariaLabel="Sort recordings"
-		class="pointer-events-auto shadow-lg"
+		class="ui-floating-nav pointer-events-auto shadow-lg"
 	/>
 </div>
 

@@ -47,7 +47,7 @@
 </script>
 
 <span
-	class="inline-flex h-[42px] items-center justify-between gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-extrabold whitespace-nowrap text-[var(--ink)] sm:gap-2 sm:px-3.5 sm:text-sm {label
+	class="ui-stat-badge inline-flex h-[42px] items-center justify-between gap-1.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] px-3 text-xs font-extrabold whitespace-nowrap text-[var(--ink)] sm:gap-2 sm:px-3.5 sm:text-sm {label
 		? ''
 		: 'min-w-0 sm:min-w-28'} {flip ? 'flex-row-reverse' : ''}"
 	title={defaultTitle}

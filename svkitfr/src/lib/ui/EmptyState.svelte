@@ -22,7 +22,7 @@
 {#if variant === 'error'}
 	<div
 		role="alert"
-		class="flex flex-col items-center justify-center gap-4 rounded-xl border border-[var(--border)] bg-[var(--accent-rec-soft)] p-6 text-center"
+		class="ui-alert-error flex flex-col items-center justify-center gap-4 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--accent-rec-soft)] p-6 text-center"
 	>
 		<p class="text-sm font-bold text-[var(--accent-rec)]">{message}</p>
 		{#if actionLabel && (onAction || actionHref)}

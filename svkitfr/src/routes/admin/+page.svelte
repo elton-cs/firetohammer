@@ -623,7 +623,7 @@
 							<AudioPlayer src={rep.audio_url} compact />
 
 							<div
-								class="divide-y divide-[var(--border)] overflow-hidden rounded-xl border border-[var(--border)] bg-[var(--surface)]"
+								class="divide-y divide-[var(--border)] overflow-hidden rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)]"
 							>
 								{#each rep.reports as detail, idx (idx)}
 									<div
@@ -797,7 +797,7 @@
 
 									{#if draftMode === 'range'}
 										<div
-											class="space-y-4 rounded-xl border border-[var(--border)] bg-[var(--bg)] p-4"
+											class="space-y-4 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--bg)] p-4"
 										>
 											<div class="flex flex-wrap items-center justify-between gap-2">
 												<p class="ui-label">Start Chapter</p>

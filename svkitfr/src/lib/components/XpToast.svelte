@@ -18,7 +18,7 @@
 		{#each gamificationState.toasts as toast (toast.id)}
 			<div
 				transition:fly={{ x: 24, duration: 220 }}
-				class="flex items-center gap-2 rounded-xl border px-4 py-2 text-xs font-extrabold tracking-wide uppercase shadow-md {toneClasses[
+				class="ui-toast flex items-center gap-2 rounded-[var(--radius-ui)] border px-4 py-2 text-xs font-extrabold tracking-wide uppercase shadow-md {toneClasses[
 					toast.tone
 				]}"
 			>

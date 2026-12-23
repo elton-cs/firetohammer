@@ -37,11 +37,9 @@
 		<EmptyState variant="error" message={errorMsg} />
 	{:else if profile}
 		<Card elevated padding="none" class="overflow-hidden">
-			<div
-				class="flex items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] p-5"
-			>
+			<div class="flex items-center gap-4 border-b border-[var(--border)] bg-[var(--surface)] p-5">
 				<div
-					class="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--sky)] text-xl font-extrabold text-white"
+					class="ui-avatar flex h-14 w-14 shrink-0 items-center justify-center rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--sky)] text-xl font-extrabold text-white"
 					aria-hidden="true"
 				>
 					{(profile.name?.trim()?.[0] ?? 'R').toUpperCase()}

@@ -98,11 +98,7 @@
 		const updateProgress = () => {
 			const rec = verse.recording;
 			const useAudioClock =
-				Boolean(rec) &&
-				audioEl !== null &&
-				!audioEl.paused &&
-				!audioEl.ended &&
-				!audioLoadError;
+				Boolean(rec) && audioEl !== null && !audioEl.paused && !audioEl.ended && !audioLoadError;
 
 			if (useAudioClock && rec && audioEl) {
 				const audioDur =
@@ -379,7 +375,7 @@
 					{#if activeWordIndex !== null}
 						{#each verseTokens as token, i (i)}
 							{#if token.wordIndex === activeWordIndex}<span
-									class="rounded-xl bg-[var(--gold-soft)] px-1.5 py-0.5 text-[var(--ink)] underline decoration-[var(--fire)] decoration-2 underline-offset-4"
+									class="ui-verse-highlight rounded-[var(--radius-ui)] bg-[var(--gold-soft)] px-1.5 py-0.5 text-[var(--ink)] underline decoration-[var(--fire)] decoration-2 underline-offset-4"
 								>
 									{token.text}
 								</span>{:else}{token.text}{/if}
@@ -408,7 +404,7 @@
 
 	<!-- Bottom Progress & Record CTA -->
 	<footer
-		class="-mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
+		class="ui-footer-bar -mx-4 flex shrink-0 flex-col items-center bg-[var(--bg)] px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:-mx-6 sm:px-6 sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))]"
 	>
 		<!-- Sound Toggle & Reader Info -->
 		<div class="mb-3 flex w-full items-center gap-2 sm:gap-3">
@@ -464,13 +460,13 @@
 					href={hasLiveReader && current.recording
 						? resolve('/users/[id]', { id: current.recording.reader.id })
 						: recordHref}
-					class="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-left text-xs font-extrabold transition-colors hover:bg-[var(--surface-hover)] sm:text-sm {hasLiveReader
+					class="ui-reader-bar flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-ui)] border border-[var(--border)] bg-[var(--surface)] px-4 text-left text-xs font-extrabold transition-colors hover:bg-[var(--surface-hover)] sm:text-sm {hasLiveReader
 						? 'text-[var(--ink)]'
 						: 'text-[var(--ink-muted)] hover:text-[var(--ink)]'}"
 				>
 					{#if hasLiveReader}
 						<span
-							class="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[var(--sky)] text-xs font-extrabold text-white"
+							class="ui-avatar flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-ui)] bg-[var(--sky)] text-xs font-extrabold text-white"
 							aria-hidden="true"
 						>
 							{readerInitial}
