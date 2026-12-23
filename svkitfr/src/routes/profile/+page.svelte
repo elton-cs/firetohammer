@@ -223,7 +223,7 @@
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
 						<span class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
-							Fires Coverage
+							Fires
 						</span>
 						<span class="text-base-content/75 tabular-nums">
 							{stats.unique_recordings.toLocaleString()} / {stats.total_verses.toLocaleString()} verses
@@ -241,7 +241,7 @@
 				<div class="space-y-1.5">
 					<div class="flex flex-wrap items-center justify-between gap-1 text-xs font-bold">
 						<span class="text-xs font-extrabold tracking-wider text-base-content/60 uppercase">
-							Listens Coverage
+							Listens
 						</span>
 						<span class="text-base-content/75 tabular-nums">
 							{stats.unique_listens.toLocaleString()} / {stats.total_verses.toLocaleString()} verses ({formatPct(

@@ -124,22 +124,19 @@
 	></audio>
 
 	<Button
-		circle
+		square
+		variant="outline"
 		size={compact ? 'sm' : 'md'}
 		active={playing}
 		onclick={togglePlay}
 		ariaLabel={playing ? 'Pause audio' : 'Play audio'}
 		title={playing ? 'Pause' : 'Play'}
+		class="shadow-xs"
 	>
 		{#if playing}
 			<Pause class="h-4 w-4" fill="currentColor" strokeWidth={2} aria-hidden="true" />
 		{:else}
-			<Play
-				class="h-4 w-4 translate-x-0.5"
-				fill="currentColor"
-				strokeWidth={2}
-				aria-hidden="true"
-			/>
+			<Play class="h-4 w-4" fill="currentColor" strokeWidth={2} aria-hidden="true" />
 		{/if}
 	</Button>
 

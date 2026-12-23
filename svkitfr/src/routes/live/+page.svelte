@@ -509,10 +509,14 @@
 			</div>
 		{/if}
 
-		<div class="grid min-h-12 w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
+		<div
+			class="grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_minmax(9.5rem,2fr)_minmax(0,1fr)_auto] items-center gap-1 sm:gap-3"
+		>
 			<div class="shrink-0">
 				<StatBadge icon="listeners" value={listenersCount} />
 			</div>
+
+			<div class="pointer-events-none invisible min-w-0" aria-hidden="true"></div>
 
 			<!-- eslint-disable svelte/no-navigation-without-resolve -->
 			<Button
@@ -525,6 +529,8 @@
 				{recordLabel}
 			</Button>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+
+			<div class="pointer-events-none invisible min-w-0" aria-hidden="true"></div>
 
 			<div class="shrink-0">
 				<StatBadge icon="our-fires" value={verseRecordingCount} flip />

@@ -641,7 +641,9 @@
 			</p>
 		{/if}
 
-		<div class="grid min-h-12 w-full grid-cols-[auto_1fr_auto] items-center gap-2 sm:gap-3">
+		<div
+			class="grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_minmax(9.5rem,2fr)_minmax(0,1fr)_auto] items-center gap-1 sm:gap-3"
+		>
 			<div class="shrink-0">
 				<StatBadge
 					icon="listeners"
@@ -650,6 +652,8 @@
 					title="Listens"
 				/>
 			</div>
+
+			<div class="pointer-events-none invisible min-w-0" aria-hidden="true"></div>
 
 			<div class="flex min-w-0 items-center justify-center gap-1.5 sm:gap-2">
 				{#if recState !== 'recorded'}
@@ -710,7 +714,7 @@
 							/>
 						{:else}
 							<Play
-								class="h-4 w-4 translate-x-0.5 sm:h-5 sm:w-5"
+								class="h-4 w-4 sm:h-5 sm:w-5"
 								fill="currentColor"
 								strokeWidth={2}
 								aria-hidden="true"
@@ -732,6 +736,8 @@
 					</Button>
 				{/if}
 			</div>
+
+			<div class="pointer-events-none invisible min-w-0" aria-hidden="true"></div>
 
 			<div class="shrink-0">
 				<StatBadge
